@@ -61,7 +61,9 @@ function Get-WorkspaceRelativePath([string] $Path) {
 function Read-JarText($Archive, [string] $Name) {
     $entry = $Archive.GetEntry($Name)
     if ($null -eq $entry) { throw "Missing JAR entry: $Name" }
-    $reader = [System.IO.StreamReader]::new($entry.Open())
+    # Reject malformed UTF-8 instead of silently replacing bytes in mod metadata.
+    $reader = [System.IO.StreamReader]::new(
+        $entry.Open(), [System.Text.UTF8Encoding]::new($false, $true), $false)
     try { return $reader.ReadToEnd() } finally { $reader.Dispose() }
 }
 
@@ -150,6 +152,11 @@ $modules = @(foreach ($directory in $moduleDirectories) {
         if ($jarModId -cne $modId -or $jarVersion -cne $version) {
             throw "Version/identity mismatch: $jarName contains $jarModId $jarVersion"
         }
+        $displayName = [regex]::Match($toml, '(?m)^\s*displayName\s*=\s*"([^"\r\n]+)"').Groups[1].Value
+        if ($displayName -cne $productNames[$modId]) {
+            throw "Display name mismatch: $jarName must contain '$($productNames[$modId])', got '$displayName'"
+        }
+        $null = (Read-JarText $archive 'pack.mcmeta') | ConvertFrom-Json
     } finally { $archive.Dispose() }
 
     foreach ($document in @($readme, $versioning)) {
@@ -195,7 +202,7 @@ if ($ManifestPath) {
 }
 $modules | Format-Table modId, version, bytes, jar -AutoSize
 $scope = if ($selectedModules.Count -gt 0) { ' (modules: ' + ($selectedModules -join ', ') + ')' } else { '' }
-Write-Output "PASS: source versions, current docs, JAR names, mod IDs and internal versions agree$scope."
+Write-Output "PASS: source versions, current docs, JAR names, mod IDs, internal versions, UTF-8 metadata and display names agree$scope."
 if ($Release) {
     Write-Output 'PASS (release): CHANGELOG entries finished, JARs built after the last source commit.'
 }

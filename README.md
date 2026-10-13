@@ -10,13 +10,13 @@
 | 模块 | 正式名称 | 当前版本 | 源码目录 |
 | --- | --- | --- | --- |
 | `wok_infantry` | WOK步战核心 | `0.5.0-beta.4` | `wok_infantry/` |
-| `wok_trauma` | WOK步战附属-创伤治疗 | `0.1.0-beta.1` | 仓库根目录 |
+| `wok_trauma` | WOK步战附属-创伤治疗 | `0.1.0-beta.2` | 仓库根目录 |
 | `wok_body_health` | WOK步战附属-部位血量 | `0.1.0-beta.10` | `wok_body_health/` |
 | `wok_infantry_armor` | WOK步战附属-独立护甲 | `1.3.0-beta.1` | `wok_infantry_armor/` |
 | `wok_vehicle_health` | WOK步战附属-载具部位血量 | `0.1.0-beta.1` | `wok_vehicle_health/` |
 | `wok_commander_support` | WOK步战附属-指挥官支援 | `0.1.0-beta.3` | `wok_commander_support/` |
 | `wok_capture_points` | WOK步战附属-占点 | `0.1.0-alpha.4` | `wok_capture_points/` |
-| `wok_downed` | WOK步战附属-倒地救援 | `0.1.0-alpha.4` | `wok_downed/` |
+| `wok_downed` | WOK步战附属-倒地救援 | `0.1.0-alpha.5` | `wok_downed/` |
 
 `WOK` 与 `WOK步战` 是两个不同产品线；本仓库不属于 WOK 本体项目。
 
@@ -91,4 +91,4 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 开发运行需要一份 ForgeGradle 已映射的 TaCZ 1.1.8-hotfix JAR。默认从 ForgeGradle
 缓存中寻找，也可以通过 `-Ptacz_dev_jar_path=<path>` 指定。
 
-构建产物位于 `build/libs/wok_trauma-0.1.0-beta.1.jar`。
+构建产物位于 `build/libs/wok_trauma-0.1.0-beta.2.jar`。beta.2 修复 Windows 构建后 MOD 中文显示名和资源元数据编码；游戏逻辑、物品 ID、配置及协议不变。

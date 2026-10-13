@@ -14,7 +14,7 @@
 - `WOK步战附属-占点` 的 modId 为 `wok_capture_points`。
 - `WOK步战核心` 的 modId 为 `wok_infantry`。
 - 未特别说明时，部位防护、部位血量和创伤治疗等新联动只加入 `WOK步战附属-独立护甲`，不得误改或回灌到 `WOK-本体护甲`。
-- 所有拆分 MOD 必须保持可独立安装；跨 MOD 功能通过可选依赖或软联动实现。
+- 除下述明确例外外，所有拆分 MOD 必须保持可独立安装；跨 MOD 功能通过可选依赖或软联动实现。用户于 2026-10-13 确认：`WOK步战附属-指挥官支援` 保留对 `WOK步战核心` 的强制依赖，不要求脱离核心独立运行；此例外不扩展到其他附属 MOD。
 - `D:\WOK步战测试\1.20.1-Forge_47.4.22\mods` 是 WOK步战附属专用测试目录；步战核心、创伤、部位血量、独立护甲、指挥官支援和占点只在这里测试。
 - `D:\WOK测试\versions\1.20.1-Forge_47.4.20\mods` 是 WOK 本体专用测试目录；不得把这里的本体 JAR 当成步战附属或独立护甲。
 - `WOK步战附属-独立护甲` 的 Git 权威源码目录是本仓库的 `wok_infantry_armor/`；正式 modId 为 `wok_infantry_armor`，Java 包根为 `com.wok.infantryarmor`。`D:\Wok\standalone\wok-infantry-armor` 仅保留为迁移前本地副本，不得与 Git 版本分别开发。
