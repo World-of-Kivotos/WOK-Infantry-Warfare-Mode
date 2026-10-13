@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "wok_commander_support:cluster_frag",
+    "wok_commander_support:cluster_blast"
+  ]
+}

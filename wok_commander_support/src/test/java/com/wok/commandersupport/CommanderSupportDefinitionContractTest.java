@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.wok.commandersupport.airstrike.F16PavewayProvider;
 import com.wok.commandersupport.artillery.ArtilleryProfile;
+import com.wok.commandersupport.cluster.ClusterBomb;
 import com.wok.commandersupport.drone.ReconDroneProvider;
 import com.wok.commandersupport.registry.CommanderSupportEntities;
 import com.wok.infantry.support.SupportDefinition;
@@ -82,7 +83,10 @@ class CommanderSupportDefinitionContractTest {
             new Expected(WokCommanderSupportMod.HOWITZER_105_RAPID_ID, 2_400L, 30L,
                     18, 10, 26.0D, true),
             new Expected(WokCommanderSupportMod.HOWITZER_105_5ROUND_ID, 6_000L, 90L,
-                    32, 10, 26.0D, true));
+                    32, 10, 26.0D, true),
+            new Expected(WokCommanderSupportMod.CLUSTER_BOMB_ID, 9_600L, 200L,
+                    ClusterBomb.STEP_COUNT, ClusterBomb.STEP_INTERVAL_TICKS,
+                    ClusterBomb.DANGER_RADIUS, true));
 
     private static final List<Barrage> BARRAGES = List.of(
             new Barrage(WokCommanderSupportMod.HOWITZER_3ROUND_ID, 200, 5, 3, 100,
@@ -97,7 +101,8 @@ class CommanderSupportDefinitionContractTest {
             WokCommanderSupportMod.RECON_DRONE_ID, "无人机侦察",
             WokCommanderSupportMod.HOWITZER_3ROUND_ID, "三连发炮击",
             WokCommanderSupportMod.HOWITZER_105_RAPID_ID, "105快速三连发",
-            WokCommanderSupportMod.HOWITZER_105_5ROUND_ID, "105五连发");
+            WokCommanderSupportMod.HOWITZER_105_5ROUND_ID, "105五连发",
+            WokCommanderSupportMod.CLUSTER_BOMB_ID, "集束炸弹");
 
     @Test
     void everySkillUsesItsTableCooldown() {

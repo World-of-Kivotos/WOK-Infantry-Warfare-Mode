@@ -3,6 +3,8 @@ package com.wok.commandersupport.airstrike;
 import com.google.gson.JsonArray;
 import com.wok.commandersupport.WokCommanderSupportMod;
 import com.wok.commandersupport.artillery.ArtilleryProfile;
+import com.wok.commandersupport.cluster.ClusterBomb;
+import com.wok.commandersupport.cluster.ClusterSounds;
 import com.wok.commandersupport.registry.CommanderSupportSounds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -36,7 +38,9 @@ class SoundAssetContractTest {
             "artillery_incoming_cbc", "createbigcannons:shell_flying",
             "artillery_incoming_sbw", "superbwarfare:shell_fly",
             "recon_drone_engine", "superbwarfare:ju_87_engine",
-            "recon_drone_destroyed", "superbwarfare:explosion_air");
+            "recon_drone_destroyed", "superbwarfare:explosion_air",
+            "cluster_bomblet_whistle", "superbwarfare:shell_fly",
+            "cluster_carrier_overflight", "superbwarfare:ju_87_engine");
     /**
      * Attenuation distances of the wrapped events as shipped in superbwarfare 0.8.9 and
      * createbigcannons 5.11.4 (16 is the vanilla default when sounds.json sets none).
@@ -199,6 +203,32 @@ class SoundAssetContractTest {
                 REPORT_EVENTS.get(ArtilleryProfile.RAPID_105.caliber()));
         assertEquals("howitzer_105_report",
                 REPORT_EVENTS.get(ArtilleryProfile.FIVE_ROUND_105.caliber()));
+    }
+
+    /**
+     * A cluster bomblet whistles from its release height, so a listener anywhere in the danger
+     * area has to hear it - that warning is the whole point of the staggered release.
+     */
+    @Test
+    void clusterBombletWhistlesAreHeardAcrossTheDangerArea() throws IOException {
+        JsonObject manifest = json(SOUNDS);
+        double required = Math.hypot(ClusterBomb.DANGER_RADIUS, ClusterBomb.RELEASE_HEIGHT);
+        double reach = clientReach(manifest, "cluster_bomblet_whistle",
+                ClusterSounds.WHISTLE_VOLUME);
+        assertTrue(reach >= required, "bomblet whistle reach " + reach + " < " + required);
+        assertTrue(CommanderSupportSounds.CLUSTER_WHISTLE_RANGE >= required,
+                "bomblet whistle broadcast " + CommanderSupportSounds.CLUSTER_WHISTLE_RANGE
+                        + " < " + required);
+
+        double carrierRequired = Math.hypot(ClusterBomb.DANGER_RADIUS,
+                ClusterBomb.RELEASE_HEIGHT * 0.5D);
+        double carrierReach = clientReach(manifest, "cluster_carrier_overflight",
+                ClusterSounds.CARRIER_VOLUME);
+        assertTrue(carrierReach >= carrierRequired,
+                "carrier reach " + carrierReach + " < " + carrierRequired);
+        assertTrue(CommanderSupportSounds.CLUSTER_CARRIER_RANGE >= carrierRequired,
+                "carrier broadcast " + CommanderSupportSounds.CLUSTER_CARRIER_RANGE
+                        + " < " + carrierRequired);
     }
 
     @Test

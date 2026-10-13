@@ -83,6 +83,30 @@ public final class SuperbWarfareExplosionAdapter {
         binding.explode().invoke(builder);
     }
 
+    /** Cluster-only: keep cover intact and mark the blast so infantry damage is not doubled. */
+    public static void clusterBlast(Entity source, Entity attacker, Vec3 point,
+                                    net.minecraft.world.damagesource.DamageSource damageSource)
+            throws ReflectiveOperationException {
+        Binding b = binding();
+        Object builder = b.constructor().newInstance(source);
+        builder = b.attacker().invoke(builder, attacker);
+        builder = b.damage().invoke(builder, com.wok.commandersupport.cluster.ClusterBomb.BOMBLET_DAMAGE);
+        builder = b.radius().invoke(builder, com.wok.commandersupport.cluster.ClusterBomb.BOMBLET_RADIUS);
+        builder = b.position().invoke(builder, point);
+        builder = builder.getClass().getMethod("keepBlock").invoke(builder);
+        builder = builder.getClass().getMethod("damageSource", net.minecraft.world.damagesource.DamageSource.class).invoke(builder, damageSource);
+        Object particle = b.particleType().getMethod("valueOf", String.class).invoke(null, "SMALL");
+        builder = b.withParticleType().invoke(builder, particle);
+        b.explode().invoke(builder);
+    }
+
+    public static void verifyCluster() throws ReflectiveOperationException {
+        verify("SMALL");
+        Class<?> type = binding().constructor().getDeclaringClass();
+        type.getMethod("keepBlock");
+        type.getMethod("damageSource", net.minecraft.world.damagesource.DamageSource.class);
+    }
+
     private static Binding binding() throws ReflectiveOperationException {
         Binding existing = cachedBinding;
         if (existing != null) {

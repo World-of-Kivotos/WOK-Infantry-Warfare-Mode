@@ -1,9 +1,9 @@
 # WOK步战附属-指挥官支援
 
-当前产物 `build/libs/wok_commander_support-0.1.0-beta.3.jar`，最低核心版本为 `0.3.0-beta.6`（依赖核心本版新增的受理回调 `SupportProvider.accepted`；失败分级、冷却返还、`requiresLoadedFootprint` 与照射许可内圈接口来自核心 0.3.0-beta.5）。开发构建自动读取核心 `gradle.properties`，不再固定使用旧同名包。
+当前产物 `build/libs/wok_commander_support-0.1.0-beta.6.jar`，最低核心版本为 `0.3.0-beta.6`（依赖核心本版新增的受理回调 `SupportProvider.accepted`；失败分级、冷却返还、`requiresLoadedFootprint` 与照射许可内圈接口来自核心 0.3.0-beta.5）。开发构建自动读取核心 `gradle.properties`，不再固定使用旧同名包。
 
 Minecraft 1.20.1 / Forge 47.4.22 独立附属模块，modId 为
-`wok_commander_support`，当前版本 `0.1.0-beta.3`。本模块强制依赖
+`wok_commander_support`，当前版本 `0.1.0-beta.6`。本模块强制依赖
 `WOK步战核心`（`wok_infantry`），但不依赖创伤治疗、部位血量、独立护甲、
 TaCZ 或任何具体载具 MOD。Create Big Cannons 只作为空袭弹体的可选软依赖，
 卓越前线只作为爆炸实现的可选软依赖；缺失时模块和侦察卫星仍可启动，
@@ -17,6 +17,8 @@ CBC HE 爆炸，必须使用火炮指示器的 F-16C 宝石路支援则显示不
 
 每个技能只有一个全局冷却，以《步战模式公示表》阵营表为准，不按编制区分，不加点数或次数限制。技能 ID 的命名空间都是 `wok_commander_support`。
 
+> 「我们做过哪些支援、每个技能的全部数值与状态」以 [`SKILLS.md`](SKILLS.md) 为唯一清单，**每做一个新技能就加一条**。下面这张表只列技能、冷却、依赖和地图表现；逐技能的完整参数、公示表中已设计但未实现的支援、以及已知差异都在 `SKILLS.md`。
+
 | 技能 | ID | 冷却 | 需要的可选 MOD | 地图表现 |
 | --- | --- | --- | --- | --- |
 | 侦察卫星 | `recon_satellite` | 10 分钟 | 无 | 情报 |
@@ -26,6 +28,53 @@ CBC HE 爆炸，必须使用火炮指示器的 F-16C 宝石路支援则显示不
 | 三连发榴弹炮击 | `howitzer_3round_barrage` | 3 分钟 | 卓越前线 | 攻击 |
 | 快速三连发105毫米榴弹炮打击 | `howitzer_105mm_rapid_3round_barrage` | 2 分钟 | 卓越前线 | 攻击 |
 | 五连发105毫米榴弹炮打击 | `howitzer_105mm_5round_barrage` | 5 分钟 | 卓越前线 | 攻击 |
+| 集束炸弹攻击 | `cluster_bomb_strike` | 8 分钟 | 卓越前线 | 攻击 |
+
+
+## 集束炸弹攻击
+
+本轮试验版 `0.1.0-beta.6` 定位为大范围反步兵清场。以下均是游戏参数，最终平衡仍需玩家实战体验。
+
+| 项目 | 当前实现 |
+| --- | --- |
+| 技能 ID | `wok_commander_support:cluster_bomb_strike`，不变 |
+| 冷却 / 在途预警 | 8 分钟 / 10 秒，不变 |
+| 主覆盖 / 危险边界 | 半径 60 / 67 格；后者是主覆盖 + 7 格破片范围 |
+| 数量与时序 | 180 发，45 批 × 4；每 2 tick 一批，20 tick 下落；第一发至最后一发间隔 88 tick（4.4 秒） |
+| 任务预算 | 57 步 × 2 tick，低于核心 64 步上限；下落由实体实际计时 |
+| 落点 | 6 圈分区，受限随机偏移；内圈稍密、40–60 格环带固定分配 90 发；同一呼叫 ID 可复现 |
+| 破片 | 近点上限 48；到 7 格线性降为 0；按目标身体中心计算距离、低/中/高三条射线检查方块碰撞遮挡 |
+| 密集命中 | 同目标 5 tick 窗口合并，单窗口上限 72；仅此伤害类型使用 `bypasses_cooldown`，不直接清零目标无敌计时 |
+| 护甲与部位 | 移除绕甲标签；进入现有爆炸护甲处理与部位血量七部位分摊路径；未重做护甲模块的爆炸部位算法 |
+| 载具 | 破片排除 SBW 载具基类，封闭座位读取 `isEnclosed(Entity)`；开放座位仍会受伤；单发小爆炸 20 / 2 格，由载具自身规则继续减伤 |
+| 地形 | 本轮暂时保留全部方块（SBW `keepBlock`），用于稳定测试墙体/屋顶保护；与 beta.5 的小范围破坏不同 |
+
+地图外圈表示可能受伤的边界，内圈表示主覆盖，不保证圈内每一处必死。主覆盖内圈和正确标签需要核心 `0.5.0-beta.5`；旧兼容核心保留外圈，不因缺少新界面接口崩溃。
+
+子弹药有实际可见的下落实体；没有额外的可见母机/撒布器模型。爆炸和呼啸复用卓越前线接口及注册声音，不打包第三方素材。爆炸不会再对步兵额外叠一遍 SBW 伤害。调用者归属随子弹药传递，取消任务移除空中的子弹药。未瞄准的 `/summon` 实体安全移除。
+
+### 集束炸弹的测试指令
+
+```text
+/wokcs test bomblet <位置> [fallTicks]
+/wokcs test strike <位置> [speed] [waves] [fallTicks]
+```
+
+需要权限等级 2。坐标支持 `~ ~ ~` 和 `^ ^ ^`。`strike` 默认实际分批投放 180 发，不再一次生成全部；`waves` 指小批次数，范围 1–45；`speed` 0.05–20；`fallTicks` 1–400。`strike` 自动取各列地表，`bomblet` 使用指定爆点。测试指令最多同时排程 4 次，不扣正式支援冷却，也不替代战术地图的权限与冷却验收。
+
+详细实现边界和测试记录见 [设计说明](docs/CLUSTER_BOMB_DESIGN.md) 与 [beta.6 验收记录](docs/CLUSTER_BOMB_BETA6_ACCEPTANCE.md)。
+
+### 临时把集束炸弹接到平板（测试用，可撤销）
+
+技能默认不在任何编制的白名单里（公示表中拥有它的凯撒第917快速反应单元尚未建立），而**白名单没通过的技能会被服务端直接从支援列表里剔除**——平板上是"没有这个按钮"，不是"显示不可用"。
+
+要临时试，就把支援 ID 加进编制的 `support.allowList`（配置文件是测试端的 `config/wok_infantry/formations.json`），然后**必须让服务端重新读一次配置**：
+
+```text
+/battle admin formation reload
+```
+
+改动文件后不 reload 的话，服务端仍按启动时那份配置过滤，平板上照样看不到。本仓库不自动改写已有配置文件。
 
 ## 侦察卫星
 
@@ -341,7 +390,39 @@ cd ..\wok_commander_support
 
 ## 验证
 
-### 0.1.0-beta.3（本版）
+### 0.1.0-beta.6（本轮测试版）
+
+见 [本轮验收记录](docs/CLUSTER_BOMB_BETA6_ACCEPTANCE.md)。
+
+### 0.1.0-beta.5（历史记录，旧参数已由 beta.6 替换）
+
+- 构建与 JUnit：在 `wok_commander_support` 下 `..\gradlew.bat clean build --console=plain` BUILD SUCCESSFUL（含 `reobfJar`）；JUnit **183 项（28 个测试类）**全部通过，0 失败、0 错误、0 跳过。
+- 新增：游戏内测试指令 `/wokcs test bomblet|strike`（见上文「集束炸弹的测试指令」）；`ClusterFirePlan.wave(..., stepsPerWave)` 重载与共用的 `waveOffsets` 抽取，`bomblets()` 改为逐波拼接。
+- 修复：未瞄准的子炸弹（`/summon` 或任何没走 `aim()` 的实例）不再落到 (0,0,0) 引爆——爆点初值改为 `NaN`，未瞄准时只在原地停到到期自爆。
+- 新增测试：`theDefaultWaveSpacingMatchesTheWholePlan`（两种入口不得漂移）、`aCustomWaveSpacingOnlyMovesTheReleaseSteps`（自定义间隔只改释放步）。
+- 独立安装检查：`tools\verify_mod_independence.ps1 -JarPath ...-0.1.0-beta.5.jar` **PASS**（强制依赖只有 `forge`、`minecraft`、`wok_infantry`）。
+- 已部署到测试端 `D:\WOK步战测试\1.20.1-Forge_47.4.22\mods`，与构建产物 SHA256 一致（旧包 beta.4 已改名留 `.bak`）。
+- 未运行/未做：GameTest、`runUiTestClient`、`verify_versions.ps1`（该脚本要遍历全部 8 个模块，本工作树只构建了核心与本模块）；**游戏内验收仍全部待做**。
+
+### 0.1.0-beta.4（历史记录）
+
+- 构建与 JUnit：在 `wok_commander_support` 下 `..\gradlew.bat clean build` 通过（含 `reobfJar`），JUnit **181 项（28 个测试类）全部通过**，0 失败、0 错误、0 跳过。本轮只重建了本模块（核心源码未改，仍为 0.3.0-beta.6）。
+- 新增测试覆盖：`ClusterFirePlanTest`（撒布时刻表与窗口宽度、窗口不重叠、每步归属、30 发落点都在危险区内、同一 callId 可复现、不同 callId 不同、高度夹取、非法输入）；`ClusterFragmentsTest`（伤害类型声明、`bypasses_armor` 合并而非替换、`wok_body_health` 的 `explosion_spread` 仍挂在 `#minecraft:is_explosion` 上、载具按类名排除、本版数值契约、贴图存在）；`SoundAssetContractTest` 新增两条包装事件与一个"呼啸必须覆盖整个危险区"的可听距离断言；`CommanderSupportDefinitionContractTest` 按 8 个技能扩展。
+- 独立安装检查：`tools\verify_mod_independence.ps1 -JarPath wok_commander_support\build\libs\wok_commander_support-0.1.0-beta.4.jar` **PASS**，强制依赖只有 `forge`、`minecraft`、`wok_infantry`。
+- 成品体检：74 个类；新增 `com/wok/commandersupport/cluster/` 12 个类；逐类扫描 `com/atsuishio`、`rbasamoyai`、`superbwarfare/`、`createbigcannons/`、`geckolib` **零命中**；新增资源 `data/wok_commander_support/damage_type/cluster_frag.json`、`data/minecraft/tags/damage_type/bypasses_armor.json`、`textures/entity/cluster_bomblet.png`（32×32，由 `tools/build_cluster_bomblet_texture.py` 生成）。
+- GameTest（`JdamRuntimeGameTests`、生产组合验收脚本）与 `runUiTestClient` 本轮未运行；未部署到测试目录；`tools/verify_versions.ps1` 未运行（本模块版本号已升到 0.1.0-beta.4，VERSIONING 与 CHANGELOG 已同步，需在部署前跑一次核对）。
+- **尚未做游戏内验收**，以下各项均待验收，不得把单元、构建结果表述为已完成：
+  - 撒布器与 120 发子炸弹的外观、下落是否平滑、贴图与朝向是否正确（目前只有一张离线渲染的示意图，没有游戏内截图）。
+  - 节奏：两波接力、每 0.1 秒一发、整场约 5 秒是否像"一次性铺满"；不够密就继续加发数或缩小散布，但**必须同时重算 64 步预算**。
+  - 对步兵：无甲 / 轻甲 / 重甲三种目标各打一次，确认破片穿甲生效、四肢与胸腹同时掉血、120 发里绝大部分真正记账（`invulnerableTime` 清零是否有效）。
+  - **性能（本技能最大的风险）**：120 个实体 + 120 次爆炸 + 120 次破片遍历（约每秒 10 次），满员服务器下记录炸点区域 tick 耗时；必要时下调发数或把间隔拉长。
+  - 对载具：落区中央停装甲车与轻型车各一次，确认伤害明显偏低。
+  - 地形：确认能炸出土坑但明显小于 JDAM。
+  - 性能：满员服务器下炸点区域的 tick 耗时（30 个实体 + 30 次爆炸 + 30 次破片遍历），必要时下调发数。
+  - 失败路径：目标点越界、撒布前区块未加载、撒布中途换阵营（空中子炸弹应全部消失）。
+  - 危险圈（72 格）在 320×240 与 960×720 下的显示与文字越界。
+
+### 0.1.0-beta.3（历史记录）
 
 - 构建与 JUnit：核心 0.3.0-beta.6 在 `wok_infantry` 下 `.\gradlew.bat clean build compileUiTestJava` 通过，JUnit 374 项（90 个测试类）全部通过；随后在本模块 `..\gradlew.bat clean build` 通过（含 `reobfJar`），JUnit 163 项（26 个测试类）全部通过，0 失败、0 错误、0 跳过。两个模块合计 537 项。
 - 新增测试覆盖：无人机（`drone` 包 7 个测试类 49 项：盘旋航迹与高度、伤害规则、任务步骤与失败分类、定义数值、引擎声衰减、机体几何与贴图一致性、兜底巡检的到期与停摆判定）；榴弹炮击（`artillery` 包 7 个测试类 47 项：参数与时序、散布分布与可复现、炮声时刻表与炮阵地、延迟炮声队列与租约、失败分类、可听距离契约）；定义契约、声音资源契约与地图表现测试按 7 个技能重写或补充。

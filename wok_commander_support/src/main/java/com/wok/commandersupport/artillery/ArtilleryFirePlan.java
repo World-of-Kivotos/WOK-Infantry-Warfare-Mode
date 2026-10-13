@@ -16,7 +16,7 @@ import java.util.UUID;
  * {@link SplittableRandom} seeded from the call id (both halves), the wave and the round, so the
  * same call always produces the same plan and every step can rebuild it without stored state.</p>
  */
-final class ArtilleryFirePlan {
+public final class ArtilleryFirePlan {
     /** Seed slot of a wave's aim point; rounds use their own index (0 and up). */
     static final int AIM_POINT_SLOT = -1;
     /**
@@ -83,8 +83,13 @@ final class ArtilleryFirePlan {
         return List.copyOf(table);
     }
 
-    /** Uniform point in a disc of {@code radius}: strictly inside it unless the radius is 0. */
-    static Offset aimOffset(double radius, long seed) {
+    /**
+     * Uniform point in a disc of {@code radius}: strictly inside it unless the radius is 0.
+     *
+     * <p>Public so the cluster bomb strike ({@code com.wok.commandersupport.cluster}) shares the
+     * one reproducible scatter implementation instead of keeping a second copy.</p>
+     */
+    public static Offset aimOffset(double radius, long seed) {
         if (!Double.isFinite(radius) || radius < 0.0D) {
             throw new IllegalArgumentException("Artillery aim radius must be finite");
         }
@@ -97,8 +102,10 @@ final class ArtilleryFirePlan {
     /**
      * Isotropic 2-D normal offset ({@code sigma} per axis, Box-Muller in polar form) truncated by
      * rejection at {@code max}: an offset beyond the cap is redrawn, never clamped onto it.
+     *
+     * <p>Public so the cluster bomb strike shares this one implementation.</p>
      */
-    static Offset scatterOffset(double sigma, double max, long seed) {
+    public static Offset scatterOffset(double sigma, double max, long seed) {
         if (!Double.isFinite(sigma) || sigma < 0.0D || !Double.isFinite(max) || max < 0.0D) {
             throw new IllegalArgumentException("Artillery scatter must be finite");
         }
@@ -114,8 +121,12 @@ final class ArtilleryFirePlan {
         return Offset.ZERO;
     }
 
-    /** Independent seed for one draw: both halves of the call id, the wave and the slot. */
-    static long seed(UUID callId, int wave, int slot) {
+    /**
+     * Independent seed for one draw: both halves of the call id, the wave and the slot.
+     *
+     * <p>Public so the cluster bomb strike derives its bomblet seeds the same way.</p>
+     */
+    public static long seed(UUID callId, int wave, int slot) {
         Objects.requireNonNull(callId, "callId");
         long hash = mix64(callId.getMostSignificantBits() ^ SEED_SALT);
         hash = mix64(hash ^ callId.getLeastSignificantBits());
@@ -136,15 +147,15 @@ final class ArtilleryFirePlan {
                 Math.max(minBuildHeight + 1.0D, surfaceY + 0.25D));
     }
 
-    /** SplitMix64 finalizer. */
-    private static long mix64(long value) {
+    /** SplitMix64 finalizer; shared with the cluster bomb strike. */
+    public static long mix64(long value) {
         long mixed = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
         mixed = (mixed ^ (mixed >>> 27)) * 0x94D049BB133111EBL;
         return mixed ^ (mixed >>> 31);
     }
 
     /** Horizontal offset from a reference point. */
-    record Offset(double dx, double dz) {
+    public record Offset(double dx, double dz) {
         static final Offset ZERO = new Offset(0.0D, 0.0D);
 
         double length() {

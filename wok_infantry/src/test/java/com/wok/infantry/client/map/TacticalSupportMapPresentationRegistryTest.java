@@ -15,6 +15,20 @@ class TacticalSupportMapPresentationRegistryTest {
             "wok_test", "guided_support");
 
     @Test
+    void coverageLabelDoesNotLeakIntoLaterGuidanceZones() {
+        TacticalSupportMapPresentationRegistry.registerAreaRadius(ID, 60, "test.coverage");
+        assertEquals("test.coverage", TacticalSupportMapPresentationRegistry.zoneLabel(ID));
+        assertEquals(OptionalDouble.of(60), TacticalSupportMapPresentationRegistry.guidanceRadius(ID));
+        TacticalSupportMapPresentationRegistry.registerGuidanceRadius(ID, 64);
+        assertEquals("screen.wok_infantry.map.support.guidance_radius",
+                TacticalSupportMapPresentationRegistry.zoneLabel(ID));
+        TacticalSupportMapPresentationRegistry.registerAreaRadius(ID, 60, "test.coverage");
+        TacticalSupportMapPresentationRegistry.unregister(ID);
+        assertEquals("screen.wok_infantry.map.support.guidance_radius",
+                TacticalSupportMapPresentationRegistry.zoneLabel(ID));
+    }
+
+    @Test
     void defaultsToUtilityAndCanRegisterAndRemoveClientPresentation() {
         TacticalSupportMapPresentationRegistry.unregister(ID);
         assertEquals(TacticalSupportMapPresentation.UTILITY,

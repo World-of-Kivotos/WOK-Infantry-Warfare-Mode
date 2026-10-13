@@ -99,5 +99,27 @@
         "volume": 16.0
       }
     ]
+  },
+  "cluster_bomblet_whistle": {
+    "subtitle": "subtitles.wok_commander_support.cluster_bomblet_whistle",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "superbwarfare:shell_fly",
+        "pitch": 1.35,
+        "volume": 1.6
+      }
+    ]
+  },
+  "cluster_carrier_overflight": {
+    "subtitle": "subtitles.wok_commander_support.cluster_carrier_overflight",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "superbwarfare:ju_87_engine",
+        "pitch": 0.85,
+        "volume": 2.0
+      }
+    ]
   }
 }

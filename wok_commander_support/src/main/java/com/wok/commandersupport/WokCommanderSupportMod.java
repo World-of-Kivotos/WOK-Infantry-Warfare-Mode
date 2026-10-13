@@ -6,6 +6,8 @@ import com.wok.commandersupport.airstrike.F16PavewayProvider;
 import com.wok.commandersupport.airstrike.OrphanedShellCleanup;
 import com.wok.commandersupport.artillery.ArtilleryBarrageProvider;
 import com.wok.commandersupport.artillery.ArtilleryProfile;
+import com.wok.commandersupport.cluster.ClusterBomb;
+import com.wok.commandersupport.cluster.ClusterProvider;
 import com.wok.commandersupport.drone.ReconDroneProvider;
 import com.wok.commandersupport.recon.ReconSatelliteProvider;
 import com.wok.commandersupport.registry.CommanderSupportEntities;
@@ -45,6 +47,8 @@ public final class WokCommanderSupportMod {
     public static final ResourceLocation HOWITZER_105_5ROUND_ID =
             ResourceLocation.fromNamespaceAndPath(MOD_ID,
                     "howitzer_105mm_5round_barrage");
+    /** The cluster bomb strike keeps its own numbers in {@code cluster.ClusterBomb}. */
+    public static final ResourceLocation CLUSTER_BOMB_ID = ClusterBomb.ID;
     // Cooldowns follow the faction table of 《步战模式公示表》. Each skill has exactly one global
     // value and formations never override it: the satellite, the F-15EX JDAM and the F-16C
     // Paveway recharge in 10 minutes; the drone (ReconDroneProvider) and the howitzer barrages
@@ -102,6 +106,7 @@ public final class WokCommanderSupportMod {
                 SupportProviders.register(profile.definition(),
                         new ArtilleryBarrageProvider(profile));
             }
+            SupportProviders.register(clusterBombDefinition(), new ClusterProvider());
         });
     }
 
@@ -148,12 +153,24 @@ public final class WokCommanderSupportMod {
                 ArtilleryProfile.FIVE_ROUND_105);
     }
 
+    /**
+     * The cluster bomb strike keeps its timing next to its numbers; it does read terrain, so like
+     * the barrages it requires its footprint to stay loaded.
+     */
+    public static SupportDefinition clusterBombDefinition() {
+        return new SupportDefinition(CLUSTER_BOMB_ID, ClusterBomb.translationKey(),
+                ClusterBomb.displayName(), ClusterBomb.shortName(), SupportTargetMode.POINT,
+                ClusterBomb.COOLDOWN_TICKS, ClusterBomb.INBOUND_TICKS, ClusterBomb.STEP_COUNT,
+                ClusterBomb.STEP_INTERVAL_TICKS, ClusterBomb.DANGER_RADIUS, true);
+    }
+
     /** Every definition this module registers, in registration order. */
     public static List<SupportDefinition> definitions() {
         return List.of(reconSatelliteDefinition(), millenniumJdamDefinition(),
                 f16cPavewayDefinition(), reconDroneDefinition(),
                 ArtilleryProfile.HOWITZER_3ROUND.definition(),
                 ArtilleryProfile.RAPID_105.definition(),
-                ArtilleryProfile.FIVE_ROUND_105.definition());
+                ArtilleryProfile.FIVE_ROUND_105.definition(),
+                clusterBombDefinition());
     }
 }

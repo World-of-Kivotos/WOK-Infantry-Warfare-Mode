@@ -30,12 +30,16 @@ public final class CommanderSupportClient {
             EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(ReconDroneModel.LAYER_LOCATION,
                 ReconDroneModel::createBodyLayer);
+        event.registerLayerDefinition(ClusterBombletModel.LAYER_LOCATION,
+                ClusterBombletModel::createBodyLayer);
     }
 
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CommanderSupportEntities.RECON_DRONE.get(),
                 ReconDroneRenderer::new);
+        event.registerEntityRenderer(CommanderSupportEntities.CLUSTER_BOMBLET.get(),
+                ClusterBombletRenderer::new);
     }
 
     static void registerMapPresentations() {
@@ -61,6 +65,22 @@ public final class CommanderSupportClient {
         TacticalSupportMapPresentationRegistry.register(
                 WokCommanderSupportMod.HOWITZER_105_5ROUND_ID,
                 TacticalSupportMapPresentation.OFFENSIVE);
+        // The cluster strike is a fire mission like the barrages: it hurts infantry, not armour.
+        TacticalSupportMapPresentationRegistry.register(
+                WokCommanderSupportMod.CLUSTER_BOMB_ID,
+                TacticalSupportMapPresentation.OFFENSIVE);
+        // New core supports named inner zones; old compatible cores still draw the outer boundary.
+        try {
+            TacticalSupportMapPresentationRegistry.class.getMethod("registerAreaRadius",
+                    net.minecraft.resources.ResourceLocation.class, double.class, String.class)
+                    .invoke(null, WokCommanderSupportMod.CLUSTER_BOMB_ID,
+                            com.wok.commandersupport.cluster.ClusterBomb.AREA_RADIUS,
+                            "support.wok_commander_support.cluster_coverage");
+        } catch (NoSuchMethodException ignored) {
+            // Core before 0.5.0-beta.5.
+        } catch (ReflectiveOperationException error) {
+            WokCommanderSupportMod.LOGGER.warn("Could not register cluster coverage ring", error);
+        }
         // The definition radius is the danger area (permit + blast); the map also shows the
         // smaller zone in which an allied designator must hold the laser spot.
         TacticalSupportMapPresentationRegistry.registerGuidanceRadius(

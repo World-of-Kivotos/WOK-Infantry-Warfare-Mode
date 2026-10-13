@@ -1839,7 +1839,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
         int ringPixels = supportGuidanceRadiusPixels(radius.getAsDouble(), option.radius(),
                 areaPixels, zoom);
         String label = Component.translatable(
-                "screen.wok_infantry.map.support.guidance_radius",
+                TacticalSupportMapPresentationRegistry.zoneLabel(option.id()),
                 displayRadius(radius.getAsDouble())).getString();
         // The zone tag sits wholly below both rings, so its opaque panel never covers the dashed
         // inner ring or the outer outline.

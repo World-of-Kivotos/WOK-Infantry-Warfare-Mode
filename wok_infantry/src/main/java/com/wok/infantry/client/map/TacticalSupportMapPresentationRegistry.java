@@ -14,6 +14,8 @@ public final class TacticalSupportMapPresentationRegistry {
     private static final ConcurrentMap<ResourceLocation, Double>
             GUIDANCE_RADII = new ConcurrentHashMap<>();
 
+    private static final ConcurrentMap<ResourceLocation, String> ZONE_LABELS = new ConcurrentHashMap<>();
+
     private TacticalSupportMapPresentationRegistry() {
     }
 
@@ -36,10 +38,21 @@ public final class TacticalSupportMapPresentationRegistry {
                     "guidance radius must be finite and positive: " + radius);
         }
         GUIDANCE_RADII.put(supportId, radius);
+        ZONE_LABELS.remove(supportId);
+    }
+
+    public static void registerAreaRadius(ResourceLocation id, double radius, String translationKey) {
+        Objects.requireNonNull(translationKey, "translationKey");
+        registerGuidanceRadius(id, radius);
+        ZONE_LABELS.put(id, translationKey);
+    }
+    public static String zoneLabel(ResourceLocation id) {
+        return ZONE_LABELS.getOrDefault(id, "screen.wok_infantry.map.support.guidance_radius");
     }
 
     public static void unregisterGuidanceRadius(ResourceLocation supportId) {
         GUIDANCE_RADII.remove(Objects.requireNonNull(supportId, "supportId"));
+        ZONE_LABELS.remove(supportId);
     }
 
     /** Removes every client presentation hint of the support, including its guidance zone. */
@@ -47,6 +60,7 @@ public final class TacticalSupportMapPresentationRegistry {
         Objects.requireNonNull(supportId, "supportId");
         PRESENTATIONS.remove(supportId);
         GUIDANCE_RADII.remove(supportId);
+        ZONE_LABELS.remove(supportId);
     }
 
     public static TacticalSupportMapPresentation presentation(ResourceLocation supportId) {

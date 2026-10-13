@@ -26,6 +26,19 @@ def infantryArtifact = infantryJar.name
         .replaceFirst(/^wok_infantry-/, '')
         .replaceFirst(/\.jar$/, '')
 
+sourceSets {
+    clusterTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + sourceSets.main.runtimeClasspath
+    }
+}
+def clusterTestRoot = findProperty('clusterTestRoot') ? file(property('clusterTestRoot')) : null
+if (clusterTestRoot != null) {
+    def allowed = file('D:/WOK步战测试/1.20.1-Forge_47.4.22/cluster-acceptance').canonicalFile.toPath()
+    if (!clusterTestRoot.canonicalFile.toPath().startsWith(allowed) || clusterTestRoot.canonicalFile.toPath() == allowed)
+        throw new GradleException('Cluster acceptance must use an isolated infantry test fixture')
+}
+
 minecraft {
     mappings channel: mapping_channel, version: mapping_version
     copyIdeResources = true
@@ -42,6 +55,18 @@ minecraft {
         }
 
         client {}
+        if (clusterTestRoot != null) {
+            clusterTestClient {
+                parent runs.client
+                workingDirectory clusterTestRoot
+                jvmArgs '-Xmx3G', "-Djdk.net.unixdomain.tmpdir=${file('run/.selector-tcp-fallback/not-created').absolutePath}"
+                args '--width', '960', '--height', '720', '--username', 'ClusterAcceptance'
+                property 'wok.cluster.full', (findProperty('clusterFull') ?: 'false').toString()
+                property 'mixin.env.remapRefMap', 'true'
+                property 'mixin.env.refMapRemappingFile', layout.buildDirectory.file('createSrgToMcp/output.srg').get().asFile.absolutePath
+                mods { "${mod_id}" { source sourceSets.clusterTest } }
+            }
+        }
         server { args '--nogui' }
         gameTestServer {
             property 'forge.enabledGameTestNamespaces', mod_id
@@ -108,4 +133,20 @@ tasks.named('test', Test).configure {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+// Optional acceptance dependencies are never packaged into production.
+if (findProperty('clusterFixtureLibs')) {
+    def libs=file(property('clusterFixtureLibs'))
+    repositories { flatDir { dirs libs } }
+    new groovy.json.JsonSlurper().parse(new File(libs,'dependencies.json')).each { coordinate ->
+        dependencies.add('clusterTestRuntimeOnly', fg.deobf(coordinate))
+    }
+}
+tasks.matching { it.name == 'runClusterTestClient' }.configureEach {
+    doLast {
+        def result=new File(clusterTestRoot, 'cluster-results/result.txt')
+        if (!result.isFile() || !result.getText('UTF-8').startsWith('status=PASS'))
+            throw new GradleException("Cluster acceptance failed: ${result}")
+    }
 }

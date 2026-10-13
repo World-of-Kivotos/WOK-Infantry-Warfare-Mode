@@ -6,7 +6,9 @@
   "support.wok_commander_support.howitzer_3round_barrage": "Howitzer 3-Round Barrage",
   "support.wok_commander_support.howitzer_105mm_rapid_3round_barrage": "Rapid 105 mm Howitzer 3-Round Barrage",
   "support.wok_commander_support.howitzer_105mm_5round_barrage": "105 mm Howitzer 5-Round Barrage",
+  "support.wok_commander_support.cluster_bomb_strike": "Cluster Bomb Strike",
   "entity.wok_commander_support.recon_drone": "Recon Drone",
+  "entity.wok_commander_support.cluster_bomblet": "Cluster Bomblet",
   "message.wok_commander_support.paveway_no_designation": "Paveway not released: no allied continuous designation in the authorized area",
   "message.wok_commander_support.paveway_designation_acquired": "Paveway linked to designator: %s",
   "message.wok_commander_support.paveway_designator_linked": "Paveway linked: keep using the artillery indicator on target",
@@ -21,5 +23,8 @@
   "subtitles.wok_commander_support.artillery_incoming_cbc": "Artillery shell whistles in",
   "subtitles.wok_commander_support.artillery_incoming_sbw": "Artillery shell whistles in",
   "subtitles.wok_commander_support.recon_drone_engine": "Recon drone engine hums",
-  "subtitles.wok_commander_support.recon_drone_destroyed": "Recon drone explodes"
+  "subtitles.wok_commander_support.recon_drone_destroyed": "Recon drone explodes",
+  "subtitles.wok_commander_support.cluster_bomblet_whistle": "Cluster bomblet whistles down",
+  "subtitles.wok_commander_support.cluster_carrier_overflight": "Cluster dispenser passes overhead",
+  "support.wok_commander_support.cluster_coverage": "Main coverage radius: %s blocks"
 }

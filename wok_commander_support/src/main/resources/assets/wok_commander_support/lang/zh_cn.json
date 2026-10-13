@@ -6,7 +6,9 @@
   "support.wok_commander_support.howitzer_3round_barrage": "三连发榴弹炮击",
   "support.wok_commander_support.howitzer_105mm_rapid_3round_barrage": "快速三连发105毫米榴弹炮打击",
   "support.wok_commander_support.howitzer_105mm_5round_barrage": "五连发105毫米榴弹炮打击",
+  "support.wok_commander_support.cluster_bomb_strike": "集束炸弹攻击",
   "entity.wok_commander_support.recon_drone": "侦察无人机",
+  "entity.wok_commander_support.cluster_bomblet": "集束子炸弹",
   "message.wok_commander_support.paveway_no_designation": "宝石路航弹未释放：许可区内没有友军持续照射",
   "message.wok_commander_support.paveway_designation_acquired": "宝石路航弹已锁定制导员：%s",
   "message.wok_commander_support.paveway_designator_linked": "宝石路航弹已接入：保持火炮指示器持续照射",
@@ -21,5 +23,8 @@
   "subtitles.wok_commander_support.artillery_incoming_cbc": "炮弹来袭呼啸",
   "subtitles.wok_commander_support.artillery_incoming_sbw": "炮弹来袭呼啸",
   "subtitles.wok_commander_support.recon_drone_engine": "侦察无人机引擎嗡鸣",
-  "subtitles.wok_commander_support.recon_drone_destroyed": "侦察无人机爆炸"
+  "subtitles.wok_commander_support.recon_drone_destroyed": "侦察无人机爆炸",
+  "subtitles.wok_commander_support.cluster_bomblet_whistle": "集束子炸弹下落呼啸",
+  "subtitles.wok_commander_support.cluster_carrier_overflight": "集束撒布器临空",
+  "support.wok_commander_support.cluster_coverage": "主覆盖半径 %s 格"
 }
