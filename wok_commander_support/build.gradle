@@ -62,6 +62,7 @@ minecraft {
                 jvmArgs '-Xmx3G', "-Djdk.net.unixdomain.tmpdir=${file('run/.selector-tcp-fallback/not-created').absolutePath}"
                 args '--width', '960', '--height', '720', '--username', 'ClusterAcceptance'
                 property 'wok.cluster.full', (findProperty('clusterFull') ?: 'false').toString()
+                property 'wok.cluster.sbwCompatibility', (findProperty('sbwCompatibility') ?: 'false').toString()
                 property 'mixin.env.remapRefMap', 'true'
                 property 'mixin.env.refMapRemappingFile', layout.buildDirectory.file('createSrgToMcp/output.srg').get().asFile.absolutePath
                 mods { "${mod_id}" { source sourceSets.clusterTest } }

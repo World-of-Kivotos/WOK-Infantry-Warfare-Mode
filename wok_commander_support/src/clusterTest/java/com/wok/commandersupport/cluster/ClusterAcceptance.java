@@ -68,6 +68,8 @@ public final class ClusterAcceptance {
         try {
             if(++ticks>5000) throw new IllegalStateException("acceptance timeout stage="+stage);
             if(mc.player==null || mc.getSingleplayerServer()==null) {
+                if (mc.screen instanceof net.minecraft.client.gui.screens.DatapackLoadFailureScreen)
+                    throw new IllegalStateException("Isolated test world datapack loading failed; inspect client log");
                 if(opened && mc.screen instanceof net.minecraft.client.gui.screens.ConfirmScreen
                         && mc.screen.getTitle().getString().equals(net.minecraft.network.chat.Component.translatable("selectWorld.backupQuestion.experimental").getString())) {
                     // Only this newly created, disposable test world; accept the experimental data-pack notice.
@@ -99,6 +101,7 @@ public final class ClusterAcceptance {
                         l.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
                         l.setDayTime(6000);
                         l.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false,l.getServer());
+                        if (Boolean.getBoolean("wok.cluster.sbwCompatibility")) SbwCompatibilityAcceptance.run(p, ClusterAcceptance::log);
                         for(int x=-75;x<=145;x++) for(int z=-75;z<=75;z++) {
                             l.setBlock(new BlockPos(x,100,z),Blocks.STONE.defaultBlockState(),2);
                             for(int y=101;y<=106;y++) l.setBlock(new BlockPos(x,y,z),Blocks.AIR.defaultBlockState(),2);

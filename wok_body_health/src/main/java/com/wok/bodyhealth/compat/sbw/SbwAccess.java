@@ -2,6 +2,7 @@ package com.wok.bodyhealth.compat.sbw;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
@@ -56,7 +57,7 @@ public final class SbwAccess {
         }
     }
 
-    /** SBW's {@code shooter} field via {@code getShooter()}; this is what SBW rewinds with. */
+    /** Use the shooter SBW itself uses: legacy shooter field, or 0.8.9.1 projectile owner. */
     public static Entity shooter(Entity p) {
         try {
             return (Entity) require().shooter().invoke(p);
@@ -73,10 +74,13 @@ public final class SbwAccess {
         }
     }
 
-    /** {@code projectile.explosionBullet(projectile, hit)}: SBW passes the projectile itself as the entity. */
+    /** Legacy SBW explodes during hit testing; 0.8.9.1 explodes later in its native impact handler. */
     public static void explosionBullet(Entity p, Vec3 hit) {
         try {
-            require().explosionBullet().invoke(p, p, hit);
+            MethodHandle detonate = require().explosionBullet();
+            if (detonate != null) {
+                detonate.invoke(p, p, hit);
+            }
         } catch (Throwable throwable) {
             throw rethrow(throwable);
         }
@@ -109,6 +113,23 @@ public final class SbwAccess {
             Class<?> result = load(RESULT_CLASS, projectile.getClassLoader());
             MethodHandles.Lookup lookup = MethodHandles.lookup();
 
+            Constructor<?> newResult = result.getConstructor(Entity.class, Vec3.class, boolean.class, boolean.class);
+            // 0.8.9.1 replaced private fields with the IBulletProperties API and moved explosions
+            // out of getHitResult. Do not recreate an explosion here: the returned hit will detonate
+            // once in SBW's normal on-hit path.
+            if (hasModernProperties(projectile)) {
+                return new Handles(projectile,
+                        lookup.unreflect(projectile.getMethod("isBeast"))
+                                .asType(MethodType.methodType(boolean.class, Entity.class)),
+                        lookup.unreflect(projectile.getMethod("getExplosionDamage"))
+                                .asType(MethodType.methodType(float.class, Entity.class)),
+                        null,
+                        lookup.findStatic(SbwAccess.class, "projectileOwner",
+                                MethodType.methodType(Entity.class, Entity.class)),
+                        lookup.unreflectConstructor(newResult).asType(MethodType.methodType(
+                                Object.class, Entity.class, Vec3.class, boolean.class, boolean.class)));
+            }
+
             Field beast = projectile.getDeclaredField("beast");
             beast.setAccessible(true);
             Field explosionDamage = projectile.getDeclaredField("explosionDamage");
@@ -116,7 +137,6 @@ public final class SbwAccess {
             Method explosionBullet = projectile.getDeclaredMethod("explosionBullet", Entity.class, Vec3.class);
             explosionBullet.setAccessible(true);
             Method shooter = projectile.getMethod("getShooter");
-            Constructor<?> newResult = result.getConstructor(Entity.class, Vec3.class, boolean.class, boolean.class);
 
             return new Handles(projectile,
                     lookup.unreflectGetter(beast).asType(MethodType.methodType(boolean.class, Entity.class)),
@@ -131,6 +151,20 @@ public final class SbwAccess {
                     + "SBW bullets keep their original prone hitbox.", exception);
             return null;
         }
+    }
+
+    private static boolean hasModernProperties(Class<?> projectile) {
+        try {
+            projectile.getMethod("isBeast");
+            projectile.getMethod("getExplosionDamage");
+            return true;
+        } catch (NoSuchMethodException legacy) {
+            return false;
+        }
+    }
+
+    private static Entity projectileOwner(Entity projectile) {
+        return ((Projectile) projectile).getOwner();
     }
 
     private static Class<?> load(String name, ClassLoader loader) throws ClassNotFoundException {

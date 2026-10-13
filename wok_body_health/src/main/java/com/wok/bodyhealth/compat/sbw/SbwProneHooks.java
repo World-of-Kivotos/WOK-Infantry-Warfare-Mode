@@ -43,7 +43,7 @@ public final class SbwProneHooks {
             projectileId = projectile.getUUID();
             now = level.getGameTime();
             ProneHitLedger.SERVER.clear(targetId, projectileId, now);
-            // Read the shooter field, not the owner: SBW rewinds with it, NPC rounds only set the owner.
+            // Match SBW's own rewind source for the installed version.
             Entity shooter = SbwAccess.shooter(projectile);
             if (ProneHitMemory.SERVER.hasHit(projectile, targetId)) {
                 ProneHitService.alreadyHit(ProneConsumer.SBW, player, shooter);
@@ -78,7 +78,7 @@ public final class SbwProneHooks {
         ProneHitLedger.SERVER.put(targetId, projectileId, now, result.part(), result.point());
         ProneHitMemory.SERVER.markHit(projectile, targetId);
         if (explosionDamage > 0.0F) {
-            // SBW's own getHitResult detonates explosive rounds on a hit; keep that.
+            // Only legacy SBW detonates during getHitResult; modern SBW handles it after this hit.
             try {
                 SbwAccess.explosionBullet(projectile, result.point());
             } catch (Throwable throwable) {

@@ -520,16 +520,16 @@ public final class SbwVehicleModuleEvents {
                 return;
             }
 
-            boolean leftDestroyed = vehicle.getWheelMaxHealth() > 0.0F
+            boolean leftDestroyed = SbwPartHealth.leftWheel(vehicle) > 0.0F
                     && vehicle.getLeftWheelDamaged();
-            boolean rightDestroyed = vehicle.getWheelMaxHealth() > 0.0F
+            boolean rightDestroyed = SbwPartHealth.rightWheel(vehicle) > 0.0F
                     && vehicle.getRightWheelDamaged();
             boolean trackDestroyed = VehicleModuleConfig.STOP_ON_SINGLE_TRACK_DESTROYED.get()
                     ? leftDestroyed || rightDestroyed
                     : leftDestroyed && rightDestroyed;
-            boolean engineDestroyed = (vehicle.getEngineMaxHealth() > 0.0F
+            boolean engineDestroyed = (SbwPartHealth.mainEngine(vehicle) > 0.0F
                     && vehicle.getMainEngineDamaged())
-                    || (vehicle.getEngineMaxHealth() > 0.0F
+                    || (SbwPartHealth.subEngine(vehicle) > 0.0F
                     && vehicle.getSubEngineDamaged());
             if (!trackDestroyed && !engineDestroyed) {
                 return;

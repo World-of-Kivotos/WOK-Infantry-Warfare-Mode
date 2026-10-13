@@ -1,8 +1,8 @@
 # WOK步战附属-载具部位血量
 
-当前版本 `0.1.0-beta.1`；产物为 `build/libs/wok_vehicle_health-0.1.0-beta.1.jar`。T 级与反坦克平衡仍需真实组合服射击矩阵验收。
+当前版本 `0.1.0-beta.2`；产物为 `build/libs/wok_vehicle_health-0.1.0-beta.2.jar`。适配 SBW 0.8.9.1 的伤害参数和左右履带、主副引擎独立血量上限，保留 0.8.9 兼容。T 级与反坦克平衡仍需真实组合服射击矩阵验收。
 
-`wok_vehicle_health` 是 WOK步战产品线的独立附属 MOD，面向卓越前线（Superb Warfare）及继承其载具基类的附属载具。当前整合包基线包括 SBW 0.8.9 final、龙腾 1.4.1.01 hotfix1、FCP 1.2.1 和 VVP 0.2.x。
+`wok_vehicle_health` 是 WOK步战产品线的独立附属 MOD，面向卓越前线（Superb Warfare）及继承其载具基类的附属载具。已适配 SBW 0.8.9 final 与 0.8.9.1 hotfix；旧整合包中的龙腾 1.4.1.01 hotfix1、FCP 1.2.1 和 VVP 0.2.x 另有新版 SBW 接口断裂，不能据此直接升级整包。
 
 ## 当前功能
 
@@ -15,12 +15,12 @@
 - 分类 T 级平衡：按坦克、装甲战斗车、轻型战术车和直升机各自的 T1/T2/T3 模板覆盖首批编成载具的车体与部件上限；完整数值见 [`BALANCE_TIERS.md`](BALANCE_TIERS.md)。
 - 方向装甲：已登记坦克炮按目标正面、侧面和后部结算；大口径坦克炮对装甲车侧后装甲使用单独压制系数。
 - 步兵反坦克归一化：TaCZ Carl Gustaf HEAT、温压弹与 M72 在载具侧分开结算，避免第三方爆炸倍率导致温压弹替代 HEAT；不修改弹药携带和补给上限。
-- 兼容兜底：未进入 WOK 平衡表的 SBW 载具仍保留第三方原始车体与统一 50 点部件上限；附属载具若遗漏部件 OBB 标记，则按模型空间位置进行有限兜底判定。
+- 兼容兜底：未进入 WOK 平衡表的 SBW 载具保留原始车体与部件上限，包括 0.8.9.1 的左右行走部、主副引擎独立数值；附属载具若遗漏部件 OBB 标记，则按模型空间位置进行有限兜底判定。
 
 ## 依赖与独立性
 
-- 必需：Minecraft 1.20.1、Forge 47、Superb Warfare 0.8.9 final（兼容范围锁定在 0.8.9 至 0.9 之前）。
-- 已对照当前整合包验证的 SBW 附属：龙腾 1.4.1.01 hotfix1、FCP 1.2.1、VVP 0.2.x。它们的载具继承 SBW `VehicleEntity`，无需强依赖即可使用同一套部位逻辑。
+- 必需：Minecraft 1.20.1、Forge 47、Superb Warfare；本轮核验 0.8.9 final 和 0.8.9.1 hotfix（声明范围为 0.8.9 至 0.9 之前，不表示范围内所有未来版本均已验证）。
+- 旧 SBW 基线已检查的附属：龙腾 1.4.1.01 hotfix1、FCP 1.2.1、VVP 0.2.x。它们保持可选依赖；使用 0.8.9.1 时须另行确认附属自己的兼容版本。
 - 整合包版本、316 份载具数据的 OBB 覆盖统计与平衡基线见 [`COMPATIBILITY_MATRIX.md`](COMPATIBILITY_MATRIX.md)。
 - TACZ 为可选依赖；未安装 TACZ 时不加载其兼容路径，载具部位系统仍可独立运行。
 - 不依赖 `wok_infantry`、`wok_body_health`、`wok_trauma` 或 `wok_infantry_armor`，可以作为单独的 WOK步战附属安装。
