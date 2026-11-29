@@ -27,6 +27,7 @@ public final class InfantryCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(InfantryItems.DEPLOYMENT_BEACON.get());
                         output.accept(InfantryItems.VEHICLE_DEPLOYMENT.get());
+                        output.accept(InfantryItems.VEHICLE_ROUTE.get());
                         output.accept(InfantryItems.AMMO_SUPPLY_CRATE.get());
                         output.accept(InfantryItems.MEDIUM_AMMO_SUPPLY_CRATE.get());
                         Item nativeLargeStation = ForgeRegistries.ITEMS.getValue(

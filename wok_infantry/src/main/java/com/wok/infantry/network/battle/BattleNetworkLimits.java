@@ -1,5 +1,6 @@
 package com.wok.infantry.network.battle;
 
+import com.wok.infantry.support.SupportRegistry;
 import com.wok.infantry.battle.BattleRules;
 import com.wok.infantry.battle.FormationContextView;
 import com.wok.infantry.support.SupportDefinition;
@@ -47,7 +48,7 @@ public final class BattleNetworkLimits {
             BattleRules.SQUAD_KICK_REJOIN_COOLDOWN_MILLIS;
     public static final int MAX_DEPLOYMENT_POINTS = 16;
     /** Fixed wire caps keep a dynamic provider catalog from allocating unbounded collections. */
-    public static final int MAX_SUPPORT_OPTIONS = 32;
+    public static final int MAX_SUPPORT_OPTIONS = SupportRegistry.MAX_DEFINITIONS + 1;
     public static final int MAX_ACTIVE_SUPPORT_MISSIONS = 8;
     public static final int MAX_SUPPORT_STEPS = 64;
 

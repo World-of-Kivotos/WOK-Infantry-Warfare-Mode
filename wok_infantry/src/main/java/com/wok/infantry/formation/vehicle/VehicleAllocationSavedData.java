@@ -167,6 +167,10 @@ public final class VehicleAllocationSavedData extends SavedData {
         return ActionResult.ok("载具 allocation 持久化台账可用");
     }
 
+    public boolean contains(VehicleAllocationKey key) {
+        return entries.containsKey(key);
+    }
+
     public boolean quarantined() {
         return quarantined;
     }

@@ -79,6 +79,7 @@ public final class ServerRequestLimiter {
         // Formation catalog requests have their own budget, so opening the squad page (OPEN_UI)
         // and pressing its "编制" key within a second no longer drops the catalog request.
         FORMATION_CATALOG(1_000),
+        VEHICLE_ROUTE_OPEN(250),
         // Loadout screen requests (player and administrator) have their own budget too, so a
         // quick "配装" tab press right after opening the terminal key is no longer dropped
         // silently (squad-07).

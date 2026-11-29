@@ -1,5 +1,6 @@
 package com.wok.infantry.formation.vehicle;
 
+import java.util.function.Predicate;
 import com.wok.infantry.battle.ActionResult;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -176,11 +177,16 @@ public final class VehicleReplenishmentSavedData extends SavedData {
     }
 
     public List<Entry> ready(long nowTick, int limit) {
+        return ready(nowTick, limit, key -> true);
+    }
+
+    public List<Entry> ready(long nowTick, int limit, Predicate<VehicleAllocationKey> eligible) {
         if (quarantined || limit <= 0) {
             return List.of();
         }
         return entries.values().stream()
                 .filter(entry -> entry.readyAtTick() >= 0L && entry.readyAtTick() <= nowTick)
+                .filter(entry -> eligible.test(entry.key()))
                 .sorted(ENTRY_ORDER).limit(limit).toList();
     }
 

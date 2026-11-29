@@ -1,4 +1,7 @@
 {
+  "support.wok_infantry.vehicle_reinforcement": "载具增援",
+  "screen.wok_infantry.route.choose": "选择载具与增援路线",
+  "block.wok_infantry.vehicle_route": "载具增援出生方块",
   "key.categories.wok_infantry": "WOK步战核心",
   "key.wok_infantry.open_terminal": "打开战斗终端（小队页）",
   "key.wok_infantry.open_loadout": "打开配装界面",

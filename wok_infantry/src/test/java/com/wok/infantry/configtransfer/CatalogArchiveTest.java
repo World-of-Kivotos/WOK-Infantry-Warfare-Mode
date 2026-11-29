@@ -42,6 +42,23 @@ class CatalogArchiveTest {
         assertFalse(json.contains("player_loadouts"));
     }
 
+    @Test void reinforcementEventIsOptionalAndLosslesslyPortable() throws Exception {
+        var archive = fixture();
+        var formation = archive.formations().findFormation("academy", "default").orElseThrow();
+        var vehicle = new com.wok.infantry.formation.FormationVehicleDefinition("mbt", "增援坦克",
+                "superbwarfare:t_90a", 0, 0, 0, 0, 120);
+        formation.editVehicle("mbt", vehicle.withSpawnEvent("commander_call"));
+        var restored = CatalogArchive.decode(archive.encode()).formations()
+                .findFormation("academy", "default").orElseThrow();
+        assertTrue(restored.findVehicle("mbt").orElseThrow().commanderCall());
+        assertTrue(restored.capabilities().support().allows("wok_infantry:vehicle_reinforcement"));
+        String json = new String(archive.encode(), StandardCharsets.UTF_8);
+        assertThrows(IllegalArgumentException.class, () -> CatalogArchive.decode(
+                json.replace("commander_call", "unknown_event").getBytes(StandardCharsets.UTF_8)));
+        assertFalse(vehicle.commanderCall());
+        assertFalse(CatalogArchive.GSON.toJsonTree(vehicle.copy()).getAsJsonObject().has("spawnEvent"));
+    }
+
     @Test void rejectsWrongVersionUnknownFieldsNullsAndPartialCatalogs() {
         for (String field : new String[]{"version", "unexpected", "loadouts", "formations"}) {
             JsonObject root = CatalogArchive.GSON.toJsonTree(fixture()).getAsJsonObject();

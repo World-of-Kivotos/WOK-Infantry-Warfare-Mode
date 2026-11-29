@@ -61,6 +61,12 @@ public record UiRect(int left, int top, int right, int bottom) {
                 && top < other.bottom && bottom > other.top;
     }
 
+    /** Keeps related controls together on large tablets without overflowing compact ones. */
+    public UiRect centeredAtMost(int maxWidth, int maxHeight) {
+        int w = Math.min(width(), maxWidth), h = Math.min(height(), maxHeight);
+        return ofSize(centerX() - w / 2, centerY() - h / 2, w, h);
+    }
+
     public UiRect inset(int amount) {
         return inset(amount, amount);
     }

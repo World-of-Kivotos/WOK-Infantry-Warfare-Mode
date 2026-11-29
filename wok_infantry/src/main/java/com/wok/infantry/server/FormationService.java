@@ -1,5 +1,6 @@
 package com.wok.infantry.server;
 
+import com.wok.infantry.formation.vehicle.VehicleReinforcements;
 import com.wok.infantry.WokInfantryMod;
 import com.wok.infantry.battle.ActionResult;
 import com.wok.infantry.battle.BattleService;
@@ -1200,8 +1201,10 @@ public final class FormationService {
         if (!resolved.result().success()) {
             return VehicleDeploymentResult.failure(resolved.result());
         }
-        if (resolved.formation().vehicles().isEmpty()) {
-            return VehicleDeploymentResult.success("当前编制没有配置载具", Map.of());
+        List<FormationVehicleDefinition> automatic = resolved.formation().vehicles().stream()
+                .filter(vehicle -> !vehicle.commanderCall()).toList();
+        if (automatic.isEmpty()) {
+            return VehicleDeploymentResult.success("当前编制没有自动部署型载具", Map.of());
         }
         DeploymentService deployment = DeploymentService.get(server).orElse(null);
         if (deployment == null) {
@@ -1221,7 +1224,7 @@ public final class FormationService {
                     "载具补充台账尚未就绪") : replenishmentData.status());
         }
         UUID sessionId = deployment.sessionId();
-        List<FormationVehicleDefinition> deployable = resolved.formation().vehicles().stream()
+        List<FormationVehicleDefinition> deployable = automatic.stream()
                 .filter(vehicle -> !replenishmentData.contains(new VehicleAllocationKey(
                         sessionId, resolved.faction().id(), resolved.formation().id(),
                         vehicle.id())))
@@ -1236,6 +1239,39 @@ public final class FormationService {
                 origin.yaw(),
                 deployable);
         return vehicleProvider.deployBatch(server, request);
+    }
+
+    public ActionResult editVehicle(String side, String formationId, String slot, String expected,
+                                    String name, String entity, int cooldown, boolean manual, boolean delete) {
+        FormationConfigData updated = catalog.copy();
+        var formation = updated.findFormation(side, formationId).orElse(null);
+        if (formation == null || !slot.matches("[a-z0-9_.-]{1,64}")) {
+            return ActionResult.failure(ActionResult.Code.INVALID_TARGET, "编制或槽位 ID 无效");
+        }
+        var old = formation.findVehicle(slot).orElse(null);
+        if (!FormationVehicleDefinition.revision(old).equals(expected) || (delete && old == null)) {
+            return ActionResult.failure(ActionResult.Code.INVALID_TARGET, "槽位已变更，请重新打开配装");
+        }
+        ResourceLocation type = ResourceLocation.tryParse(entity);
+        if (!delete && (name.isBlank() || name.length() > 40 || cooldown < -1 || cooldown > 86400
+                || !SuperbWarfareVehicleGate.supportsEntity(type) || !ForgeRegistries.ENTITY_TYPES.containsKey(type))) {
+            return ActionResult.failure(ActionResult.Code.INVALID_TARGET, "请核对名称、实体注册 ID 和补充时间（-1 至 86400 秒）");
+        }
+        var replacement = new FormationVehicleDefinition(slot, name.strip(), entity,
+                old == null ? 0 : old.offsetX(), old == null ? 0 : old.offsetY(),
+                old == null ? 0 : old.offsetZ(), old == null ? 0 : old.yaw(), cooldown)
+                .withSpawnEvent(manual ? FormationVehicleDefinition.COMMANDER_CALL : FormationVehicleDefinition.FORMATION_DEPLOY);
+        try {
+            formation.editVehicle(slot, delete ? null : replacement);
+        } catch (IllegalArgumentException e) {
+            return ActionResult.failure(ActionResult.Code.INVALID_TARGET, e.getMessage());
+        }
+        if (!repository.replace(updated)) return ActionResult.failure(ActionResult.Code.INVALID_TARGET, "载具配装写入失败");
+        return publishCatalog(repository.config(), "已保存编制载具");
+    }
+
+    public ActionResult deployReinforcement(VehicleDeploymentRequest request) {
+        return vehicleProvider.deployBatch(server, request).result();
     }
 
     public ActionResult resetActiveVehicleSession() {
@@ -1301,7 +1337,9 @@ public final class FormationService {
         }
         long now = server.overworld().getGameTime();
         for (VehicleReplenishmentSavedData.Entry pending
-                : replenishmentData.ready(now, 8)) {
+                : replenishmentData.ready(now, 8, key -> catalog.findFormation(key.factionId(), key.formationId())
+                        .flatMap(formation -> formation.findVehicle(key.allocationId()))
+                        .map(vehicle -> !vehicle.commanderCall()).orElse(false))) {
             VehicleAllocationKey key = pending.key();
             if (!deployment.sessionId().equals(key.sessionId())) {
                 continue;
@@ -1531,7 +1569,13 @@ public final class FormationService {
                 .toList();
         FormationSupportPolicy support = capabilities.support();
         List<String> supportIds = switch (support.mode()) {
-            case ALL -> registeredSupports;
+            case ALL -> {
+                var ids = new ArrayList<>(registeredSupports);
+                if (VehicleReinforcements.offered(formation)) {
+                    ids.add(VehicleReinforcements.ID.toString());
+                }
+                yield ids;
+            }
             case NONE -> List.of();
             case ALLOW_LIST -> support.allowList();
         };
@@ -1578,6 +1622,11 @@ public final class FormationService {
         }
         for (FactionDefinition faction : active.factions()) {
             for (FormationDefinition formation : faction.formations()) {
+                if (VehicleReinforcements.offered(formation)
+                        && labels.size() < FormationSelectionCodec.MAX_SUPPORT_LABELS) {
+                    String id = VehicleReinforcements.ID.toString();
+                    labels.put(id, new FormationSupportLabel(id, "support.wok_infantry.vehicle_reinforcement", "载具增援"));
+                }
                 for (String id : formation.capabilities().support().allowList()) {
                     if (labels.size() >= FormationSelectionCodec.MAX_SUPPORT_LABELS) {
                         return List.copyOf(labels.values());

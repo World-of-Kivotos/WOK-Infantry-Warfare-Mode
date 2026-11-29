@@ -46,6 +46,16 @@ class VehicleReplenishmentSavedDataTest {
     }
 
     @Test
+    void readyManualCallsDoNotTakeTheAutomaticTickBudget() {
+        var data = new VehicleReplenishmentSavedData();
+        for (int i = 0; i < 8; i++) data.recordLoss(key("manual_" + i), DRAGOON, 0);
+        var automatic = key("z_auto");
+        data.recordLoss(automatic, HUMVEE, 0);
+        assertEquals(automatic, data.ready(0, 1, automatic::equals).get(0).key());
+        assertTrue(data.contains(key("manual_0")));
+    }
+
+    @Test
     void repeatedLossNeverShortensCooldownAndPermanentLossDominates() {
         VehicleReplenishmentSavedData data = new VehicleReplenishmentSavedData();
         VehicleAllocationKey key = key("hmmwv_m2_1");

@@ -55,8 +55,9 @@ public final class BattleNetwork {
      * 19: squad members carry a {@code MemberState} and a trusted health ratio.
      * 20: each squad carries its class limits; the snapshot ends with the viewer context
      * (formation context, viewer class, kick cooldowns).
+     * 22: named reinforcement routes and formation vehicle configuration, plus one built-in support option.
      */
-    public static final String PROTOCOL_VERSION = "20";
+    public static final String PROTOCOL_VERSION = "22";
 
     public static final int C2S_OPEN_ID = 0;
     public static final int C2S_SNAPSHOT_REQUEST_ID = 1;
@@ -231,6 +232,7 @@ public final class BattleNetwork {
                 .decoder(OpenWeaponTuningEditorPacket::decode)
                 .consumerMainThread(OpenWeaponTuningEditorPacket::handle)
                 .add();
+        VehicleRoutePackets.register(CHANNEL);
         initialized = true;
     }
 

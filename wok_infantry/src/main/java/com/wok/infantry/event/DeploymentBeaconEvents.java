@@ -20,7 +20,7 @@ public final class DeploymentBeaconEvents {
     public static void onBreak(BlockEvent.BreakEvent event) {
         boolean fieldBeacon = event.getState().is(InfantryBlocks.DEPLOYMENT_BEACON.get());
         boolean vehicleDeployment = event.getState().is(
-                InfantryBlocks.VEHICLE_DEPLOYMENT.get());
+                InfantryBlocks.VEHICLE_DEPLOYMENT.get()) || event.getState().is(InfantryBlocks.VEHICLE_ROUTE.get());
         if (!fieldBeacon && !vehicleDeployment) {
             return;
         }

@@ -1,5 +1,8 @@
 package com.wok.infantry.formation;
 
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import com.wok.infantry.configtransfer.CatalogArchive;
 import java.util.List;
 import java.util.Objects;
 
@@ -8,6 +11,10 @@ public final class FormationVehicleDefinition {
     private String id = "vehicle";
     private String displayName = "Vehicle";
     private String entityId = "minecraft:pig";
+    /** Absent in legacy catalogs. Gson omits the null so v1 archives still round-trip. */
+    private String spawnEvent;
+    public static final String FORMATION_DEPLOY = "formation_deploy";
+    public static final String COMMANDER_CALL = "commander_call";
     private double offsetX;
     private double offsetY;
     private double offsetZ;
@@ -69,15 +76,40 @@ public final class FormationVehicleDefinition {
     }
 
     public boolean automaticReplenishmentEnabled() {
-        return replenishmentCooldownSeconds >= 0;
+        return !commanderCall() && replenishmentCooldownSeconds >= 0;
+    }
+
+    public static String revision(FormationVehicleDefinition vehicle) {
+        if (vehicle == null) return "";
+        return UUID.nameUUIDFromBytes(CatalogArchive.GSON
+                .toJson(vehicle).getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    public String spawnEvent() {
+        return spawnEvent == null ? FORMATION_DEPLOY : spawnEvent;
+    }
+
+    public boolean commanderCall() {
+        return COMMANDER_CALL.equals(spawnEvent);
+    }
+
+    public FormationVehicleDefinition withSpawnEvent(String event) {
+        FormationVehicleDefinition result = new FormationVehicleDefinition(id(), displayName(),
+                entityId(), offsetX, offsetY, offsetZ, yaw, replenishmentCooldownSeconds);
+        result.spawnEvent = event;
+        return result;
     }
 
     public FormationVehicleDefinition copy() {
-        return new FormationVehicleDefinition(id(), displayName(), entityId(),
-                offsetX, offsetY, offsetZ, yaw, replenishmentCooldownSeconds);
+        return withSpawnEvent(spawnEvent);
     }
 
     boolean normalize(String path, List<FormationConfigDiagnostic> diagnostics) {
+        if (!FORMATION_DEPLOY.equals(spawnEvent()) && !commanderCall()) {
+            FormationValidation.add(diagnostics, FormationConfigDiagnostic.Kind.REMOVED_INVALID,
+                    path + ".spawnEvent", "unknown vehicle spawn event");
+            return false;
+        }
         String normalizedId = FormationValidation.id(id, FormationValidation.MAX_ID_LENGTH);
         String normalizedEntityId = FormationValidation.entityId(entityId);
         double normalizedX = FormationValidation.offset(offsetX);

@@ -1,5 +1,6 @@
 package com.wok.infantry.support;
 
+import com.wok.infantry.formation.vehicle.VehicleReinforcements;
 import com.mojang.logging.LogUtils;
 import com.wok.infantry.battle.ActionResult;
 import com.wok.infantry.battle.BattleService;
@@ -285,6 +286,12 @@ public final class SupportService {
         List<SupportOptionView> callableOptions =
                 new ArrayList<>(registry.definitions().size());
         FormationService formations = FormationService.get(server).orElse(null);
+        if (formations != null && formations.selectedFormation(viewer.getUUID())
+                .filter(VehicleReinforcements::offered).isPresent()) {
+            callableOptions.add(new SupportOptionView(VehicleReinforcements.ID,
+                    "support.wok_infantry.vehicle_reinforcement", "载具增援", "增援",
+                    SupportTargetMode.POINT, 0, true, "", 0, false));
+        }
         for (SupportDefinition definition : registry.definitions()) {
             ResourceLocation supportId = definition.id();
             if (formations == null

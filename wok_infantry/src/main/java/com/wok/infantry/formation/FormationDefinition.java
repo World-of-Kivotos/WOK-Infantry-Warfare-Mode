@@ -1,5 +1,6 @@
 package com.wok.infantry.formation;
 
+import com.wok.infantry.formation.vehicle.VehicleReinforcements;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -109,6 +110,36 @@ public final class FormationDefinition {
 
     public List<FormationSquadDefinition> squads() {
         return List.copyOf(squads == null ? List.of() : squads);
+    }
+
+    /** Called on a detached copy of the active catalog before atomic publication. */
+    public void editVehicle(String slot, FormationVehicleDefinition replacement) {
+        var list = new ArrayList<>(vehicles());
+        int index = java.util.stream.IntStream.range(0, list.size())
+                .filter(i -> list.get(i).id().equals(slot)).findFirst().orElse(-1);
+        if (replacement == null) {
+            if (capabilities().respawn().mobileSpawnVehicleIds().contains(slot)) {
+                throw new IllegalArgumentException("该槽位仍被移动重生规则引用");
+            }
+            if (index >= 0) list.remove(index);
+        } else {
+            if (index >= 0) list.set(index, replacement);
+            else if (list.size() < MAX_VEHICLES) list.add(replacement);
+            else throw new IllegalArgumentException("每个编制最多 64 个载具槽位");
+            var caps = capabilities();
+            var support = caps.support();
+            String supportId = VehicleReinforcements.ID.toString();
+            if (replacement.commanderCall() && !support.allows(supportId)) {
+                var allowed = new ArrayList<>(support.allowList());
+                if (allowed.size() >= FormationSupportPolicy.MAX_SUPPORT_IDS) {
+                    throw new IllegalArgumentException("支援白名单已满");
+                }
+                allowed.add(supportId);
+                capabilities = new FormationCapabilityProfile(caps.outpost(), caps.rally(), caps.respawn(),
+                        new FormationSupportPolicy(FormationSupportPolicy.Mode.ALLOW_LIST, allowed));
+            }
+        }
+        vehicles = list;
     }
 
     public List<FormationVehicleDefinition> vehicles() {

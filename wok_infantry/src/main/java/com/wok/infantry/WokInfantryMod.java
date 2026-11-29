@@ -1,5 +1,6 @@
 package com.wok.infantry;
 
+import com.wok.infantry.block.VehicleRouteBlock;
 import com.mojang.logging.LogUtils;
 import com.wok.infantry.client.ClientBootstrap;
 import com.wok.infantry.config.InfantryClientConfig;
@@ -75,5 +76,6 @@ public final class WokInfantryMod {
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
         LoadoutCommands.register(event.getDispatcher());
+        VehicleRouteBlock.registerCommands(event.getDispatcher());
     }
 }

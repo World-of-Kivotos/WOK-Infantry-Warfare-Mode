@@ -1,5 +1,8 @@
 package com.wok.infantry.client.screen;
 
+import com.wok.infantry.network.battle.VehicleRoutePackets;
+import com.wok.infantry.formation.vehicle.VehicleReinforcements;
+import com.wok.infantry.network.battle.BattleNetwork;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.math.Axis;
 import com.wok.infantry.WokInfantryMod;
@@ -512,6 +515,10 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
                         if (current == null || !supportUsable(current, supportId)) {
                             return;
                         }
+                        if (VehicleReinforcements.ID.equals(supportId)) {
+                            BattleNetwork.sendToServer(new VehicleRoutePackets.Open());
+                            return;
+                        }
                         if (supportId.equals(selectedSupport)) {
                             selectedSupport = null;
                             supportStart = null;
@@ -597,7 +604,8 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
             }
             MutableComponent tooltip = supportName(option).copy().append(" · ")
                     .append(status.label()).append("\n")
-                    .append(Component.translatable(option.directional()
+                    .append(Component.translatable(VehicleReinforcements.ID.equals(supportId)
+                            ? "screen.wok_infantry.route.choose" : option.directional()
                             ? "screen.wok_infantry.map.support.target.directional"
                             : "screen.wok_infantry.map.support.target.point"));
             if (option != null && !option.providerAvailable() && !option.readOnlyMission()

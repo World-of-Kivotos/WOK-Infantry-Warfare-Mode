@@ -141,6 +141,12 @@ public final class AdminLoadoutScreen extends Screen {
         addRenderableWidget(BattleUiButton.builder(Component.literal("导入 / 导出"), ignored -> {
             if (minecraft != null) minecraft.setScreen(new CatalogTransferScreen(this));
         }).kind(BattleUiButton.Kind.CONTROL).bounds(width - 88, 4, 80, 17).build());
+        FormationDefinition vehicleFormation = selectedFormation();
+        Button vehicles = BattleUiButton.builder(Component.literal("载具配装"), ignored ->
+                minecraft.setScreen(new FormationVehicleScreen(this, selectedFactionId, vehicleFormation)))
+                .kind(BattleUiButton.Kind.CONTROL).bounds(width - 156, 4, 64, 17).build();
+        vehicles.active = vehicleFormation != null;
+        addRenderableWidget(vehicles);
         LoadoutClassDefinition definition = selectedClass();
         if (definition == null) {
             return;
@@ -638,7 +644,7 @@ public final class AdminLoadoutScreen extends Screen {
         renderBackground(graphics);
         graphics.fill(6, 5, width - 6, height - 5, 0xB0141922);
         if (mode == PageMode.LIST) {
-            graphics.drawString(font, font.plainSubstrByWidth(title.getString(), width - 108),
+            graphics.drawString(font, font.plainSubstrByWidth(title.getString(), width - 174),
                     12, 8, 0xFFFFFF, false);
         } else {
             BattleUiTheme.drawCenteredText(graphics, font, title, width / 2, 8, 0xFFFFFF);

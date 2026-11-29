@@ -33,6 +33,11 @@ public final class InfantryItems {
                     "message.wok_infantry.vehicle_deployment.place_denied",
                     "message.wok_infantry.vehicle_deployment.internal_denied"));
 
+    public static final RegistryObject<Item> VEHICLE_ROUTE = ITEMS.register("vehicle_route",
+            () -> new OperatorBlockItem(InfantryBlocks.VEHICLE_ROUTE.get(), new Item.Properties(),
+                    "message.wok_infantry.vehicle_deployment.place_denied",
+                    "message.wok_infantry.vehicle_deployment.internal_denied"));
+
     public static final RegistryObject<Item> AMMO_SUPPLY_CRATE = ITEMS.register(
             "ammo_supply_crate",
             () -> new BlockItem(InfantryBlocks.AMMO_SUPPLY_CRATE.get(),

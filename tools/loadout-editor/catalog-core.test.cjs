@@ -167,3 +167,12 @@ test('assault crate auto-insertion is caught before strict native decoding', () 
   role.slots.gadget_two=Array.from({length:64},(_,i)=>({id:'item_'+i,displayName:'石头',itemId:'minecraft:stone',count:1,snbt:'',ammoReserveLimit:180}));
   assert.deepEqual(C.validate(c).errors,[]);
 });
+
+test('reinforcement event survives export and unknown events block import', () => {
+  const c = fixture();
+  const vehicle = c.formations.factions[0].formations[0].vehicles[0];
+  vehicle.spawnEvent = 'commander_call';
+  assert.deepEqual(C.parse(JSON.stringify(C.exportArchive(c))).formations, c.formations);
+  vehicle.spawnEvent = 'misspelled';
+  assert.ok(C.validate(c).errors.some(e => e.includes('spawnEvent')));
+});

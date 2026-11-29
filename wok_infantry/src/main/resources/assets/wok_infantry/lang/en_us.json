@@ -1,4 +1,7 @@
 {
+  "support.wok_infantry.vehicle_reinforcement": "Vehicle reinforcements",
+  "screen.wok_infantry.route.choose": "Choose a vehicle and route",
+  "block.wok_infantry.vehicle_route": "Vehicle Reinforcement Spawn Block",
   "key.categories.wok_infantry": "WOK Infantry",
   "key.wok_infantry.open_terminal": "Open Battle Terminal (Squads)",
   "key.wok_infantry.open_loadout": "Open Loadout",

@@ -270,8 +270,8 @@ class BattleSnapshotCodecTest {
 
     @Test
     void dynamicSupportCatalogUsesCurrentProtocolAndItsExactWireLimit() {
-        assertEquals("20", BattleNetwork.PROTOCOL_VERSION);
-        assertEquals(32, BattleNetworkLimits.MAX_SUPPORT_OPTIONS);
+        assertEquals("22", BattleNetwork.PROTOCOL_VERSION);
+        assertEquals(33, BattleNetworkLimits.MAX_SUPPORT_OPTIONS);
 
         List<SupportOptionView> options = new ArrayList<>();
         for (int index = 0; index <= BattleNetworkLimits.MAX_SUPPORT_OPTIONS; index++) {
@@ -414,7 +414,7 @@ class BattleSnapshotCodecTest {
 
     @Test
     void everyMemberStateAndHealthRatioRoundTrips() {
-        assertEquals("20", BattleNetwork.PROTOCOL_VERSION);
+        assertEquals("22", BattleNetwork.PROTOCOL_VERSION);
         SquadView squad = new SquadView(SquadCallsign.ALPHA, playerId(1), List.of(
                 stateMember(1, true, MemberState.DEPLOYED, 0.75F),
                 stateMember(2, false, MemberState.DOWNED, 0.05F),
@@ -498,7 +498,7 @@ class BattleSnapshotCodecTest {
 
     @Test
     void protocolTwentyViewerContextAndSquadClassLimitsRoundTrip() {
-        assertEquals("20", BattleNetwork.PROTOCOL_VERSION);
+        assertEquals("22", BattleNetwork.PROTOCOL_VERSION);
         SquadView alpha = limitedSquad(SquadCallsign.ALPHA, 1, 3, 6,
                 List.of(new ClassLimitView("support", 1, 1),
                         new ClassLimitView("assault", 4, 2),

@@ -267,7 +267,8 @@
         });
         vehicles.forEach((v, vi) => {
           const vp = fp + '.vehicles[' + vi + ']';
-          if (!fields(v, ['id','displayName','entityId','offsetX','offsetY','offsetZ','yaw','replenishmentCooldownSeconds'], vp)) return;
+          if (!fields(v, ['id','displayName','entityId','offsetX','offsetY','offsetZ','yaw','replenishmentCooldownSeconds', ...(object(v) && own(v,'spawnEvent') ? ['spawnEvent'] : [])], vp)) return;
+          if (own(v, 'spawnEvent') && !['formation_deploy','commander_call'].includes(v.spawnEvent)) err(vp + '.spawnEvent', '未知载具刷新事件');
           id(v.id, vp + '.id'); str(v.displayName, vp + '.displayName', 40, false, true); resource(v.entityId, vp + '.entityId');
           ['offsetX','offsetY','offsetZ'].forEach(k => number(v[k], vp + '.' + k, -256, 256)); number(v.yaw, vp + '.yaw', 0, 360, true); integer(v.replenishmentCooldownSeconds, vp + '.replenishmentCooldownSeconds', -1, 86400);
         });
