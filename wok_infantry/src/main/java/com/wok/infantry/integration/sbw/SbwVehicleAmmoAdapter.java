@@ -125,16 +125,8 @@ public final class SbwVehicleAmmoAdapter {
                                            String weaponKey, Component weaponName,
                                            int consumerIndex, Object gunData, Object consumer)
             throws ReflectiveOperationException {
-        if (consumer == null || !current.ammoConsumerType.isInstance(consumer)) {
-            return null;
-        }
-        current.initializeConsumer.invoke(consumer);
-        String type = String.valueOf(current.getConsumerType.invoke(consumer));
-        if (!"ITEM".equals(type) && !"PLAYER_AMMO".equals(type)) {
-            return null;
-        }
-        Object rawTemplate = current.getConsumerStack.invoke(consumer);
-        if (!(rawTemplate instanceof ItemStack template) || template.isEmpty()) {
+        ItemStack template = physicalAmmoTemplate(current, consumer);
+        if (template.isEmpty()) {
             return null;
         }
         int roundsPerPackage = Math.max(1,
@@ -169,6 +161,99 @@ public final class SbwVehicleAmmoAdapter {
             }
         }
         return (int) capacity;
+    }
+
+    private static ItemStack physicalAmmoTemplate(Bridge current, Object consumer)
+            throws ReflectiveOperationException {
+        if (!current.ammoConsumerType.isInstance(consumer)) return ItemStack.EMPTY;
+        current.initializeConsumer.invoke(consumer);
+        String type = String.valueOf(current.getConsumerType.invoke(consumer));
+        if (!"ITEM".equals(type) && !"PLAYER_AMMO".equals(type)) return ItemStack.EMPTY;
+        Object stack = current.getConsumerStack.invoke(consumer);
+        return stack instanceof ItemStack template ? template : ItemStack.EMPTY;
+    }
+
+    /** Initialize a fresh entity before the deployment batch publishes it or records ownership. */
+    public static void provisionForDeployment(Entity vehicle) {
+        Bridge current = bridge();
+        if (current == null || !current.vehicleType.isInstance(vehicle)) {
+            throw new IllegalStateException("无法读取卓越前线载具的补给数据");
+        }
+        try {
+            Class<?> type = current.vehicleType;
+            chargeBattery(vehicle, type);
+
+            Map<?, ?> guns = (Map<?, ?>) current.getGunDataMap.invoke(vehicle);
+            if (guns.isEmpty()) return;
+
+            List<ItemStack> templates = new ArrayList<>();
+            // Stable order gives each compatible shell or cartridge a turn in the shared inventory.
+            var keys = new ArrayList<>(guns.keySet());
+            keys.sort(Comparator.comparing(Object::toString));
+            Method magazineSize = current.computeGunData.getReturnType().getMethod("getMagazine");
+            var magazineAmmo = current.gunDataType.getField("ammo");
+            var backupAmmo = current.gunDataType.getField("backupAmmoCount");
+            Method setRounds = magazineAmmo.getType().getMethod("set", int.class);
+            Method countReserve = current.gunDataType.getMethod("countBackupAmmo", Entity.class);
+            Method save = current.gunDataType.getMethod("save");
+            for (Object key : keys) {
+                Object gun = guns.get(key);
+                Object definition = current.computeGunData.invoke(gun);
+                for (Object consumer : (List<?>) current.getAmmoConsumers.invoke(definition)) {
+                    ItemStack template = physicalAmmoTemplate(current, consumer);
+                    if (!template.isEmpty() && templates.stream().noneMatch(
+                            item -> ItemStack.isSameItemSameTags(item, template))) {
+                        templates.add(template);
+                    }
+                }
+            }
+            IItemHandler inventory = (IItemHandler) type.getMethod("getInventory").invoke(vehicle);
+            int slots = Math.min(inventory.getSlots(), (int) type.getMethod("getContainerSize").invoke(vehicle));
+            fillReserve(inventory, slots, (int) type.getMethod("getMaxStackSize").invoke(vehicle), templates);
+
+            Entity supplier = (Entity) type.getMethod("getAmmoSupplier").invoke(vehicle);
+            for (Object gun : guns.values()) {
+                int capacity = (int) magazineSize.invoke(current.computeGunData.invoke(gun));
+                if (capacity > 0) {
+                    setRounds.invoke(magazineAmmo.get(gun), capacity);
+                } else {
+                    setRounds.invoke(backupAmmo.get(gun), countReserve.invoke(gun, supplier));
+                }
+                save.invoke(gun);
+            }
+            type.getMethod("setGunDataMap", Map.class).invoke(vehicle, guns);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("无法初始化卓越前线载具的弹药或电量", e);
+        }
+    }
+
+    private static void chargeBattery(Entity vehicle, Class<?> type) throws ReflectiveOperationException {
+        if (!(boolean) type.getMethod("hasEnergyStorage").invoke(vehicle)) return;
+        int maximum = (int) type.getMethod("getMaxEnergy").invoke(vehicle);
+        type.getMethod("setEnergy", int.class).invoke(vehicle, maximum);
+        if ((int) type.getMethod("getEnergy").invoke(vehicle) != maximum) {
+            throw new IllegalStateException("载具充电未达到额定容量");
+        }
+    }
+
+    private static void fillReserve(IItemHandler inventory, int slots, int stackLimit, List<ItemStack> templates) {
+        int next = 0;
+        for (int slot = 0; slot < slots; slot++) {
+            ItemStack existing = inventory.getStackInSlot(slot);
+            for (int offset = 0; offset < templates.size(); offset++) {
+                int index = (next + offset) % templates.size();
+                ItemStack ammo = templates.get(index);
+                if (!existing.isEmpty() && !ItemStack.isSameItemSameTags(existing, ammo)) continue;
+                int limit = Math.min(stackLimit, Math.min(inventory.getSlotLimit(slot), ammo.getMaxStackSize()));
+                int room = limit - existing.getCount();
+                if (room <= 0) continue;
+                ItemStack requested = ammo.copyWithCount(room);
+                if (inventory.insertItem(slot, requested, false).getCount() < room) {
+                    next = (index + 1) % templates.size();
+                    break;
+                }
+            }
+        }
     }
 
     private static Bridge bridge() {

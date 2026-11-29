@@ -7,7 +7,12 @@ import com.wok.infantry.battle.BattleRules;
 import com.wok.infantry.battle.Faction;
 import com.wok.infantry.block.DeploymentBeaconMode;
 import com.wok.infantry.block.VehicleDeploymentBlock;
+import com.wok.infantry.integration.sbw.SbwVehicleAmmoAdapter;
 import com.wok.infantry.registry.InfantryBlocks;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -164,6 +169,26 @@ public final class VehicleDeploymentGameTests {
             data.removeVehiclePoint(level.dimension().location(), anchor);
             patch.restore();
             restore(data, previousRed);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = WokInfantryMod.MOD_ID, template = "wok_empty")
+    public static void freshTankCarriesPowerAndAllCompatibleReserve(GameTestHelper helper) {
+        if (ModList.get().isLoaded("superbwarfare")) {
+            var type = ForgeRegistries.ENTITY_TYPES.getValue(
+                    ResourceLocation.fromNamespaceAndPath("superbwarfare", "t_90a"));
+            helper.assertTrue(type != null, "T-90A must be registered");
+            var tank = type.create(helper.getLevel());
+            helper.assertTrue(tank != null, "T-90A must be created");
+            SbwVehicleAmmoAdapter.provisionForDeployment(tank);
+            var battery = tank.getCapability(ForgeCapabilities.ENERGY).resolve().orElseThrow();
+            helper.assertTrue(battery.getMaxEnergyStored() > 0
+                    && battery.getEnergyStored() == battery.getMaxEnergyStored(), "T-90A battery must be full");
+            var reserves = SbwVehicleAmmoAdapter.ammunition(tank);
+            helper.assertTrue(!reserves.isEmpty() && reserves.stream()
+                    .allMatch(target -> target.storedRounds() > 0 && target.packageCapacity() == 0),
+                    "All compatible tank ammunition must be stocked and its reserve space full");
         }
         helper.succeed();
     }

@@ -1,6 +1,8 @@
 package com.wok.infantry.formation.vehicle;
 
+import com.wok.infantry.WokInfantryMod;
 import com.wok.infantry.battle.ActionResult;
+import com.wok.infantry.integration.sbw.SbwVehicleAmmoAdapter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -33,7 +35,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
- * Optional 卓越前线 vehicle provider implemented only through Forge/Minecraft APIs.
+ * Optional 卓越前线 vehicle provider; the ammunition adapter isolates access to native vehicle data.
  *
  * <p>The formation lifecycle owns event wiring; this class performs fail-closed validation,
  * transactional spawning, ownership tagging and durable allocation tracking.</p>
@@ -319,6 +321,7 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
                             "载具生成前空间状态已变化: " + prepared.plan().allocationId());
                 }
 
+                SbwVehicleAmmoAdapter.provisionForDeployment(entity);
                 VehicleOwnership ownership = ownership(request, prepared.plan());
                 VehiclePersistentData.stamp(entity, ownership);
                 if (!level.addFreshEntity(entity)) {
@@ -331,6 +334,7 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
                 committed.put(ownership.allocationKey(), new TrackedVehicle(entity.getUUID(),
                         ownership.entityTypeId(), ownership.dimension()));
             } catch (RuntimeException | LinkageError exception) {
+                WokInfantryMod.LOGGER.error("Unable to deploy vehicle {}", prepared.plan().entityId(), exception);
                 return rollbackFailure(spawned, entity,
                         "生成卓越前线载具失败: " + prepared.plan().entityId()
                                 + " (" + exception.getClass().getSimpleName() + ")");

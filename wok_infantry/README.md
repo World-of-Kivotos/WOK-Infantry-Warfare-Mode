@@ -1,13 +1,13 @@
 # WOK步战核心
 
-当前测试版为 `0.6.0-beta.2`，客户端与服务端均需战局协议 22。
+当前测试版为 `0.6.0-beta.3`，客户端与服务端均需战局协议 22。
 
 ## 指挥官载具增援
 
 1. 管理员从“特殊方块”取出“载具增援出生方块”（`wok_infantry:vehicle_route`），将顶面放在与道路齐平的位置并留出整车空间。用蓝色或红色染料右击分配阵营，同一维度内每个阵营从 1、2、3 开始编号。
 2. 用铁砧命名过的命名牌右击改名，用指南针右击记录玩家当时的水平朝向。也可执行 `/battle route blue 35 150 30 45 150 40 北桥`，将位于 (35,150,30) 的方块命名为“北桥”，让车头朝向 (45,150,40)。名称可以包含空格。空手右击查看路线。
 3. 打开 `/loadoutadmin`，选定阵营和战斗群，进入“载具配装”。一个槽位对应一辆车。填写稳定的槽位 ID、名称、实体注册 ID 和战损补充秒数，选择“指挥官呼叫”并保存。此操作为当前编制开放 `wok_infantry:vehicle_reinforcement`。使用卓越前线或已支持扩展包中实际安装的载具。
-4. 已部署的指挥官在战术地图的“支援 → 载具增援”选择载具和本方路线，点击“确认部署”。载具出现在方块顶面中心。相同槽位的载具存活时不能再次呼叫。战损后，`-1` 表示本局耗尽，`0` 表示可立即再次呼叫，正数表示等待的秒数。空间不足会提示原因，可另选路线。
+4. 已部署的指挥官在战术地图的“支援 → 载具增援”选择载具和本方路线，点击“确认部署”。载具出现在方块顶面中心。新车按车型充满电池和弹匣，按适用弹种轮流装满可用库存。编制部署、指挥官呼叫和战损补车均适用。已部署的车保留实际余量。相同槽位的载具存活时不能再次呼叫。战损后，`-1` 表示本局耗尽，`0` 表示可立即再次呼叫，正数表示等待的秒数。空间不足会提示原因，可另选路线。
 5. “编制部署”事件沿用阵营原有载具部署点和相对偏移，冷却结束后自动补充。导出完整编制配装使用 `/loadoutadmin export edit_base`，文件位于 `config/wok_infantry/catalogs/`。用离线配装编辑器修改后，在游戏执行 `/loadoutadmin import wok_catalog.json` 并确认预览。出生方块的位置、阵营、名称和朝向随地图存档保存。
 
 
@@ -317,4 +317,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\run_network_test.ps1
 .\gradlew.bat runUiTestClient "-PuiJourneyMapJar=run/compat-cache/journeymap-forge-1.20.1-6.0.2.jar" -PuiExpectedTerrainProvider=journeymap -PuiExpectedJourneyMapLoaded=true --no-daemon --console=plain
 ```
 
-产物位于 `build/libs/wok_infantry-0.6.0-beta.2.jar`。
+产物位于 `build/libs/wok_infantry-0.6.0-beta.3.jar`。
