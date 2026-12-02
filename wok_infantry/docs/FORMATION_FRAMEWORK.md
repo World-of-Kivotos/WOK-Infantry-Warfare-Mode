@@ -166,7 +166,7 @@ ID 分为两类：
 - `id` 是该编制内部的稳定分配 ID；`entityId` 必须是实际已注册的卓越前线实体资源位置。
 - 三个偏移必须是有限数值且绝对值不超过 256；`yaw` 会规范化到 `[0, 360)`。
 - `replenishmentCooldownSeconds` 是实体真正损毁后的补充时间；`-1` 表示本战局该槽位损毁后永久耗尽，非负值按服务端秒计时。冷却使用主世界 SavedData 持久化，重启不会重置；管理员重复执行部署命令也不能绕过永久损失或冷却。
-- 冷却到期后，核心在该阵营当前实体载具部署箭头重建该单一槽位。方块缺失、区块未加载、阵营/箭头状态与存档不一致、空间不安全或 provider 失败时保留台账并在后续周期重试，不会提前消费补充资格，也不会退回玩家主基地生成。
+- 冷却到期后，核心在该阵营对应部署类别的实体箭头重建该槽位。方块缺失、区块未加载、阵营/箭头状态与存档不一致、空间不安全或 provider 失败时保留台账并在后续周期重试，不会提前消费补充资格，也不会退回玩家主基地生成。
 - 任何一个载具条目依赖缺失、namespace 不受支持或实体未注册，都会让普通玩家无法选择整个编制，而不是跳过坏条目。
 - `vehicles: []` 时不触发卓越前线依赖，因此 `wok_infantry` 仍可独立安装。
 
@@ -328,7 +328,7 @@ TaCZ 枪械条目本身放在 `loadouts.json`：
 当前行为边界如下：
 
 - 玩家选择编制时只会校验并展示 `vehicles`，不会触发首次生成。首批载具必须由管理员执行载具部署命令；此后实体真正损毁才按该槽位配置自动补充。
-- 管理员部署会把所选公开阵营映射到内部战斗侧，并以该侧唯一的实体载具部署箭头为批次原点；箭头指向决定整个批次的基础 yaw，配置中的相对偏移和单车 yaw 再据此旋转。方块不存在、未加载、阵营颜色或朝向与存档不一致、空间碰撞、液体、地面不稳或任何实体解析失败时，整批失败；玩家主基地不参与载具生成。
+- 管理员部署会把所选公开阵营映射到内部战斗侧，并以每个载具槽位对应类别的实体箭头为原点；各箭头指向分别决定该类的基础 yaw，配置中的相对偏移和单车 yaw 再据此旋转。方块不存在、未加载、阵营颜色或朝向与存档不一致、空间碰撞、液体、地面不稳或任何实体解析失败时，整批失败；玩家主基地不参与载具生成。
 - 批次 allocation 由 `(sessionId, publicFactionId, formationId, vehicle.id)` 唯一标识。同一批次重复部署会幂等返回仍有效的现有实体；台账已占用但实体未加载时会拒绝补发，避免复制载具。
 - 运行时台账同步到主世界 `SavedData`。载具实体同时携带 ownership 标签；台账损坏、重复 allocation、重复实体 UUID 或 ownership 不一致时均失败关闭，而不是把未知记录当作空位。
 - `EntityJoinLevelEvent` 会恢复或核对加载实体；有待清理 tombstone 的旧载具会在重新加载前被丢弃。`EntityLeaveLevelEvent` 会在实体真正销毁时释放 allocation，普通区块卸载则保留台账。
@@ -365,7 +365,7 @@ TaCZ 枪械条目本身放在 `loadouts.json`：
 - `/battle admin formation vote open <publicFactionId> <allowVoteChange> [seconds]` 开启一次投票并保存截止 tick。时长为 1 至 3600 秒，默认 120 秒。重复开启会保留原来的选票和截止时间。
 - `/battle admin formation vote end <publicFactionId>` 提前结算，和自动截止使用同一套计票规则。只计当前阵营成员的票。若全部候选已停用或容量不足，则结束本轮并提示重新开启。旧指令 `vote lock <publicFactionId> <formationId>` 作为提前结束的兼容入口，胜者仍按票数决定。
 - 服务端将胜出编制应用到该阵营所有成员，并同步部署页和 HUD。进行中的投票在读档后从原截止 tick 继续。旧存档中的进行中投票保留选票，首次升级时取得默认的 120 秒投票时间。
-- `/battle deployment vehicle place <blue|red> <dimension> <x> <y> <z> [yaw]`：原子放置/重定向并绑定该内部战斗侧唯一的载具部署箭头；省略 yaw 时采用命令源朝向。
+- `/battle deployment vehicle place [light|heavy|aircraft|fixed_wing] <blue|red> <dimension> <x> <y> <z> [yaw]`：原子放置/重定向并绑定该内部战斗侧对应类别的载具部署箭头；省略 yaw 时采用命令源朝向。
 - `/battle deployment vehicle remove <dimension> <x> <y> <z>`：移除实体方块及其绑定。游戏内也可用蓝/红染料绑定、空手查询、潜行空手顺时针旋转。
 - `/battle admin formation vehicles deploy <publicFactionId> <formationId>`：在该阵营内部战斗侧的载具部署箭头处显式部署当前 session 的编制载具批次；重复执行遵守 allocation 幂等规则。
 - `/battle admin formation vehicles reset`：清理当前 session 的全部编制载具；未加载载具写入延迟清理 tombstone。

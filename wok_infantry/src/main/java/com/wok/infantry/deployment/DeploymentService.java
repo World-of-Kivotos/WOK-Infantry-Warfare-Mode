@@ -1,5 +1,6 @@
 package com.wok.infantry.deployment;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.wok.infantry.WokInfantryMod;
 import com.wok.infantry.ammo.AmmoSupplyService;
 import com.wok.infantry.block.DeploymentBeaconBlock;
@@ -502,7 +503,15 @@ public final class DeploymentService {
 
     /** Returns a vehicle origin only when its durable record and loaded physical block agree. */
     public Optional<VehicleDeploymentPoint> vehicleDeploymentPoint(Faction faction) {
-        VehicleDeploymentPoint point = savedData.vehiclePoint(faction).orElse(null);
+        return vehicleDeploymentPoint(faction, VehicleDeploymentType.LEGACY);
+    }
+
+    public Optional<VehicleDeploymentPoint> vehicleDeploymentPoint(Faction faction, VehicleDeploymentType type) {
+        if (faction == null || type == null) return Optional.empty();
+        // Choose the authoritative record before looking at the world. An unloaded or
+        // damaged typed pad must not redirect the vehicle to the generic origin.
+        VehicleDeploymentPoint point = savedData.vehiclePoint(faction, type)
+                .or(() -> savedData.vehiclePoint(faction)).orElse(null);
         if (point == null) {
             return Optional.empty();
         }
@@ -558,7 +567,7 @@ public final class DeploymentService {
                     "载具部署方块维度或位置无效");
         }
         BlockState original = level.getBlockState(anchorPosition);
-        if (!original.is(InfantryBlocks.VEHICLE_DEPLOYMENT.get())) {
+        if (!(original.getBlock() instanceof VehicleDeploymentBlock block)) {
             return ActionResult.failure(ActionResult.Code.INVALID_DEPLOYMENT_POINT,
                     "目标位置没有载具部署方块");
         }
@@ -567,14 +576,14 @@ public final class DeploymentService {
         VehicleDeploymentPoint previous = savedData.vehiclePointAt(
                 level.dimension().location(), anchorPosition).orElse(null);
         if (previous != null) {
-            if (original.getValue(VehicleDeploymentBlock.MODE).faction()
+            if (block.type() != previous.type() || original.getValue(VehicleDeploymentBlock.MODE).faction()
                     .filter(previous.faction()::equals).isEmpty()) {
                 return ActionResult.failure(ActionResult.Code.INVALID_DEPLOYMENT_POINT,
                         "载具部署方块阵营状态与持久化记录不一致");
             }
             VehicleDeploymentPoint replacement = new VehicleDeploymentPoint(
                     previous.faction(), previous.dimension(), previous.anchorPosition(),
-                    nextFacing);
+                    nextFacing, previous.type());
             if (!savedData.bindVehiclePoint(replacement)) {
                 return ActionResult.failure(ActionResult.Code.INVALID_DEPLOYMENT_POINT,
                         "载具部署方块朝向未能持久化");
@@ -595,7 +604,7 @@ public final class DeploymentService {
             return ActionResult.failure(ActionResult.Code.INVALID_DEPLOYMENT_POINT,
                     "载具部署方块旋转异常，记录已回滚");
         }
-        return ActionResult.ok("载具部署箭头已转向 " + nextFacing.getName()
+        return ActionResult.ok(block.type().displayName() + "部署箭头已转向 " + nextFacing.getName()
                 + "（yaw=" + nextFacing.toYRot() + "）");
     }
 
@@ -614,8 +623,7 @@ public final class DeploymentService {
             return sourceError;
         }
         if (level == null || level.getServer() != server || anchorPosition == null
-                || !level.getBlockState(anchorPosition)
-                .is(InfantryBlocks.VEHICLE_DEPLOYMENT.get())) {
+                || !(level.getBlockState(anchorPosition).getBlock() instanceof VehicleDeploymentBlock)) {
             return ActionResult.failure(ActionResult.Code.INVALID_DEPLOYMENT_POINT,
                     "目标位置没有载具部署方块");
         }
@@ -645,7 +653,7 @@ public final class DeploymentService {
                     "载具部署方块超出世界边界");
         }
         BlockState original = level.getBlockState(anchorPosition);
-        if (!original.is(InfantryBlocks.VEHICLE_DEPLOYMENT.get())) {
+        if (!(original.getBlock() instanceof VehicleDeploymentBlock block)) {
             return ActionResult.failure(ActionResult.Code.INVALID_DEPLOYMENT_POINT,
                     "目标位置必须先放置真实载具部署方块");
         }
@@ -653,10 +661,10 @@ public final class DeploymentService {
                 level.dimension().location(), anchorPosition).orElse(null);
         VehicleDeploymentPoint replacement = new VehicleDeploymentPoint(faction,
                 level.dimension().location(), anchorPosition,
-                original.getValue(VehicleDeploymentBlock.FACING));
+                original.getValue(VehicleDeploymentBlock.FACING), block.type());
         if (!savedData.bindVehiclePoint(replacement)) {
             return ActionResult.failure(ActionResult.Code.INVALID_DEPLOYMENT_POINT,
-                    "该阵营已有其他载具部署方块；请先移除旧方块");
+                    "该阵营已有同类型载具部署方块，请先移除旧方块");
         }
         DeploymentBeaconMode requestedMode = DeploymentBeaconMode.fromFaction(faction);
         try {
@@ -675,7 +683,7 @@ public final class DeploymentService {
             return ActionResult.failure(ActionResult.Code.INVALID_DEPLOYMENT_POINT,
                     "载具部署方块状态更新异常，绑定已回滚");
         }
-        return ActionResult.ok("已将载具部署方块绑定为 " + faction.id()
+        return ActionResult.ok("已将" + block.type().displayName() + "部署方块绑定为 " + faction.id()
                 + " 方，箭头朝向 " + replacement.facing().getName()
                 + "（yaw=" + replacement.yaw() + "）");
     }
@@ -691,7 +699,7 @@ public final class DeploymentService {
             return Optional.empty();
         }
         BlockState state = level.getBlockState(anchorPosition);
-        if (!state.is(InfantryBlocks.VEHICLE_DEPLOYMENT.get())
+        if (!(state.getBlock() instanceof VehicleDeploymentBlock block) || block.type() != point.type()
                 || state.getValue(VehicleDeploymentBlock.FACING) != point.facing()
                 || state.getValue(VehicleDeploymentBlock.MODE).faction()
                 .filter(point.faction()::equals).isEmpty()) {

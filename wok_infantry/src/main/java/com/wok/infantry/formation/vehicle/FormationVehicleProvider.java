@@ -5,6 +5,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,6 +28,8 @@ public interface FormationVehicleProvider {
 
     VehicleDeploymentResult deployBatch(MinecraftServer server,
                                         VehicleDeploymentRequest request);
+
+    VehicleDeploymentResult deployAtPads(MinecraftServer server, List<VehicleDeploymentRequest> requests);
 
     ActionResult resetAllocation(MinecraftServer server, VehicleAllocationKey key);
 

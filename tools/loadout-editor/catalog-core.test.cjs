@@ -177,6 +177,23 @@ test('reinforcement event survives export and unknown events block import', () =
   assert.ok(C.validate(c).errors.some(e => e.includes('spawnEvent')));
 });
 
+test('typed and automatic deployment slots round-trip without losing other vehicle settings', () => {
+  const c = fixture(), f = c.formations.factions[0].formations[0], vehicle = f.vehicles[0];
+  Object.assign(vehicle, {entityId:'fcp:new_vehicle', spawnEvent:'commander_call', yaw:37, offsetZ:12});
+  for (const type of Object.keys(C.constants.VEHICLE_TYPES)) {
+    vehicle.deploymentType = type;
+    assert.deepEqual(C.parse(JSON.stringify(C.exportArchive(c))).formations, c.formations);
+  }
+  const copy = C.cloneFormation(c,'blue_force','infantry','vehicle_copy','载具副本');
+  assert.deepEqual(copy.vehicles, f.vehicles);
+  for (const bad of ['legacy', '', 'unknown', 'toString', null, 1]) {
+    vehicle.deploymentType = bad;
+    assert(C.validate(c).errors.some(e => e.includes('deploymentType')));
+  }
+  delete vehicle.deploymentType;
+  assert.deepEqual(C.exportArchive(c).formations, c.formations);
+});
+
 test('restricted squads and formation prices survive archive export and clone with scoped IDs', () => {
   const c = fixture(), f = c.formations.factions[0].formations[0];
   f.squads[0].restrictedClasses = true;

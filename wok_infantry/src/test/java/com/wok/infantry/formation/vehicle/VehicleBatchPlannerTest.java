@@ -68,6 +68,28 @@ class VehicleBatchPlannerTest {
     }
 
     @Test
+    void typedPadsUseIndependentOriginsAndValidateTheWholeFormation() {
+        UUID session = UUID.randomUUID();
+        var light = new VehicleAllocationSpec("truck", "superbwarfare:truck", 2, 0, 0, 0);
+        var heavy = new VehicleAllocationSpec("tank", "superbwarfare:t_90a", 0, 0, 3, 20);
+        var nether = ResourceLocation.parse("minecraft:the_nether");
+        var road = new VehicleDeploymentRequest(session, "academy", "mixed", OVERWORLD,
+                new Vec3(10, 64, 20), 0, List.of(light));
+        var armorPad = new VehicleDeploymentRequest(session, "academy", "mixed", nether,
+                new Vec3(30, 70, 40), 90, List.of(heavy));
+        var batch = VehicleBatchPlanner.planAtPads(List.of(road, armorPad));
+        assertTrue(batch.result().success());
+        assertEquals(new Vec3(12, 64, 20), batch.plans().get(0).position());
+        assertEquals(new Vec3(27, 70, 40), batch.plans().get(1).position());
+        assertEquals(nether, batch.plans().get(1).dimension());
+        assertEquals(110.0F, batch.plans().get(1).yaw());
+        assertFalse(VehicleBatchPlanner.planAtPads(List.of(road, road)).result().success());
+        var invalid = new VehicleDeploymentRequest(session, "academy", "other", nether,
+                Vec3.ZERO, 0, List.of(heavy));
+        assertFalse(VehicleBatchPlanner.planAtPads(List.of(road, invalid)).result().success());
+    }
+
+    @Test
     void formationDefinitionAdapterPreservesServerOwnedCoordinates() {
         FormationVehicleDefinition definition = new FormationVehicleDefinition(
                 "academy_mbt", "主战坦克", "superbwarfare:m_1a_2",

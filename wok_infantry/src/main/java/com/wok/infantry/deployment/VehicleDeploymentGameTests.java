@@ -1,5 +1,6 @@
 package com.wok.infantry.deployment;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.mojang.authlib.GameProfile;
 import com.wok.infantry.WokInfantryMod;
 import com.wok.infantry.battle.ActionResult;
@@ -171,6 +172,77 @@ public final class VehicleDeploymentGameTests {
             restore(data, previousRed);
         }
         helper.succeed();
+    }
+
+    @GameTest(templateNamespace = WokInfantryMod.MOD_ID, template = "wok_empty")
+    public static void typedPadsAndNamedRoutesKeepFallbackWithinTheirClass(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        DeploymentService service = DeploymentService.get(server).orElseThrow();
+        DeploymentSavedData data = DeploymentSavedData.get(server);
+        VehicleRoutes routes = VehicleRoutes.get(level);
+        var generic = data.vehiclePoint(Faction.BLUE).orElse(null);
+        var light = data.vehiclePoint(Faction.BLUE, VehicleDeploymentType.LIGHT).orElse(null);
+        var heavy = data.vehiclePoint(Faction.BLUE, VehicleDeploymentType.HEAVY).orElse(null);
+        BlockPos oldPad = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos typedPad = helper.absolutePos(new BlockPos(2, 1, 1));
+        BlockPos lightRoute = helper.absolutePos(new BlockPos(3, 1, 1));
+        BlockPos heavyRoute = helper.absolutePos(new BlockPos(4, 1, 1));
+        WorldPatch patch = new WorldPatch();
+        try {
+            remove(data, generic);
+            remove(data, light);
+            remove(data, heavy);
+            for (BlockPos pad : java.util.List.of(oldPad, typedPad)) {
+                patch.set(level, pad, Blocks.AIR.defaultBlockState());
+            }
+            String place = "battle deployment vehicle place ";
+            String side = "blue " + level.dimension().location() + " ";
+            int permission = BattleRules.ADMIN_PERMISSION_LEVEL;
+            helper.assertTrue(command(server, permission, place + side + xyz(oldPad)) == 1
+                            && command(server, permission, place + "light " + side + xyz(typedPad) + " 90") == 1,
+                    "legacy and typed commands must bind independently");
+            helper.assertTrue(service.vehicleDeploymentPoint(Faction.BLUE, VehicleDeploymentType.LIGHT)
+                            .filter(point -> point.anchorPosition().equals(typedPad) && point.facing() == Direction.WEST)
+                            .isPresent()
+                            && service.vehicleDeploymentPoint(Faction.BLUE, VehicleDeploymentType.HEAVY)
+                            .filter(point -> point.anchorPosition().equals(oldPad)).isPresent(),
+                    "choose the exact pad first and use legacy only for unset classes");
+            patch.set(level, typedPad, level.getBlockState(typedPad)
+                    .setValue(VehicleDeploymentBlock.MODE, DeploymentBeaconMode.RED));
+            helper.assertTrue(service.vehicleDeploymentPoint(Faction.BLUE, VehicleDeploymentType.LIGHT).isEmpty(),
+                    "a damaged typed pad must not redirect vehicles to the legacy origin");
+            helper.assertTrue(command(server, permission, place + "heavy " + side + xyz(typedPad)) == 0,
+                    "placing a different class over an existing pad must keep its binding");
+            String routeName = "QA-" + UUID.randomUUID();
+            patch.set(level, lightRoute, InfantryBlocks.vehicleRoute(VehicleDeploymentType.LIGHT).get().defaultBlockState());
+            patch.set(level, heavyRoute, InfantryBlocks.vehicleRoute(VehicleDeploymentType.HEAVY).get().defaultBlockState());
+            for (BlockPos pad : java.util.List.of(lightRoute, heavyRoute)) {
+                int result = server.getCommands().performPrefixedCommand(server.createCommandSourceStack()
+                                .withLevel(level).withPermission(permission),
+                        "battle route blue " + xyz(pad) + " " + xyz(pad.east()) + " " + routeName);
+                helper.assertTrue(result == 1, "same route name is allowed in different vehicle classes");
+            }
+            helper.assertTrue(routes.at(lightRoute).type() == VehicleDeploymentType.LIGHT
+                            && routes.at(heavyRoute).type() == VehicleDeploymentType.HEAVY
+                            && routes.at(lightRoute).yaw() == -90.0F
+                            && !routes.at(lightRoute).id().equals(routes.at(heavyRoute).id()),
+                    "the route must retain its physical class, precise yaw, and individual token");
+        } finally {
+            routes.remove(lightRoute);
+            routes.remove(heavyRoute);
+            data.removeVehiclePoint(level.dimension().location(), oldPad);
+            data.removeVehiclePoint(level.dimension().location(), typedPad);
+            patch.restore();
+            restore(data, generic);
+            restore(data, light);
+            restore(data, heavy);
+        }
+        helper.succeed();
+    }
+
+    private static String xyz(BlockPos pos) {
+        return pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
     @GameTest(templateNamespace = WokInfantryMod.MOD_ID, template = "wok_empty")

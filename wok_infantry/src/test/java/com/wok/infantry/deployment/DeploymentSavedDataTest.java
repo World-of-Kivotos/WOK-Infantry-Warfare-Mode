@@ -1,5 +1,6 @@
 package com.wok.infantry.deployment;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.wok.infantry.battle.Faction;
 import com.wok.infantry.battle.SquadCallsign;
 import net.minecraft.core.BlockPos;
@@ -241,6 +242,73 @@ class DeploymentSavedDataTest {
                 blue.anchorPosition()).orElseThrow());
         assertEquals(270.0F, blue.yaw());
         assertEquals(encoded, decoded.save(new CompoundTag()));
+    }
+
+    @Test
+    void allFactionAndTypeSlotsSurviveReloadAndCanBeReboundIndependently() {
+        DeploymentSavedData data = new DeploymentSavedData();
+        int next = 0;
+        for (Faction side : Faction.values()) {
+            for (VehicleDeploymentType type : VehicleDeploymentType.values()) {
+                assertTrue(data.bindVehiclePoint(new VehicleDeploymentPoint(side, OVERWORLD,
+                        new BlockPos(++next, 64, 0), Direction.NORTH, type)));
+            }
+        }
+        DeploymentSavedData loaded = DeploymentSavedData.load(data.save(new CompoundTag()));
+        for (Faction side : Faction.values()) {
+            for (VehicleDeploymentType type : VehicleDeploymentType.values()) {
+                assertEquals(data.vehiclePoint(side, type), loaded.vehiclePoint(side, type));
+            }
+        }
+
+        var heavy = loaded.vehiclePoint(Faction.BLUE, VehicleDeploymentType.HEAVY).orElseThrow();
+        var light = loaded.vehiclePoint(Faction.BLUE, VehicleDeploymentType.LIGHT).orElseThrow();
+        var redLight = loaded.vehiclePoint(Faction.RED, VehicleDeploymentType.LIGHT).orElseThrow();
+        var transfer = new VehicleDeploymentPoint(Faction.RED, OVERWORLD, light.anchorPosition(),
+                Direction.SOUTH, VehicleDeploymentType.LIGHT);
+        assertFalse(loaded.bindVehiclePoint(transfer));
+        loaded.removeVehiclePoint(redLight.dimension(), redLight.anchorPosition());
+        assertTrue(loaded.bindVehiclePoint(transfer));
+        assertTrue(loaded.vehiclePoint(Faction.BLUE, VehicleDeploymentType.LIGHT).isEmpty());
+        assertEquals(heavy, loaded.vehiclePoint(Faction.BLUE, VehicleDeploymentType.HEAVY).orElseThrow());
+    }
+
+    @Test
+    void untypedDeploymentFromVersionFiveMigratesAsLegacyAndInvalidTypedDataIsSkipped() {
+        var point = new VehicleDeploymentPoint(Faction.BLUE, OVERWORLD, new BlockPos(1, 64, 1), Direction.EAST);
+        DeploymentSavedData current = new DeploymentSavedData();
+        assertTrue(current.bindVehiclePoint(point));
+        CompoundTag save = current.save(new CompoundTag());
+        CompoundTag pad = save.getList("VehiclePoints", Tag.TAG_COMPOUND).getCompound(0);
+        pad.remove("Type");
+        save.putInt("Version", 5);
+        assertEquals(point, DeploymentSavedData.load(save).vehiclePoint(Faction.BLUE).orElseThrow());
+        save.putInt("Version", DeploymentSavedData.DATA_VERSION);
+        pad.putString("Type", "unsupported");
+        assertTrue(DeploymentSavedData.load(save).vehiclePoint(Faction.BLUE).isEmpty());
+    }
+
+    @Test
+    void routesMigrateWithoutChangingIdentifiersAndNamesAreUniquePerType() {
+        var save = new CompoundTag();
+        var routes = new ListTag();
+        save.put("Routes", routes);
+        for (String type : List.of("", "light", "heavy", "light", "unsupported")) {
+            var route = new CompoundTag();
+            route.putUUID("Id", UUID.randomUUID());
+            route.putLong("Pos", new BlockPos(routes.size(), 64, 0).asLong());
+            route.putString("Side", Faction.BLUE.id());
+            route.putString("Name", "North");
+            route.putFloat("Yaw", 37.5F);
+            if (!type.isEmpty()) route.putString("Type", type);
+            routes.add(route);
+        }
+        VehicleRoutes migrated = VehicleRoutes.load(save);
+        assertEquals(List.of(VehicleDeploymentType.LEGACY, VehicleDeploymentType.LIGHT, VehicleDeploymentType.HEAVY),
+                migrated.forSide(Faction.BLUE).stream().map(VehicleRoutes.Route::type).toList());
+        assertEquals(routes.getCompound(0).getUUID("Id"), migrated.at(new BlockPos(0, 64, 0)).id());
+        assertEquals(migrated.forSide(Faction.BLUE),
+                VehicleRoutes.load(migrated.save(new CompoundTag())).forSide(Faction.BLUE));
     }
 
     @Test

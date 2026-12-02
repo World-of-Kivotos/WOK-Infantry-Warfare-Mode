@@ -57,7 +57,7 @@ public final class BattleNetwork {
      * (formation context, viewer class, kick cooldowns).
      * 22: named reinforcement routes and formation vehicle configuration, plus one built-in support option.
      */
-    public static final String PROTOCOL_VERSION = "23";
+    public static final String PROTOCOL_VERSION = "24";
 
     public static final int C2S_OPEN_ID = 0;
     public static final int C2S_SNAPSHOT_REQUEST_ID = 1;

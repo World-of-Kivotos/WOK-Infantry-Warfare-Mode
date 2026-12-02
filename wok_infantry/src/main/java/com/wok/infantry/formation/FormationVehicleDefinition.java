@@ -5,6 +5,7 @@ import java.util.UUID;
 import com.wok.infantry.configtransfer.CatalogArchive;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Logical vehicle option resolved by a later optional vehicle-mod adapter. */
 public final class FormationVehicleDefinition {
@@ -13,6 +14,8 @@ public final class FormationVehicleDefinition {
     private String entityId = "minecraft:pig";
     /** Absent in legacy catalogs. Gson omits the null so v1 archives still round-trip. */
     private String spawnEvent;
+    /** Null follows the entity's default deployment type, including in pre-classification archives. */
+    private String deploymentType;
     public static final String FORMATION_DEPLOY = "formation_deploy";
     public static final String COMMANDER_CALL = "commander_call";
     private double offsetX;
@@ -93,18 +96,54 @@ public final class FormationVehicleDefinition {
         return COMMANDER_CALL.equals(spawnEvent);
     }
 
+    public Optional<VehicleDeploymentType> configuredDeploymentType() {
+        if (deploymentType == null) return Optional.empty();
+        return VehicleDeploymentType.byId(deploymentType)
+                .filter(type -> type != VehicleDeploymentType.LEGACY && type.id().equals(deploymentType));
+    }
+
+    public VehicleDeploymentType deploymentType() {
+        return configuredDeploymentType().orElseGet(() -> VehicleDeploymentType.forEntity(entityId()));
+    }
+
+    /** LEGACY restores automatic classification and is omitted from the serialized catalog. */
+    public FormationVehicleDefinition withDeploymentType(VehicleDeploymentType type) {
+        var result = copy();
+        result.deploymentType = type == VehicleDeploymentType.LEGACY ? null : Objects.requireNonNull(type).id();
+        return result;
+    }
+
+    public FormationVehicleDefinition withEditorSettings(String name, String entity, int cooldown, boolean manual) {
+        var result = copy();
+        result.displayName = name;
+        result.entityId = entity;
+        result.replenishmentCooldownSeconds = cooldown;
+        if (manual != commanderCall()) {
+            result.spawnEvent = manual ? COMMANDER_CALL : FORMATION_DEPLOY;
+        }
+        return result;
+    }
+
     public FormationVehicleDefinition withSpawnEvent(String event) {
-        FormationVehicleDefinition result = new FormationVehicleDefinition(id(), displayName(),
-                entityId(), offsetX, offsetY, offsetZ, yaw, replenishmentCooldownSeconds);
+        var result = copy();
         result.spawnEvent = event;
         return result;
     }
 
     public FormationVehicleDefinition copy() {
-        return withSpawnEvent(spawnEvent);
+        var result = new FormationVehicleDefinition(id(), displayName(),
+                entityId(), offsetX, offsetY, offsetZ, yaw, replenishmentCooldownSeconds);
+        result.spawnEvent = spawnEvent;
+        result.deploymentType = deploymentType;
+        return result;
     }
 
     boolean normalize(String path, List<FormationConfigDiagnostic> diagnostics) {
+        if (deploymentType != null && configuredDeploymentType().isEmpty()) {
+            FormationValidation.add(diagnostics, FormationConfigDiagnostic.Kind.NORMALIZED,
+                    path + ".deploymentType", "unknown deployment type cleared; using entity default");
+            deploymentType = null;
+        }
         if (!FORMATION_DEPLOY.equals(spawnEvent()) && !commanderCall()) {
             FormationValidation.add(diagnostics, FormationConfigDiagnostic.Kind.REMOVED_INVALID,
                     path + ".spawnEvent", "unknown vehicle spawn event");

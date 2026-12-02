@@ -1,5 +1,6 @@
 package com.wok.infantry.block;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.wok.infantry.battle.ActionResult;
 import com.wok.infantry.battle.Faction;
 import com.wok.infantry.deployment.DeploymentService;
@@ -39,11 +40,22 @@ public final class VehicleDeploymentBlock extends Block {
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D,
             16.0D, 5.0D, 16.0D);
 
+    private final VehicleDeploymentType type;
+
     public VehicleDeploymentBlock(Properties properties) {
+        this(properties, VehicleDeploymentType.LEGACY);
+    }
+
+    public VehicleDeploymentBlock(Properties properties, VehicleDeploymentType type) {
         super(properties);
+        this.type = java.util.Objects.requireNonNull(type);
         registerDefaultState(stateDefinition.any()
                 .setValue(MODE, DeploymentBeaconMode.UNBOUND)
                 .setValue(FACING, Direction.NORTH));
+    }
+
+    public VehicleDeploymentType type() {
+        return type;
     }
 
     @Override
@@ -112,7 +124,8 @@ public final class VehicleDeploymentBlock extends Block {
                     .orElseGet(() -> Component.translatable(
                             "message.wok_infantry.vehicle_deployment.unbound",
                             state.getValue(FACING).getName()));
-            serverPlayer.sendSystemMessage(feedback);
+            serverPlayer.sendSystemMessage(type == VehicleDeploymentType.LEGACY ? feedback
+                    : getName().copy().append(" · ").append(feedback));
         }
         return InteractionResult.CONSUME;
     }

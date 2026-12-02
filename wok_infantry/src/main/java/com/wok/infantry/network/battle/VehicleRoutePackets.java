@@ -19,6 +19,8 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.simple.SimpleChannel;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
+
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -46,15 +48,22 @@ public final class VehicleRoutePackets {
     }
 
     public record Edit(String faction, String formation, String slot, String expected, String name,
-                       String entity, int cooldown, boolean manual, boolean delete) {
+                       String entity, int cooldown, boolean manual, boolean delete, String deploymentType) {
+        public Edit(String faction, String formation, String slot, String expected, String name,
+                    String entity, int cooldown, boolean manual, boolean delete) {
+            this(faction, formation, slot, expected, name, entity, cooldown, manual, delete, null);
+        }
+
         static void encode(Edit p, FriendlyByteBuf b) {
             b.writeUtf(p.faction, 64); b.writeUtf(p.formation, 64); b.writeUtf(p.slot, 64);
             b.writeUtf(p.expected, 36); b.writeUtf(p.name, 40); b.writeUtf(p.entity, 128);
             b.writeInt(p.cooldown); b.writeBoolean(p.manual); b.writeBoolean(p.delete);
+            b.writeNullable(p.deploymentType, (buf, value) -> buf.writeUtf(value, 16));
         }
         static Edit decode(FriendlyByteBuf b) {
             return new Edit(b.readUtf(64), b.readUtf(64), b.readUtf(64), b.readUtf(36),
-                    b.readUtf(40), b.readUtf(128), b.readInt(), b.readBoolean(), b.readBoolean());
+                    b.readUtf(40), b.readUtf(128), b.readInt(), b.readBoolean(), b.readBoolean(),
+                    b.readNullable(buf -> buf.readUtf(16)));
         }
         static void handle(Edit p, Supplier<NetworkEvent.Context> ctx) {
             var player = ctx.get().getSender();
@@ -62,7 +71,7 @@ public final class VehicleRoutePackets {
                     || !ServerRequestLimiter.allow(player, ServerRequestLimiter.Kind.ADMIN_MUTATION)) return;
             FormationService.get(player).ifPresent(service -> {
                 var result = service.editVehicle(p.faction, p.formation, p.slot, p.expected, p.name, p.entity,
-                        p.cooldown, p.manual, p.delete);
+                        p.cooldown, p.manual, p.delete, p.deploymentType);
                 if (result.success()) {
                     player.sendSystemMessage(Component.literal(result.message()));
                     LoadoutService.get(player).ifPresent(loadouts -> loadouts.openAdminScreen(player));
@@ -116,18 +125,18 @@ public final class VehicleRoutePackets {
             b.writeUUID(v.session()); b.writeLong(v.generation());
             b.writeUtf(v.faction(), 64); b.writeUtf(v.formation(), 64);
             b.writeCollection(v.slots(), (buf, s) -> {
-                buf.writeUtf(s.id(), 64); buf.writeUtf(s.name(), 40); buf.writeUtf(s.status(), 80);
+                buf.writeUtf(s.id(), 64); buf.writeUtf(s.name(), 40); buf.writeUtf(s.status(), 80); buf.writeEnum(s.type());
             });
-            b.writeCollection(v.paths(), (buf, r) -> { buf.writeUUID(r.id()); buf.writeUtf(r.name(), 40); });
+            b.writeCollection(v.paths(), (buf, r) -> { buf.writeUUID(r.id()); buf.writeUtf(r.name(), 40); buf.writeEnum(r.type()); });
             b.writeUtf(p.feedback, 512);
         }
         static Show decode(FriendlyByteBuf b) {
             var session = b.readUUID(); long generation = b.readLong();
             String faction = b.readUtf(64), formation = b.readUtf(64);
             var slots = b.readCollection(FriendlyByteBuf.limitValue(java.util.ArrayList<Slot>::new, 64),
-                    buf -> new Slot(buf.readUtf(64), buf.readUtf(40), buf.readUtf(80)));
+                    buf -> new Slot(buf.readUtf(64), buf.readUtf(40), buf.readUtf(80), buf.readEnum(VehicleDeploymentType.class)));
             var paths = b.readCollection(FriendlyByteBuf.limitValue(java.util.ArrayList<Path>::new, 64),
-                    buf -> new Path(buf.readUUID(), buf.readUtf(40)));
+                    buf -> new Path(buf.readUUID(), buf.readUtf(40), buf.readEnum(VehicleDeploymentType.class)));
             return new Show(new View(session, generation, faction, formation, slots, paths), b.readUtf(512));
         }
         static void handle(Show p, Supplier<NetworkEvent.Context> ctx) {

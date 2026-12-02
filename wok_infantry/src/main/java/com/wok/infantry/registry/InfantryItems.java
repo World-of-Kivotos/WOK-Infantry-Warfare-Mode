@@ -1,5 +1,8 @@
 package com.wok.infantry.registry;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
+import java.util.EnumMap;
+import java.util.Map;
 import com.wok.infantry.WokInfantryMod;
 import com.wok.infantry.battle.BattleRules;
 import com.wok.infantry.deployment.DeploymentService;
@@ -26,17 +29,34 @@ public final class InfantryItems {
                     "message.wok_infantry.deployment_beacon.place_denied",
                     "message.wok_infantry.deployment_beacon.internal_denied"));
 
-    public static final RegistryObject<Item> VEHICLE_DEPLOYMENT = ITEMS.register(
-            "vehicle_deployment",
-            () -> new OperatorBlockItem(InfantryBlocks.VEHICLE_DEPLOYMENT.get(),
-                    new Item.Properties(),
-                    "message.wok_infantry.vehicle_deployment.place_denied",
-                    "message.wok_infantry.vehicle_deployment.internal_denied"));
+    private static final Map<VehicleDeploymentType, RegistryObject<Item>> DEPLOYMENTS =
+            new EnumMap<>(VehicleDeploymentType.class);
+    private static final Map<VehicleDeploymentType, RegistryObject<Item>> ROUTES =
+            new EnumMap<>(VehicleDeploymentType.class);
 
-    public static final RegistryObject<Item> VEHICLE_ROUTE = ITEMS.register("vehicle_route",
-            () -> new OperatorBlockItem(InfantryBlocks.VEHICLE_ROUTE.get(), new Item.Properties(),
-                    "message.wok_infantry.vehicle_deployment.place_denied",
-                    "message.wok_infantry.vehicle_deployment.internal_denied"));
+    static {
+        for (VehicleDeploymentType type : VehicleDeploymentType.values()) {
+            DEPLOYMENTS.put(type, registerVehicleItem(InfantryBlocks.vehicleDeployment(type)));
+            ROUTES.put(type, registerVehicleItem(InfantryBlocks.vehicleRoute(type)));
+        }
+    }
+
+    private static RegistryObject<Item> registerVehicleItem(RegistryObject<Block> block) {
+        return ITEMS.register(block.getId().getPath(), () -> new OperatorBlockItem(block.get(),
+                new Item.Properties(), "message.wok_infantry.vehicle_deployment.place_denied",
+                "message.wok_infantry.vehicle_deployment.internal_denied"));
+    }
+
+    public static final RegistryObject<Item> VEHICLE_DEPLOYMENT = vehicleDeployment(VehicleDeploymentType.LEGACY);
+    public static final RegistryObject<Item> VEHICLE_ROUTE = vehicleRoute(VehicleDeploymentType.LEGACY);
+
+    public static RegistryObject<Item> vehicleDeployment(VehicleDeploymentType type) {
+        return DEPLOYMENTS.get(type);
+    }
+
+    public static RegistryObject<Item> vehicleRoute(VehicleDeploymentType type) {
+        return ROUTES.get(type);
+    }
 
     public static final RegistryObject<Item> AMMO_SUPPLY_CRATE = ITEMS.register(
             "ammo_supply_crate",

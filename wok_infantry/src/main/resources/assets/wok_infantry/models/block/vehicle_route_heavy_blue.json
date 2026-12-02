@@ -1,0 +1,7 @@
+{
+  "parent": "wok_infantry:block/vehicle_route_heavy_base",
+  "textures": {
+    "base": "minecraft:block/polished_deepslate",
+    "arrow": "minecraft:block/blue_concrete"
+  }
+}

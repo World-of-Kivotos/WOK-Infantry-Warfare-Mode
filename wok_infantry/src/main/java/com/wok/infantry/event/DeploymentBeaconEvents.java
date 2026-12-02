@@ -1,5 +1,7 @@
 package com.wok.infantry.event;
 
+import com.wok.infantry.block.VehicleDeploymentBlock;
+import com.wok.infantry.block.VehicleRouteBlock;
 import com.wok.infantry.WokInfantryMod;
 import com.wok.infantry.battle.BattleRules;
 import com.wok.infantry.registry.InfantryBlocks;
@@ -19,8 +21,8 @@ public final class DeploymentBeaconEvents {
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
         boolean fieldBeacon = event.getState().is(InfantryBlocks.DEPLOYMENT_BEACON.get());
-        boolean vehicleDeployment = event.getState().is(
-                InfantryBlocks.VEHICLE_DEPLOYMENT.get()) || event.getState().is(InfantryBlocks.VEHICLE_ROUTE.get());
+        boolean vehicleDeployment = event.getState().getBlock() instanceof VehicleDeploymentBlock
+                || event.getState().getBlock() instanceof VehicleRouteBlock;
         if (!fieldBeacon && !vehicleDeployment) {
             return;
         }

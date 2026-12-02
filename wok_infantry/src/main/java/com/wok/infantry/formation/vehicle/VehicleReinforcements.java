@@ -11,7 +11,7 @@ import com.wok.infantry.deployment.VehicleRoutes;
 import com.wok.infantry.formation.FactionDefinition;
 import com.wok.infantry.formation.FormationDefinition;
 import com.wok.infantry.formation.FormationVehicleDefinition;
-import com.wok.infantry.registry.InfantryBlocks;
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.wok.infantry.server.FormationService;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,9 +22,20 @@ import java.util.UUID;
 
 public final class VehicleReinforcements {
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("wok_infantry", "vehicle_reinforcement");
-    public record Slot(String id, String name, String status) {}
-    public record Path(UUID id, String name) {}
-    public record View(UUID session, long generation, String faction, String formation, List<Slot> slots, List<Path> paths) {}
+    public record Slot(String id, String name, String status, VehicleDeploymentType type) {}
+    public record Path(UUID id, String name, VehicleDeploymentType type) {}
+    public record View(UUID session, long generation, String faction, String formation, List<Slot> slots, List<Path> paths) {
+        public List<Path> pathsFor(Slot slot) {
+            if (slot == null) return List.of();
+            var type = routeTypeFor(slot.type(), paths.stream().map(Path::type).toList());
+            return paths.stream().filter(path -> path.type() == type).toList();
+        }
+    }
+
+    /** Prefer the vehicle's exact route class. Existing universal routes serve unmigrated maps. */
+    static VehicleDeploymentType routeTypeFor(VehicleDeploymentType vehicle, List<VehicleDeploymentType> offered) {
+        return offered.contains(vehicle) ? vehicle : VehicleDeploymentType.LEGACY;
+    }
 
     private VehicleReinforcements() {}
 
@@ -57,9 +68,9 @@ public final class VehicleReinforcements {
         Context ctx = context(player);
         if (ctx == null) return null;
         var slots = ctx.formation().vehicles().stream().filter(FormationVehicleDefinition::commanderCall)
-                .map(v -> new Slot(v.id(), v.displayName(), status(player, key(ctx, v)))).toList();
+                .map(v -> new Slot(v.id(), v.displayName(), status(player, key(ctx, v)), v.deploymentType())).toList();
         var paths = VehicleRoutes.get(player.serverLevel()).forSide(ctx.faction().battleSide()).stream()
-                .map(route -> new Path(route.id(), route.name())).toList();
+                .map(route -> new Path(route.id(), route.name(), route.type())).toList();
         return new View(ctx.session(), ctx.formations().generation(), ctx.faction().id(), ctx.formation().id(), slots, paths);
     }
 
@@ -89,9 +100,12 @@ public final class VehicleReinforcements {
         }
         var world = player.serverLevel();
         var data = VehicleRoutes.get(world);
-        var route = data.forSide(ctx.faction().battleSide()).stream().filter(r -> r.id().equals(pathId)).findFirst().orElse(null);
+        var availableRoutes = data.forSide(ctx.faction().battleSide());
+        var route = availableRoutes.stream().filter(r -> r.id().equals(pathId)).findFirst().orElse(null);
         var vehicle = ctx.formation().findVehicle(slotId).orElse(null);
         if (vehicle == null || !vehicle.commanderCall() || route == null) return denied("载具或路线已变更");
+        var allowedType = routeTypeFor(vehicle.deploymentType(), availableRoutes.stream().map(VehicleRoutes.Route::type).toList());
+        if (route.type() != allowedType) return denied("请选择与" + vehicle.deploymentType().displayName() + "匹配的路线");
         String unavailable = status(player, key(ctx, vehicle));
         if (!unavailable.isEmpty()) return denied(unavailable);
         // Load the authorized physical pad, including adjacent chunks for a large vehicle's footprint.
@@ -100,7 +114,7 @@ public final class VehicleReinforcements {
             for (int z = cz - 1; z <= cz + 1; z++) world.getChunk(x, z);
         }
         var state = world.getBlockState(route.pos());
-        if (!state.is(InfantryBlocks.VEHICLE_ROUTE.get())
+        if (!(state.getBlock() instanceof VehicleRouteBlock pad) || pad.type() != route.type()
                 || state.getValue(VehicleRouteBlock.MODE).faction().orElse(null) != ctx.faction().battleSide()) {
             data.remove(route.pos());
             return denied("出生方块已失效");

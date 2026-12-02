@@ -1,5 +1,6 @@
 package com.wok.infantry.registry;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.wok.infantry.WokInfantryMod;
 import com.wok.infantry.ammo.transport.SupplyCargoType;
 import net.minecraft.core.registries.Registries;
@@ -23,9 +24,13 @@ public final class InfantryCreativeTabs {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable(
                             "itemGroup.wok_infantry.special_blocks"))
-                    .icon(() -> new ItemStack(InfantryItems.VEHICLE_DEPLOYMENT.get()))
+                    .icon(() -> new ItemStack(InfantryItems.vehicleDeployment(VehicleDeploymentType.LIGHT).get()))
                     .displayItems((parameters, output) -> {
                         output.accept(InfantryItems.DEPLOYMENT_BEACON.get());
+                        for (VehicleDeploymentType type : VehicleDeploymentType.configuredTypes()) {
+                            output.accept(InfantryItems.vehicleDeployment(type).get());
+                            output.accept(InfantryItems.vehicleRoute(type).get());
+                        }
                         output.accept(InfantryItems.VEHICLE_DEPLOYMENT.get());
                         output.accept(InfantryItems.VEHICLE_ROUTE.get());
                         output.accept(InfantryItems.AMMO_SUPPLY_CRATE.get());

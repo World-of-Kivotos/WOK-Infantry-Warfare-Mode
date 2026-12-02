@@ -2,6 +2,7 @@ package com.wok.infantry.client.screen;
 
 import com.wok.infantry.formation.FormationDefinition;
 import com.wok.infantry.formation.FormationVehicleDefinition;
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.wok.infantry.network.battle.BattleNetwork;
 import com.wok.infantry.network.battle.VehicleRoutePackets;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,6 +19,7 @@ public final class FormationVehicleScreen extends TacticalScreen {
     private UiRect area;
     private EditBox id, name, entity, cooldown;
     private boolean manual;
+    private VehicleDeploymentType selectedType = VehicleDeploymentType.LEGACY;
     private String feedback = "";
 
     public FormationVehicleScreen(Screen parent, String faction, FormationDefinition formation) {
@@ -32,7 +34,7 @@ public final class FormationVehicleScreen extends TacticalScreen {
     }
 
     @Override protected void initTactical() {
-        area = shellLayout().body().inset(7).centeredAtMost(440, 172);
+        area = shellLayout().body().inset(7).centeredAtMost(440, 182);
         int w = area.width(), x = (width - w) / 2, y = area.top();
         int half = (w - 4) / 2;
         var v = current();
@@ -55,11 +57,22 @@ public final class FormationVehicleScreen extends TacticalScreen {
         name = field(x + half + 4, y + 33, w - half - 4, 40, "载具名称", draftName);
         entity = field(x, y + 64, w, 128, "实体注册 ID", draftEntity);
         cooldown = field(x, y + 95, half, 6, "战损补充秒数", draftCooldown);
-        if (!keepDraft) manual = v == null || v.commanderCall();
+        if (!keepDraft) {
+            manual = v == null || v.commanderCall();
+            selectedType = v == null ? VehicleDeploymentType.LEGACY
+                    : v.configuredDeploymentType().orElse(VehicleDeploymentType.LEGACY);
+        }
         button(x + half + 4, y + 95, w - half - 4, eventLabel(), b -> {
             manual = !manual; b.setMessage(Component.literal(eventLabel()));
         }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 "保存指挥官呼叫型槽位时，为本编制开放载具增援支援")));
+        var typeButton = addRenderableWidget(BattleUiButton.builder(typeLabel(), b -> {
+            var types = VehicleDeploymentType.configuredTypes();
+            int next = types.indexOf(selectedType) + 1;
+            selectedType = next < types.size() ? types.get(next) : VehicleDeploymentType.LEGACY;
+            b.setMessage(typeLabel());
+        }).kind(BattleUiButton.Kind.CONTROL).bounds(x, y + 117, w, 18).build());
+        entity.setResponder(value -> typeButton.setMessage(typeLabel()));
         int third = (w - 8) / 3;
         button(x, area.bottom() - 18, third, "返回", b -> onClose());
         var remove = BattleUiButton.builder(Component.literal("移除"), b -> openModal(
@@ -81,6 +94,12 @@ public final class FormationVehicleScreen extends TacticalScreen {
 
     public void feedback(String message) { feedback = message; }
     private String eventLabel() { return manual ? "指挥官呼叫" : "编制部署"; }
+    private Component typeLabel() {
+        String chosen = selectedType == VehicleDeploymentType.LEGACY
+                ? "自动 · " + VehicleDeploymentType.forEntity(entity.getValue()).displayName()
+                : selectedType.displayName();
+        return Component.literal("部署类型 · " + chosen);
+    }
     private Button button(int x, int y, int w, String label, Button.OnPress action) {
         return addRenderableWidget(BattleUiButton.builder(Component.literal(label), action).bounds(x,y,w,18).build());
     }
@@ -99,7 +118,8 @@ public final class FormationVehicleScreen extends TacticalScreen {
             return;
         }
         BattleNetwork.sendToServer(new VehicleRoutePackets.Edit(faction, formation.id(), id.getValue(),
-                FormationVehicleDefinition.revision(v), name.getValue(), entity.getValue(), seconds, manual, delete));
+                FormationVehicleDefinition.revision(v), name.getValue(), entity.getValue(), seconds, manual, delete,
+                selectedType == VehicleDeploymentType.LEGACY ? "" : selectedType.id()));
     }
 
     @Override protected void renderTactical(GuiGraphics g, int mx, int my, float tick) {
@@ -113,8 +133,9 @@ public final class FormationVehicleScreen extends TacticalScreen {
         g.drawString(font, "战损补充秒数（-1 耗尽）", cooldown.getX(), cooldown.getY()-11, ink, false);
         g.drawString(font, "刷新事件", name.getX(), cooldown.getY()-11, ink, false);
         if (!feedback.isEmpty()) {
-            int lineY = cooldown.getY() + 23;
-            for (String line : TextFit.wrap(font, feedback, entity.getWidth(), 3)) {
+            int lineY = area.top() + 139;
+            int lines = Math.max(1, (area.bottom() - 18 - lineY) / 10);
+            for (String line : TextFit.wrap(font, feedback, entity.getWidth(), lines)) {
                 g.drawString(font, line, id.getX(), lineY, TacticalBoardTheme.DANGER, false);
                 lineY += 10;
             }

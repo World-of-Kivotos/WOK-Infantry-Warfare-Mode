@@ -1,6 +1,8 @@
 package com.wok.infantry.client.screen;
 
 import com.wok.infantry.formation.vehicle.VehicleReinforcements.View;
+import com.wok.infantry.formation.vehicle.VehicleReinforcements.Path;
+import java.util.List;
 import com.wok.infantry.network.battle.BattleNetwork;
 import com.wok.infantry.network.battle.VehicleRoutePackets;
 import net.minecraft.client.Minecraft;
@@ -29,15 +31,17 @@ public final class VehicleReinforcementScreen extends TacticalScreen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof VehicleReinforcementScreen screen) {
             String selectedSlot = screen.view.slots().isEmpty() ? "" : screen.view.slots().get(screen.slotIndex).id();
-            var selectedPath = screen.view.paths().isEmpty() ? null : screen.view.paths().get(screen.pathIndex).id();
+            var previousPaths = screen.matchingPaths();
+            var selectedPath = previousPaths.isEmpty() ? null : previousPaths.get(screen.pathIndex).id();
             screen.view = packet.view();
             screen.feedback = packet.feedback();
             screen.slotIndex = screen.pathIndex = 0;
             for (int i = 0; i < screen.view.slots().size(); i++) {
                 if (screen.view.slots().get(i).id().equals(selectedSlot)) screen.slotIndex = i;
             }
-            for (int i = 0; i < screen.view.paths().size(); i++) {
-                if (screen.view.paths().get(i).id().equals(selectedPath)) screen.pathIndex = i;
+            var choices = screen.matchingPaths();
+            for (int i = 0; i < choices.size(); i++) {
+                if (choices.get(i).id().equals(selectedPath)) screen.pathIndex = i;
             }
             screen.rebuildWidgets();
         } else if (mc.screen instanceof TacticalMapScreen) {
@@ -45,16 +49,21 @@ public final class VehicleReinforcementScreen extends TacticalScreen {
         }
     }
 
+    private List<Path> matchingPaths() {
+        return view.slots().isEmpty() ? List.of() : view.pathsFor(view.slots().get(slotIndex));
+    }
+
     @Override protected void initTactical() {
         area = shellLayout().body().inset(7).centeredAtMost(440, 172);
         int w = area.width();
         int x = (width - w) / 2, y = area.top() + 2;
         var slot = view.slots().isEmpty() ? null : view.slots().get(slotIndex);
-        var path = view.paths().isEmpty() ? null : view.paths().get(pathIndex);
-        selector(x, y + 12, w, slot == null ? "当前编制没有增援载具" : slot.name() + " · " + slot.id(),
-                slotIndex, view.slots().size(), i -> slotIndex = i);
-        selector(x, y + 48, w, path == null ? "本阵营在当前维度没有路线" : path.name(),
-                pathIndex, view.paths().size(), i -> pathIndex = i);
+        var choices = matchingPaths();
+        var path = choices.isEmpty() ? null : choices.get(pathIndex);
+        selector(x, y + 12, w, slot == null ? "当前编制没有增援载具" : slot.type().displayName() + " · " + slot.name(),
+                slotIndex, view.slots().size(), i -> { slotIndex = i; pathIndex = 0; });
+        selector(x, y + 48, w, path == null ? "本阵营在当前维度没有匹配路线" : path.type().displayName() + " · " + path.name(),
+                pathIndex, choices.size(), i -> pathIndex = i);
         int half = (w - 4) / 2;
         button(x, y + 82, half, "刷新", b -> BattleNetwork.sendToServer(new VehicleRoutePackets.Open()), true);
         var deploy = addRenderableWidget(BattleUiButton.builder(Component.literal("确认部署"), b -> {

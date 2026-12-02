@@ -1,5 +1,6 @@
 package com.wok.infantry.deployment;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.wok.infantry.battle.BattleRules;
 import com.wok.infantry.battle.Faction;
 import com.wok.infantry.battle.SquadCallsign;
@@ -28,7 +29,7 @@ import java.util.UUID;
 /** World-persistent faction deployment points; per-life state intentionally remains runtime-only. */
 final class DeploymentSavedData extends SavedData {
     private static final String DATA_NAME = "wok_infantry_deployment";
-    static final int DATA_VERSION = 5;
+    static final int DATA_VERSION = 6;
     static final int MAX_FIELD_POINTS_PER_FACTION = 15;
     private static final int MAX_FIELD_POINTS_TOTAL =
             MAX_FIELD_POINTS_PER_FACTION * Faction.values().length;
@@ -44,8 +45,9 @@ final class DeploymentSavedData extends SavedData {
                     .thenComparing(FieldDeploymentPoint::id);
 
     private final EnumMap<Faction, DeploymentPoint> mainBases = new EnumMap<>(Faction.class);
-    private final EnumMap<Faction, VehicleDeploymentPoint> vehiclePoints =
-            new EnumMap<>(Faction.class);
+    private record VehicleKey(Faction faction, VehicleDeploymentType type) {}
+
+    private final Map<VehicleKey, VehicleDeploymentPoint> vehiclePoints = new LinkedHashMap<>();
     private final EnumMap<Faction, LinkedHashMap<UUID, FieldDeploymentPoint>> fieldPoints =
             new EnumMap<>(Faction.class);
     private final Map<UUID, FieldDeploymentPoint> fieldPointsById = new HashMap<>();
@@ -119,10 +121,11 @@ final class DeploymentSavedData extends SavedData {
         }
         if (version >= 3) {
             ListTag vehicleList = root.getList("VehiclePoints", Tag.TAG_COMPOUND);
-            int vehicleLimit = Math.min(vehicleList.size(), Faction.values().length * 2);
+            int vehicleLimit = Math.min(vehicleList.size(),
+                    Faction.values().length * VehicleDeploymentType.values().length * 2);
             for (int index = 0; index < vehicleLimit; index++) {
                 VehicleDeploymentPoint point = readVehiclePoint(
-                        vehicleList.getCompound(index));
+                        vehicleList.getCompound(index), version);
                 if (point != null) {
                     data.insertVehiclePoint(point, false);
                 }
@@ -200,12 +203,9 @@ final class DeploymentSavedData extends SavedData {
         root.put("FieldPoints", fieldList);
 
         ListTag vehicleList = new ListTag();
-        for (Faction faction : Faction.values()) {
-            VehicleDeploymentPoint point = vehiclePoints.get(faction);
-            if (point == null) {
-                continue;
-            }
+        for (VehicleDeploymentPoint point : vehiclePoints.values()) {
             CompoundTag tag = new CompoundTag();
+            tag.putString("Type", point.type().id());
             tag.putString("Faction", point.faction().id());
             tag.putString("Dimension", point.dimension().toString());
             tag.putInt("X", point.anchorPosition().getX());
@@ -304,7 +304,11 @@ final class DeploymentSavedData extends SavedData {
     }
 
     Optional<VehicleDeploymentPoint> vehiclePoint(Faction faction) {
-        return Optional.ofNullable(faction == null ? null : vehiclePoints.get(faction));
+        return vehiclePoint(faction, VehicleDeploymentType.LEGACY);
+    }
+
+    Optional<VehicleDeploymentPoint> vehiclePoint(Faction faction, VehicleDeploymentType type) {
+        return Optional.ofNullable(vehiclePoints.get(new VehicleKey(faction, type)));
     }
 
     Optional<VehicleDeploymentPoint> vehiclePointAt(ResourceLocation dimension,
@@ -317,7 +321,7 @@ final class DeploymentSavedData extends SavedData {
                         && point.anchorPosition().equals(anchor)).findFirst();
     }
 
-    /** Binds or rotates one anchor; each faction and each physical anchor remain unique. */
+    /** Binds or rotates one anchor; each faction/type pair and each physical anchor remain unique. */
     boolean bindVehiclePoint(VehicleDeploymentPoint point) {
         return insertVehiclePoint(Objects.requireNonNull(point, "point"), true);
     }
@@ -325,7 +329,7 @@ final class DeploymentSavedData extends SavedData {
     Optional<VehicleDeploymentPoint> removeVehiclePoint(ResourceLocation dimension,
                                                          BlockPos anchor) {
         VehicleDeploymentPoint current = vehiclePointAt(dimension, anchor).orElse(null);
-        if (current == null || !vehiclePoints.remove(current.faction(), current)) {
+        if (current == null || !vehiclePoints.remove(new VehicleKey(current.faction(), current.type()), current)) {
             return Optional.empty();
         }
         setDirty();
@@ -524,24 +528,22 @@ final class DeploymentSavedData extends SavedData {
                 point.anchorPosition()))) {
             return false;
         }
-        VehicleDeploymentPoint factionPoint = vehiclePoints.get(point.faction());
+        VehicleKey key = new VehicleKey(point.faction(), point.type());
+        VehicleDeploymentPoint factionPoint = vehiclePoints.get(key);
         VehicleDeploymentPoint anchorPoint = vehiclePointAt(point.dimension(),
                 point.anchorPosition()).orElse(null);
         if (factionPoint != null && !sameAnchor(factionPoint, point)) {
             return false;
         }
-        if (anchorPoint != null && anchorPoint.faction() != point.faction() && !dirty) {
-            // Corrupt or hand-edited saves keep the first valid record instead of
-            // making load order silently transfer one physical block between sides.
-            return false;
-        }
-        if (anchorPoint != null && anchorPoint.faction() != point.faction()) {
-            vehiclePoints.remove(anchorPoint.faction(), anchorPoint);
+        if (anchorPoint != null && (anchorPoint.type() != point.type()
+                || anchorPoint.faction() != point.faction())) {
+            if (!dirty) return false; // Keep the first valid owner on load.
+            vehiclePoints.remove(new VehicleKey(anchorPoint.faction(), anchorPoint.type()));
         }
         if (point.equals(factionPoint)) {
             return true;
         }
-        vehiclePoints.put(point.faction(), point);
+        vehiclePoints.put(key, point);
         if (dirty) {
             setDirty();
         }
@@ -598,7 +600,7 @@ final class DeploymentSavedData extends SavedData {
                 new BlockPos(spawnX, spawnY, spawnZ), yaw);
     }
 
-    private static VehicleDeploymentPoint readVehiclePoint(CompoundTag tag) {
+    private static VehicleDeploymentPoint readVehiclePoint(CompoundTag tag, int version) {
         if (!tag.contains("Faction", Tag.TAG_STRING)
                 || !tag.contains("Dimension", Tag.TAG_STRING)
                 || !tag.contains("X", Tag.TAG_ANY_NUMERIC)
@@ -619,7 +621,10 @@ final class DeploymentSavedData extends SavedData {
                 || !validCoordinate(x) || !validCoordinate(y) || !validCoordinate(z)) {
             return null;
         }
-        return new VehicleDeploymentPoint(faction, dimension, new BlockPos(x, y, z), facing);
+        VehicleDeploymentType type = version < 6 ? VehicleDeploymentType.LEGACY
+                : VehicleDeploymentType.byId(tag.getString("Type")).orElse(null);
+        return type == null ? null : new VehicleDeploymentPoint(faction, dimension,
+                new BlockPos(x, y, z), facing, type);
     }
 
     private static RallyDeploymentPoint readRallyPoint(CompoundTag tag) {

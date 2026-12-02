@@ -1,5 +1,6 @@
 package com.wok.infantry.block;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.wok.infantry.battle.ActionResult;
@@ -31,10 +32,21 @@ public final class VehicleRouteBlock extends Block {
     public static final EnumProperty<DeploymentBeaconMode> MODE = VehicleDeploymentBlock.MODE;
     public static final DirectionProperty FACING = VehicleDeploymentBlock.FACING;
 
+    private final VehicleDeploymentType type;
+
     public VehicleRouteBlock(Properties props) {
+        this(props, VehicleDeploymentType.LEGACY);
+    }
+
+    public VehicleRouteBlock(Properties props, VehicleDeploymentType type) {
         super(props);
+        this.type = java.util.Objects.requireNonNull(type);
         registerDefaultState(stateDefinition.any().setValue(MODE, DeploymentBeaconMode.UNBOUND)
                 .setValue(FACING, Direction.NORTH));
+    }
+
+    public VehicleDeploymentType type() {
+        return type;
     }
 
     @Override
@@ -57,8 +69,8 @@ public final class VehicleRouteBlock extends Block {
         Faction side = held.is(Items.BLUE_DYE) ? Faction.BLUE : held.is(Items.RED_DYE) ? Faction.RED : null;
         String message;
         if (side == null && !held.is(Items.NAME_TAG) && !held.is(Items.COMPASS)) {
-            message = route == null ? "未绑定路线，用蓝色或红色染料指定阵营"
-                    : route.side().id() + " · " + route.name() + " · " + Math.round(route.yaw()) + "°";
+            message = route == null ? type.displayName() + "路线尚未绑定，用蓝色或红色染料指定阵营"
+                    : type.displayName() + " · " + route.side().id() + " · " + route.name() + " · " + Math.round(route.yaw()) + "°";
         } else if (!player.hasPermissions(BattleRules.ADMIN_PERMISSION_LEVEL)) {
             message = "只有管理员可以配置载具增援路线";
         } else if (side != null) {

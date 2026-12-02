@@ -23,6 +23,8 @@ import com.wok.infantry.formation.FormationLoadoutRuleEditor;
 import com.wok.infantry.formation.FormationSquadDefinition;
 import com.wok.infantry.formation.FormationSupportPolicy;
 import com.wok.infantry.formation.FormationVehicleDefinition;
+import com.wok.infantry.formation.VehicleDeploymentType;
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.wok.infantry.formation.vote.FormationVotePhase;
 import com.wok.infantry.formation.vote.FormationVotePolicy;
 import com.wok.infantry.formation.vote.FormationVoteResult;
@@ -1282,13 +1284,6 @@ public final class FormationService {
             return VehicleDeploymentResult.failure(ActionResult.failure(
                     ActionResult.Code.INVALID_DEPLOYMENT_POINT, "部署服务尚未就绪"));
         }
-        VehicleDeploymentPoint origin = deployment.vehicleDeploymentPoint(
-                resolved.faction().battleSide()).orElse(null);
-        if (origin == null) {
-            return VehicleDeploymentResult.failure(ActionResult.failure(
-                    ActionResult.Code.INVALID_DEPLOYMENT_POINT,
-                    "该阵营缺少有效载具部署方块，或方块状态与记录不一致"));
-        }
         if (replenishmentData == null || !replenishmentData.status().success()) {
             return VehicleDeploymentResult.failure(replenishmentData == null
                     ? ActionResult.failure(ActionResult.Code.INVALID_TARGET,
@@ -1304,12 +1299,24 @@ public final class FormationService {
             return VehicleDeploymentResult.success(
                     "当前载具槽位均处于不可再生或补充冷却状态", Map.of());
         }
-        VehicleDeploymentRequest request = VehicleDeploymentRequest.fromFormationDefinitions(
-                sessionId, resolved.faction().id(), resolved.formation().id(),
-                origin.dimension(), Vec3.atBottomCenterOf(origin.anchorPosition()),
-                origin.yaw(),
-                deployable);
-        return vehicleProvider.deployBatch(server, request);
+        Map<VehicleDeploymentPoint, List<FormationVehicleDefinition>> byPad = new LinkedHashMap<>();
+        var padByType = new EnumMap<VehicleDeploymentType, Optional<VehicleDeploymentPoint>>(VehicleDeploymentType.class);
+        for (var vehicle : deployable) {
+            var type = vehicle.deploymentType();
+            var point = padByType.computeIfAbsent(type,
+                    key -> deployment.vehicleDeploymentPoint(resolved.faction().battleSide(), key));
+            if (point.isEmpty()) {
+                return VehicleDeploymentResult.failure(ActionResult.failure(
+                        ActionResult.Code.INVALID_DEPLOYMENT_POINT,
+                        "缺少有效的" + type.displayName() + "部署方块，槽位 " + vehicle.id()));
+            }
+            byPad.computeIfAbsent(point.get(), ignored -> new ArrayList<>()).add(vehicle);
+        }
+        List<VehicleDeploymentRequest> requests = new ArrayList<>();
+        byPad.forEach((pad, vehicles) -> requests.add(VehicleDeploymentRequest.fromFormationDefinitions(
+                sessionId, resolved.faction().id(), resolved.formation().id(), pad.dimension(),
+                Vec3.atBottomCenterOf(pad.anchorPosition()), pad.yaw(), vehicles)));
+        return vehicleProvider.deployAtPads(server, requests);
     }
 
     ActionResult editLogistics(String faction, String formationId,
@@ -1330,6 +1337,12 @@ public final class FormationService {
 
     public ActionResult editVehicle(String side, String formationId, String slot, String expected,
                                     String name, String entity, int cooldown, boolean manual, boolean delete) {
+        return editVehicle(side, formationId, slot, expected, name, entity, cooldown, manual, delete, null);
+    }
+
+    public ActionResult editVehicle(String side, String formationId, String slot, String expected,
+                                    String name, String entity, int cooldown, boolean manual, boolean delete,
+                                    String deploymentType) {
         FormationConfigData updated = catalog.copy();
         var formation = updated.findFormation(side, formationId).orElse(null);
         if (formation == null || !slot.matches("[a-z0-9_.-]{1,64}")) {
@@ -1344,12 +1357,20 @@ public final class FormationService {
                 || !SuperbWarfareVehicleGate.supportsEntity(type) || !ForgeRegistries.ENTITY_TYPES.containsKey(type))) {
             return ActionResult.failure(ActionResult.Code.INVALID_TARGET, "请核对名称、实体注册 ID 和补充时间（-1 至 86400 秒）");
         }
-        var replacement = new FormationVehicleDefinition(slot, name.strip(), entity,
-                old == null ? 0 : old.offsetX(), old == null ? 0 : old.offsetY(),
-                old == null ? 0 : old.offsetZ(), old == null ? 0 : old.yaw(), cooldown)
-                .withSpawnEvent(manual ? FormationVehicleDefinition.COMMANDER_CALL : FormationVehicleDefinition.FORMATION_DEPLOY);
+        FormationVehicleDefinition replacement = null;
+        if (!delete) {
+            var base = old != null ? old : new FormationVehicleDefinition(slot, name, entity, 0, 0, 0, 0);
+            replacement = base.withEditorSettings(name.strip(), entity, cooldown, manual);
+            if (deploymentType != null) {
+                var selected = deploymentType.isEmpty() ? VehicleDeploymentType.LEGACY
+                        : VehicleDeploymentType.byId(deploymentType)
+                        .filter(t -> t != VehicleDeploymentType.LEGACY && t.id().equals(deploymentType)).orElse(null);
+                if (selected == null) return ActionResult.failure(ActionResult.Code.INVALID_TARGET, "载具部署类型无效");
+                replacement = replacement.withDeploymentType(selected);
+            }
+        }
         try {
-            formation.editVehicle(slot, delete ? null : replacement);
+            formation.editVehicle(slot, replacement);
         } catch (IllegalArgumentException e) {
             return ActionResult.failure(ActionResult.Code.INVALID_TARGET, e.getMessage());
         }
@@ -1424,7 +1445,7 @@ public final class FormationService {
         }
         long now = server.overworld().getGameTime();
         for (VehicleReplenishmentSavedData.Entry pending
-                : replenishmentData.ready(now, 8, key -> catalog.findFormation(key.factionId(), key.formationId())
+                : replenishmentData.nextReady(now, 8, key -> catalog.findFormation(key.factionId(), key.formationId())
                         .flatMap(formation -> formation.findVehicle(key.allocationId()))
                         .map(vehicle -> !vehicle.commanderCall()).orElse(false))) {
             VehicleAllocationKey key = pending.key();
@@ -1438,8 +1459,8 @@ public final class FormationService {
                     : formation.findVehicle(key.allocationId()).orElse(null);
             ResourceLocation configuredType = vehicle == null ? null
                     : ResourceLocation.tryParse(vehicle.entityId());
-            VehicleDeploymentPoint origin = faction == null ? null
-                    : deployment.vehicleDeploymentPoint(faction.battleSide()).orElse(null);
+            VehicleDeploymentPoint origin = vehicle == null ? null
+                    : deployment.vehicleDeploymentPoint(faction.battleSide(), vehicle.deploymentType()).orElse(null);
             if (faction == null || formation == null || vehicle == null || origin == null
                     || !pending.entityTypeId().equals(configuredType)) {
                 continue;

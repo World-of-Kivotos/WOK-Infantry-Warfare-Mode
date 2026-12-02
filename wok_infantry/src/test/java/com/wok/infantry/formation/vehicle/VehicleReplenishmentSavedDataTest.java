@@ -56,6 +56,14 @@ class VehicleReplenishmentSavedDataTest {
     }
 
     @Test
+    void retryingEightBlockedSlotsStillVisitsTheNinth() {
+        var data = new VehicleReplenishmentSavedData();
+        for (int i = 1; i <= 9; i++) data.recordLoss(key("slot_" + i), DRAGOON, 0);
+        assertFalse(data.nextReady(100, 8, ignored -> true).stream().anyMatch(e -> e.key().equals(key("slot_9"))));
+        assertEquals(key("slot_9"), data.nextReady(120, 8, ignored -> true).get(0).key());
+    }
+
+    @Test
     void repeatedLossNeverShortensCooldownAndPermanentLossDominates() {
         VehicleReplenishmentSavedData data = new VehicleReplenishmentSavedData();
         VehicleAllocationKey key = key("hmmwv_m2_1");

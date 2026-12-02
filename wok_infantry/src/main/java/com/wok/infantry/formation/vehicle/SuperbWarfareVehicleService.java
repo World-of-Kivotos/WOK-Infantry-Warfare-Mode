@@ -224,6 +224,13 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
     @Override
     public synchronized VehicleDeploymentResult deployBatch(MinecraftServer server,
                                                              VehicleDeploymentRequest request) {
+        return deployAtPads(server, Collections.singletonList(request));
+    }
+
+    @Override
+    public synchronized VehicleDeploymentResult deployAtPads(MinecraftServer server,
+                                                              List<VehicleDeploymentRequest> requests) {
+        VehicleDeploymentRequest request = requests == null || requests.isEmpty() ? null : requests.get(0);
         ActionResult identity = validateRequestIdentity(server, request);
         if (!identity.success()) {
             return VehicleDeploymentResult.failure(identity);
@@ -243,8 +250,7 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
                     "载具部署 session 不是当前 activeSession"));
         }
 
-        VehicleBatchPlanner.PlanResult planned = VehicleBatchPlanner.plan(request.dimension(),
-                request.basePosition(), request.baseYaw(), request.vehicles());
+        VehicleBatchPlanner.PlanResult planned = VehicleBatchPlanner.planAtPads(requests);
         if (!planned.result().success()) {
             return VehicleDeploymentResult.failure(planned.result());
         }
@@ -269,22 +275,25 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
             return VehicleDeploymentResult.failure(resolution.result());
         }
 
-        ResourceKey<Level> dimensionKey = ResourceKey.create(Registries.DIMENSION,
-                request.dimension());
-        ServerLevel level = server.getLevel(dimensionKey);
-        if (level == null || !request.dimension().equals(level.dimension().location())) {
-            return VehicleDeploymentResult.failure(deploymentFailure(
-                    "载具目标维度未加载: " + request.dimension()));
+        Map<ResourceLocation, List<VehicleSpawnPlan>> byDimension = new LinkedHashMap<>();
+        for (var plan : planned.plans()) {
+            byDimension.computeIfAbsent(plan.dimension(), ignored -> new ArrayList<>()).add(plan);
         }
-
-        ExistingResolution existing = resolveExisting(server, level, request, planned.plans());
-        if (!existing.result().success()) {
-            return VehicleDeploymentResult.failure(existing.result());
-        }
-
-        PreflightResult preflight = preflight(level, existing.toSpawn(), resolution.values());
-        if (!preflight.result().success()) {
-            return VehicleDeploymentResult.failure(preflight.result());
+        List<PreparedSpawn> spawns = new ArrayList<>();
+        Map<String, UUID> resultEntities = new LinkedHashMap<>();
+        Map<VehicleAllocationKey, TrackedVehicle> committed = new LinkedHashMap<>();
+        for (var group : byDimension.entrySet()) {
+            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, group.getKey()));
+            if (level == null) {
+                return VehicleDeploymentResult.failure(deploymentFailure("载具目标维度未加载: " + group.getKey()));
+            }
+            ExistingResolution existing = resolveExisting(server, level, request, group.getValue());
+            if (!existing.result().success()) return VehicleDeploymentResult.failure(existing.result());
+            PreflightResult preflight = preflight(level, existing.toSpawn(), resolution.values());
+            if (!preflight.result().success()) return VehicleDeploymentResult.failure(preflight.result());
+            spawns.addAll(preflight.spawns());
+            resultEntities.putAll(existing.entityIds());
+            committed.putAll(existing.reconciled());
         }
 
         Set<VehicleAllocationKey> projectedKeys = new HashSet<>(allocations.keySet());
@@ -301,10 +310,8 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
         Map<VehicleAllocationKey, TrackedVehicle> previousAllocations =
                 new LinkedHashMap<>(allocations);
         Set<VehicleAllocationKey> previousPending = new HashSet<>(pendingRetirements);
-        Map<String, UUID> resultEntities = new LinkedHashMap<>(existing.entityIds());
-        Map<VehicleAllocationKey, TrackedVehicle> committed =
-                new LinkedHashMap<>(existing.reconciled());
-        for (PreparedSpawn prepared : preflight.spawns()) {
+        for (PreparedSpawn prepared : spawns) {
+            ServerLevel level = prepared.level();
             Entity entity = null;
             try {
                 entity = prepared.entityType().create(level);
@@ -1039,7 +1046,7 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
                             + other.plan().allocationId() + " / " + plan.allocationId());
                 }
             }
-            prepared.add(new PreparedSpawn(plan, entityType, bounds));
+            prepared.add(new PreparedSpawn(level, plan, entityType, bounds));
         }
         return new PreflightResult(ActionResult.ok("整批载具世界安全预检通过"), prepared);
     }
@@ -1165,7 +1172,7 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
         return ActionResult.failure(ActionResult.Code.INVALID_DEPLOYMENT_POINT, message);
     }
 
-    private record PreparedSpawn(VehicleSpawnPlan plan, EntityType<?> entityType, AABB bounds) {
+    private record PreparedSpawn(ServerLevel level, VehicleSpawnPlan plan, EntityType<?> entityType, AABB bounds) {
     }
 
     private record SpawnedVehicle(Entity entity, VehicleOwnership ownership) {

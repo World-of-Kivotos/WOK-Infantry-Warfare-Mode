@@ -1,5 +1,6 @@
 package com.wok.infantry.deployment;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.wok.infantry.battle.Faction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,9 +13,16 @@ public record VehicleDeploymentPoint(
         Faction faction,
         ResourceLocation dimension,
         BlockPos anchorPosition,
-        Direction facing
+        Direction facing,
+        VehicleDeploymentType type
 ) {
+    public VehicleDeploymentPoint(Faction faction, ResourceLocation dimension, BlockPos anchorPosition,
+                                  Direction facing) {
+        this(faction, dimension, anchorPosition, facing, VehicleDeploymentType.LEGACY);
+    }
+
     public VehicleDeploymentPoint {
+        Objects.requireNonNull(type, "type");
         Objects.requireNonNull(faction, "faction");
         Objects.requireNonNull(dimension, "dimension");
         Objects.requireNonNull(anchorPosition, "anchorPosition");

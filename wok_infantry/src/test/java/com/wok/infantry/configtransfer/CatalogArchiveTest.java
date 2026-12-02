@@ -2,6 +2,8 @@ package com.wok.infantry.configtransfer;
 
 import com.google.gson.JsonObject;
 import com.wok.infantry.formation.FormationConfigData;
+import com.wok.infantry.formation.FormationVehicleDefinition;
+import com.wok.infantry.formation.VehicleDeploymentType;
 import com.wok.infantry.loadout.LoadoutConfigData;
 import com.wok.infantry.loadout.LoadoutEntry;
 import com.wok.infantry.loadout.LoadoutSlotDefinition;
@@ -57,6 +59,42 @@ class CatalogArchiveTest {
                 json.replace("commander_call", "unknown_event").getBytes(StandardCharsets.UTF_8)));
         assertFalse(vehicle.commanderCall());
         assertFalse(CatalogArchive.GSON.toJsonTree(vehicle.copy()).getAsJsonObject().has("spawnEvent"));
+    }
+
+    @Test void vehicleClassificationIsOptionalAndSurvivesCatalogAndSlotEdits() throws Exception {
+        var archive = fixture();
+        var formation = archive.formations().findFormation("academy", "default").orElseThrow();
+        var legacy = new FormationVehicleDefinition("test_slot", "旧载具", "superbwarfare:truck", 7, 2, 8, 90, 300);
+        assertEquals(VehicleDeploymentType.LIGHT, legacy.deploymentType());
+        assertTrue(legacy.configuredDeploymentType().isEmpty());
+        assertFalse(CatalogArchive.GSON.toJsonTree(legacy.copy()).getAsJsonObject().has("deploymentType"));
+        var model = legacy.withEditorSettings("新载具", "fcp:new_model", 300, false);
+        assertEquals(VehicleDeploymentType.LEGACY, model.deploymentType());
+        for (var type : VehicleDeploymentType.configuredTypes()) {
+            var typed = model.withDeploymentType(type).withSpawnEvent(FormationVehicleDefinition.COMMANDER_CALL);
+            formation.editVehicle("test_slot", typed);
+            var restored = CatalogArchive.decode(archive.encode()).formations()
+                    .findFormation("academy", "default").orElseThrow().findVehicle("test_slot").orElseThrow();
+            assertEquals(type, restored.deploymentType());
+            assertEquals(type, restored.configuredDeploymentType().orElseThrow());
+            assertEquals(CatalogArchive.GSON.toJsonTree(typed), CatalogArchive.GSON.toJsonTree(restored));
+            assertEquals(type, restored.withEditorSettings("改名", "fcp:new_model", 150, false).deploymentType());
+            assertNotEquals(FormationVehicleDefinition.revision(model), FormationVehicleDefinition.revision(typed));
+            var cleared = restored.withDeploymentType(VehicleDeploymentType.LEGACY);
+            assertTrue(cleared.commanderCall());
+            assertEquals(7, cleared.offsetX());
+            assertEquals(2, cleared.offsetY());
+            assertEquals(8, cleared.offsetZ());
+            assertEquals(90, cleared.yaw());
+            assertEquals(300, cleared.replenishmentCooldownSeconds());
+            assertTrue(cleared.configuredDeploymentType().isEmpty());
+            assertFalse(CatalogArchive.GSON.toJsonTree(cleared).getAsJsonObject().has("deploymentType"));
+        }
+        String json = new String(archive.encode(), StandardCharsets.UTF_8);
+        for (String bad : new String[]{"legacy", "", "unknown"}) {
+            assertThrows(IllegalArgumentException.class, () -> CatalogArchive.decode(
+                    json.replace("\"fixed_wing\"", "\"" + bad + "\"").getBytes(StandardCharsets.UTF_8)));
+        }
     }
 
     @Test void rejectsWrongVersionUnknownFieldsNullsAndPartialCatalogs() {

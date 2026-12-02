@@ -1,5 +1,8 @@
 package com.wok.infantry.registry;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
+import java.util.EnumMap;
+import java.util.Map;
 import com.wok.infantry.WokInfantryMod;
 import com.wok.infantry.block.DeploymentBeaconBlock;
 import com.wok.infantry.block.AmmoSupplyCrateBlock;
@@ -27,16 +30,33 @@ public final class InfantryBlocks {
                      .strength(4.0F, 3_600_000.0F)
                      .pushReaction(PushReaction.BLOCK)));
 
-    public static final RegistryObject<Block> VEHICLE_DEPLOYMENT = BLOCKS.register(
-            "vehicle_deployment",
-            () -> new VehicleDeploymentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
-                    .strength(4.0F, 3_600_000.0F)
-                    .noOcclusion()
-                    .pushReaction(PushReaction.BLOCK)));
+    private static final Map<VehicleDeploymentType, RegistryObject<Block>> DEPLOYMENTS =
+            new EnumMap<>(VehicleDeploymentType.class);
+    private static final Map<VehicleDeploymentType, RegistryObject<Block>> ROUTES =
+            new EnumMap<>(VehicleDeploymentType.class);
 
-    public static final RegistryObject<Block> VEHICLE_ROUTE = BLOCKS.register("vehicle_route",
-            () -> new VehicleRouteBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
-                    .strength(4.0F, 3_600_000.0F).pushReaction(PushReaction.BLOCK)));
+    static {
+        for (VehicleDeploymentType type : VehicleDeploymentType.values()) {
+            String suffix = type == VehicleDeploymentType.LEGACY ? "" : "_" + type.id();
+            DEPLOYMENTS.put(type, BLOCKS.register("vehicle_deployment" + suffix,
+                    () -> new VehicleDeploymentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                            .strength(4.0F, 3_600_000.0F).noOcclusion().pushReaction(PushReaction.BLOCK), type)));
+            ROUTES.put(type, BLOCKS.register("vehicle_route" + suffix,
+                    () -> new VehicleRouteBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                            .strength(4.0F, 3_600_000.0F).pushReaction(PushReaction.BLOCK), type)));
+        }
+    }
+
+    public static final RegistryObject<Block> VEHICLE_DEPLOYMENT = vehicleDeployment(VehicleDeploymentType.LEGACY);
+    public static final RegistryObject<Block> VEHICLE_ROUTE = vehicleRoute(VehicleDeploymentType.LEGACY);
+
+    public static RegistryObject<Block> vehicleDeployment(VehicleDeploymentType type) {
+        return DEPLOYMENTS.get(type);
+    }
+
+    public static RegistryObject<Block> vehicleRoute(VehicleDeploymentType type) {
+        return ROUTES.get(type);
+    }
 
     public static final RegistryObject<Block> AMMO_SUPPLY_CRATE = BLOCKS.register(
             "ammo_supply_crate",

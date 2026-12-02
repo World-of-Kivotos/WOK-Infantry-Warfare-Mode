@@ -1,5 +1,7 @@
 package com.wok.infantry.server;
 
+import com.wok.infantry.formation.VehicleDeploymentType;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -7,6 +9,7 @@ import com.wok.infantry.formation.vote.FormationVotePolicy;
 import net.minecraft.server.MinecraftServer;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.wok.infantry.battle.ActionResult;
 import com.wok.infantry.battle.BattleRules;
@@ -107,42 +110,13 @@ public final class BattleCommands {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> vehicleDeploymentCommand() {
+        var place = Commands.literal("place").then(vehiclePlacementArguments(null));
+        for (VehicleDeploymentType type : VehicleDeploymentType.configuredTypes()) {
+            place.then(Commands.literal(type.id()).then(vehiclePlacementArguments(type)));
+        }
         return Commands.literal("vehicle")
                 .requires(source -> source.hasPermission(BattleRules.ADMIN_PERMISSION_LEVEL))
-                .then(Commands.literal("place")
-                        .then(Commands.argument("faction", StringArgumentType.word())
-                                .suggests((context, builder) -> {
-                                    for (Faction faction : Faction.values()) {
-                                        builder.suggest(faction.id());
-                                    }
-                                    return builder.buildFuture();
-                                })
-                                .then(Commands.argument("dimension",
-                                                DimensionArgument.dimension())
-                                        .then(Commands.argument("position",
-                                                        BlockPosArgument.blockPos())
-                                                .executes(context -> placeVehicleDeployment(
-                                                        context.getSource(),
-                                                        StringArgumentType.getString(
-                                                                context, "faction"),
-                                                        DimensionArgument.getDimension(
-                                                                context, "dimension"),
-                                                        BlockPosArgument.getBlockPos(
-                                                                context, "position"),
-                                                        context.getSource().getRotation().y))
-                                                .then(Commands.argument("yaw",
-                                                                AngleArgument.angle())
-                                                        .executes(context ->
-                                                                placeVehicleDeployment(
-                                                                        context.getSource(),
-                                                                        StringArgumentType.getString(
-                                                                                context, "faction"),
-                                                                        DimensionArgument.getDimension(
-                                                                                context, "dimension"),
-                                                                        BlockPosArgument.getBlockPos(
-                                                                                context, "position"),
-                                                                        AngleArgument.getAngle(
-                                                                                context, "yaw"))))))))
+                .then(place)
                 .then(Commands.literal("remove")
                         .then(Commands.argument("dimension", DimensionArgument.dimension())
                                 .then(Commands.argument("position", BlockPosArgument.blockPos())
@@ -152,6 +126,19 @@ public final class BattleCommands {
                                                         context, "dimension"),
                                                 BlockPosArgument.getBlockPos(
                                                         context, "position"))))));
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, String> vehiclePlacementArguments(VehicleDeploymentType type) {
+        return Commands.argument("faction", StringArgumentType.word())
+                .suggests((context, builder) -> {
+                    for (Faction faction : Faction.values()) builder.suggest(faction.id());
+                    return builder.buildFuture();
+                }).then(Commands.argument("dimension", DimensionArgument.dimension())
+                        .then(Commands.argument("position", BlockPosArgument.blockPos())
+                                .executes(ctx -> placeVehicleDeployment(ctx, type, ctx.getSource().getRotation().y))
+                                .then(Commands.argument("yaw", AngleArgument.angle())
+                                        .executes(ctx -> placeVehicleDeployment(ctx, type,
+                                                AngleArgument.getAngle(ctx, "yaw"))))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> formationCommand() {
@@ -1188,8 +1175,13 @@ public final class BattleCommands {
                 service.removeBeacon(source, level, position)));
     }
 
-    private static int placeVehicleDeployment(CommandSourceStack source, String factionId,
-                                              ServerLevel level, BlockPos position, float yaw) {
+    private static int placeVehicleDeployment(CommandContext<CommandSourceStack> context,
+                                              VehicleDeploymentType requestedType, float yaw)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        String factionId = StringArgumentType.getString(context, "faction");
+        ServerLevel level = DimensionArgument.getDimension(context, "dimension");
+        BlockPos position = BlockPosArgument.getBlockPos(context, "position");
         Faction faction = Faction.byId(factionId).orElse(null);
         if (faction == null) {
             source.sendFailure(Component.literal("无效阵营: " + factionId));
@@ -1197,15 +1189,20 @@ public final class BattleCommands {
         }
         return withDeploymentService(source, service -> {
             BlockState previous = level.getBlockState(position);
-            boolean existingBlock = previous.is(InfantryBlocks.VEHICLE_DEPLOYMENT.get());
-            if (!existingBlock && !previous.isAir()) {
+            VehicleDeploymentBlock existing = previous.getBlock() instanceof VehicleDeploymentBlock pad ? pad : null;
+            if (existing != null && requestedType != null && existing.type() != requestedType) {
+                source.sendFailure(Component.literal("目标方块类型不同，请先移除原方块"));
+                return 0;
+            }
+            if (existing == null && !previous.isAir()) {
                 source.sendFailure(Component.literal(
                         "目标坐标必须为空气或已有载具部署方块"));
                 return 0;
             }
             Direction facing = Direction.fromYRot(yaw);
-            BlockState desired = (existingBlock ? previous
-                    : InfantryBlocks.VEHICLE_DEPLOYMENT.get().defaultBlockState())
+            VehicleDeploymentType newType = requestedType == null ? VehicleDeploymentType.LEGACY : requestedType;
+            BlockState desired = (existing != null ? previous
+                    : InfantryBlocks.vehicleDeployment(newType).get().defaultBlockState())
                     .setValue(VehicleDeploymentBlock.FACING, facing);
             boolean stateChanged = !desired.equals(previous);
             if (stateChanged && !level.setBlock(position, desired, Block.UPDATE_ALL)) {

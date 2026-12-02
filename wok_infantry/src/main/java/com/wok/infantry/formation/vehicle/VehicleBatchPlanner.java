@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -84,6 +85,35 @@ public final class VehicleBatchPlanner {
             }
             plans.add(new VehicleSpawnPlan(allocation, entityId, dimension, target,
                     wrapDegrees(baseYaw + definition.yawOffset())));
+        }
+        return PlanResult.success(plans);
+    }
+
+    /** All category pads are one allocation transaction, including pads in different worlds. */
+    static PlanResult planAtPads(List<VehicleDeploymentRequest> requests) {
+        if (requests == null || requests.isEmpty() || requests.get(0) == null) {
+            return PlanResult.failure(invalidTarget("载具部署请求缺失"));
+        }
+        var first = requests.get(0);
+        List<VehicleSpawnPlan> plans = new ArrayList<>();
+        Set<String> allocations = new HashSet<>();
+        for (var request : requests) {
+            if (request == null || !Objects.equals(first.sessionId(), request.sessionId())
+                    || !Objects.equals(first.factionId(), request.factionId())
+                    || !Objects.equals(first.formationId(), request.formationId())) {
+                return PlanResult.failure(invalidTarget("不同战局、阵营或编制的载具不能混合部署"));
+            }
+            PlanResult part = plan(request.dimension(), request.basePosition(), request.baseYaw(), request.vehicles());
+            if (!part.result().success()) return part;
+            for (var vehicle : part.plans()) {
+                if (!allocations.add(vehicle.allocationId())) {
+                    return PlanResult.failure(invalidTarget("载具 allocationId 重复: " + vehicle.allocationId()));
+                }
+                if (allocations.size() > MAX_VEHICLES_PER_BATCH) {
+                    return PlanResult.failure(invalidTarget("单批载具数量超过上限 " + MAX_VEHICLES_PER_BATCH));
+                }
+                plans.add(vehicle);
+            }
         }
         return PlanResult.success(plans);
     }

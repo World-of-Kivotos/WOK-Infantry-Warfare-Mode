@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,mode=unbound": { "model": "wok_infantry:block/vehicle_deployment_light_unbound", "y": 0, "uvlock": false },
+    "facing=east,mode=unbound": { "model": "wok_infantry:block/vehicle_deployment_light_unbound", "y": 90, "uvlock": false },
+    "facing=south,mode=unbound": { "model": "wok_infantry:block/vehicle_deployment_light_unbound", "y": 180, "uvlock": false },
+    "facing=west,mode=unbound": { "model": "wok_infantry:block/vehicle_deployment_light_unbound", "y": 270, "uvlock": false },
+    "facing=north,mode=blue": { "model": "wok_infantry:block/vehicle_deployment_light_blue", "y": 0, "uvlock": false },
+    "facing=east,mode=blue": { "model": "wok_infantry:block/vehicle_deployment_light_blue", "y": 90, "uvlock": false },
+    "facing=south,mode=blue": { "model": "wok_infantry:block/vehicle_deployment_light_blue", "y": 180, "uvlock": false },
+    "facing=west,mode=blue": { "model": "wok_infantry:block/vehicle_deployment_light_blue", "y": 270, "uvlock": false },
+    "facing=north,mode=red": { "model": "wok_infantry:block/vehicle_deployment_light_red", "y": 0, "uvlock": false },
+    "facing=east,mode=red": { "model": "wok_infantry:block/vehicle_deployment_light_red", "y": 90, "uvlock": false },
+    "facing=south,mode=red": { "model": "wok_infantry:block/vehicle_deployment_light_red", "y": 180, "uvlock": false },
+    "facing=west,mode=red": { "model": "wok_infantry:block/vehicle_deployment_light_red", "y": 270, "uvlock": false }
+  }
+}

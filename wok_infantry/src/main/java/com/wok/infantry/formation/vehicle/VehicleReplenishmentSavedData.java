@@ -33,6 +33,7 @@ public final class VehicleReplenishmentSavedData extends SavedData {
             .thenComparing(entry -> entry.key().allocationId());
 
     private final LinkedHashMap<VehicleAllocationKey, Entry> entries = new LinkedHashMap<>();
+    private Entry lastAttempt;
     private boolean quarantined;
     private String quarantineReason = "";
 
@@ -181,13 +182,27 @@ public final class VehicleReplenishmentSavedData extends SavedData {
     }
 
     public List<Entry> ready(long nowTick, int limit, Predicate<VehicleAllocationKey> eligible) {
-        if (quarantined || limit <= 0) {
-            return List.of();
-        }
+        return ready(nowTick, limit, eligible, ENTRY_ORDER);
+    }
+
+    /** Resume after the last attempted slot so an obstructed class cannot starve other pads. */
+    public List<Entry> nextReady(long nowTick, int limit, Predicate<VehicleAllocationKey> eligible) {
+        Entry cursor = lastAttempt;
+        Comparator<Entry> order = cursor == null ? ENTRY_ORDER : Comparator
+                .comparing((Entry entry) -> ENTRY_ORDER.compare(entry, cursor) <= 0)
+                .thenComparing(ENTRY_ORDER);
+        List<Entry> batch = ready(nowTick, limit, eligible, order);
+        lastAttempt = batch.isEmpty() ? null : batch.get(batch.size() - 1);
+        return batch;
+    }
+
+    private List<Entry> ready(long nowTick, int limit, Predicate<VehicleAllocationKey> eligible,
+                              Comparator<Entry> order) {
+        if (quarantined || limit <= 0) return List.of();
         return entries.values().stream()
                 .filter(entry -> entry.readyAtTick() >= 0L && entry.readyAtTick() <= nowTick)
                 .filter(entry -> eligible.test(entry.key()))
-                .sorted(ENTRY_ORDER).limit(limit).toList();
+                .sorted(order).limit(limit).toList();
     }
 
     private static long mergeReadyAt(long left, long right) {

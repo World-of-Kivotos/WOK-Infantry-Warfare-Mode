@@ -11,6 +11,7 @@
   const FORMAT = 'wok_infantry_catalog';
   const TARGETS = Object.freeze(['HOTBAR_1','HOTBAR_2','HOTBAR_3','HOTBAR_4','HOTBAR_5','HOTBAR_6','HOTBAR_7','HOTBAR_8','HOTBAR_9','OFFHAND','ARMOR_HEAD','ARMOR_CHEST','ARMOR_LEGS','ARMOR_FEET']);
   const CATEGORIES = Object.freeze(['infantry','armored','motorized','mechanized','special']);
+  const VEHICLE_TYPES = Object.freeze({light:'轻型载具',heavy:'重型载具',aircraft:'飞行器',fixed_wing:'固定翼'});
   const CALLSIGNS = Object.freeze(['alpha','bravo','charlie','delta','echo']);
   const ID = /^[a-z0-9_.-]{1,64}$/;
   const ENTRY_ID = /^[a-z0-9_./-]{1,64}$/;
@@ -270,8 +271,10 @@
         });
         vehicles.forEach((v, vi) => {
           const vp = fp + '.vehicles[' + vi + ']';
-          if (!fields(v, ['id','displayName','entityId','offsetX','offsetY','offsetZ','yaw','replenishmentCooldownSeconds', ...(object(v) && own(v,'spawnEvent') ? ['spawnEvent'] : [])], vp)) return;
+          const optional = ['spawnEvent','deploymentType'].filter(k => object(v) && own(v,k));
+          if (!fields(v, ['id','displayName','entityId','offsetX','offsetY','offsetZ','yaw','replenishmentCooldownSeconds', ...optional], vp)) return;
           if (own(v, 'spawnEvent') && !['formation_deploy','commander_call'].includes(v.spawnEvent)) err(vp + '.spawnEvent', '未知载具刷新事件');
+          if (own(v, 'deploymentType') && (typeof v.deploymentType !== 'string' || !own(VEHICLE_TYPES,v.deploymentType))) err(vp + '.deploymentType', '未知载具部署类型');
           id(v.id, vp + '.id'); str(v.displayName, vp + '.displayName', 40, false, true); resource(v.entityId, vp + '.entityId');
           ['offsetX','offsetY','offsetZ'].forEach(k => number(v[k], vp + '.' + k, -256, 256)); number(v.yaw, vp + '.yaw', 0, 360, true); integer(v.replenishmentCooldownSeconds, vp + '.replenishmentCooldownSeconds', -1, 86400);
         });
@@ -470,5 +473,5 @@
   }
 
   return Object.freeze({parse, clone, assertEditable, validate, cloneFormation, exportArchive, mergeCatalog,
-    constants: Object.freeze({FORMAT, VERSION: 1, FORMATIONS_VERSION: 2, LOADOUTS_VERSION: 3, TARGETS, CATEGORIES, CALLSIGNS})});
+    constants: Object.freeze({FORMAT, VERSION: 1, FORMATIONS_VERSION: 2, LOADOUTS_VERSION: 3, TARGETS, CATEGORIES, CALLSIGNS, VEHICLE_TYPES})});
 });
