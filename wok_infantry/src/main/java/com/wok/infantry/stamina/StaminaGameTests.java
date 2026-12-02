@@ -22,6 +22,22 @@ public final class StaminaGameTests {
 
     @GameTest(templateNamespace = WokInfantryMod.MOD_ID,
             template = "wok_empty", timeoutTicks = 100)
+    public static void startingAMantleExhaustsBothPools(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "mantle-player"));
+        player.setGameMode(GameType.SURVIVAL);
+        new StaminaState(72, 48).save(player);
+        helper.assertTrue(StaminaEvents.canAffordMantle(player), "enough leg stamina to climb");
+        StaminaEvents.onMantleStarted(player);
+        helper.assertTrue(StaminaState.load(player).equals(new StaminaState(0, 0, true)),
+                "the climb must exhaust both pools and lock sprint");
+        helper.assertTrue(!StaminaEvents.canAffordMantle(player), "exhaustion prevents another climb");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = WokInfantryMod.MOD_ID,
+            template = "wok_empty", timeoutTicks = 100)
     public static void jumpDrainPersistsAndCopiesAcrossRespawn(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         UUID playerId = UUID.nameUUIDFromBytes("stamina-jump-player".getBytes(

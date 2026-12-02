@@ -73,6 +73,39 @@ final class DamageTagResourcesTest {
         }
     }
 
+    @Test
+    void onlyPassengerFinishingDamageSkipsBothVehicleTransferStages() throws IOException {
+        String group = "passenger_finishing_damage";
+        for (String stage : List.of("vehicle_not_absorb", "vehicle_ignore")) {
+            JsonObject tag = read("/data/superbwarfare/tags/damage_type/" + stage + ".json");
+            assertFalse(tag.get("replace").getAsBoolean());
+            assertEquals(List.of("#wok_body_health:" + group), tag.getAsJsonArray("values")
+                    .asList().stream().map(JsonElement::getAsString).toList());
+        }
+
+        Set<String> expected = new HashSet<>();
+        for (BodyPart part : BodyPart.values()) {
+            expected.add("wok_body_health:pvp_kill_" + part.key());
+        }
+        expected.add("wok_trauma:bleeding");
+        JsonObject tag = read("/data/wok_body_health/tags/damage_type/" + group + ".json");
+        assertFalse(tag.get("replace").getAsBoolean());
+        Set<String> actual = new HashSet<>();
+        for (JsonElement entry : tag.getAsJsonArray("values")) {
+            if (entry.isJsonObject()) {
+                JsonObject optional = entry.getAsJsonObject();
+                assertEquals("wok_trauma:bleeding", optional.get("id").getAsString());
+                assertFalse(optional.get("required").getAsBoolean());
+                actual.add(optional.get("id").getAsString());
+            } else {
+                String id = entry.getAsString();
+                assertTrue(id.startsWith("wok_body_health:"));
+                actual.add(id);
+            }
+        }
+        assertEquals(expected, actual);
+    }
+
     private static JsonObject read(String path) throws IOException {
         try (InputStream stream = DamageTagResourcesTest.class.getResourceAsStream(path)) {
             assertNotNull(stream, path);

@@ -39,7 +39,7 @@ public final class FormationNetwork {
      * formation, formations carry a structured detail with public names, the catalog has a
      * support name table and a lock-notice flag. Client and server must both be 0.4.0-beta.1.
      */
-    public static final String PROTOCOL_VERSION = "5";
+    public static final String PROTOCOL_VERSION = "6";
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(CHANNEL_NAME)

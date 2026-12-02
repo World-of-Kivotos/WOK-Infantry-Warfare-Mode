@@ -455,6 +455,11 @@ public final class TestModeService {
             }
         }
 
+        if (formationChoice.needsLock() && vote.phase() == FormationVotePhase.OPEN) {
+            return fail(lines, ActionResult.failure(ActionResult.Code.FORMATION_UNAVAILABLE,
+                    "该阵营正在投票，请先结束投票或等待截止"), administrator, player, false, progress);
+        }
+
         // 2. Test mode on (announces it, ends countdowns, adds missing main bases).
         lines.addAll(setEnabled(true, administrator.getGameProfile().getName()).lines());
 
@@ -472,17 +477,13 @@ public final class TestModeService {
         // 4. The formation: lock it when the faction is not locked yet.
         if (formationChoice.needsLock()) {
             String chosen = formationChoice.chosenId();
-            if (vote.phase() != FormationVotePhase.OPEN || !vote.candidates().contains(chosen)) {
-                boolean reopen = vote.phase() == FormationVotePhase.OPEN;
-                ActionResult opened = formations.openVote(administrator, faction.id(), true);
-                if (!opened.success()) {
-                    return fail(lines, opened, administrator, player, false, progress);
-                }
-                progress.voteOpened = true;
-                lines.add(reopen ? "已重开" + faction.displayName() + "编制投票以刷新候选"
-                        : "已开启" + faction.displayName() + "编制投票");
+            ActionResult opened = formations.openVote(administrator, faction.id(), true);
+            if (!opened.success()) {
+                return fail(lines, opened, administrator, player, false, progress);
             }
-            ActionResult locked = formations.lockVote(administrator, faction.id(), chosen);
+            progress.voteOpened = true;
+            lines.add("已开启" + faction.displayName() + "测试编制选择");
+            ActionResult locked = formations.lockTestFormation(administrator, faction.id(), chosen);
             if (!locked.success()) {
                 return fail(lines, ActionResult.failure(locked.code(),
                         "锁定编制失败：" + locked.message()), administrator, player, false,

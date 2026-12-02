@@ -12,6 +12,7 @@ import com.wok.infantry.integration.tacz.TaczAmmoAdapter;
 import com.wok.infantry.network.battle.BattleNetwork;
 import com.wok.infantry.network.battle.packet.s2c.OpenAmmoSupplyPacket;
 import com.wok.infantry.registry.InfantryBlocks;
+import com.wok.infantry.server.LoadoutService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -56,11 +57,6 @@ public final class AmmoSupplyService {
         if (player == null) {
             return;
         }
-        if (!TaczAmmoAdapter.available()) {
-            player.sendSystemMessage(Component.translatable(
-                    "message.wok_infantry.ammo_supply.tacz_unavailable"));
-            return;
-        }
         if (!canOpen(player) || crate == null || crate.isRemoved()
                 || player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D,
                 pos.getZ() + 0.5D) > MAX_USE_DISTANCE_SQUARED) {
@@ -73,11 +69,6 @@ public final class AmmoSupplyService {
     public static void openMediumCrate(ServerPlayer player, BlockPos pos,
                                        MediumAmmoSupplyCrateBlockEntity crate) {
         if (player == null) {
-            return;
-        }
-        if (!TaczAmmoAdapter.available()) {
-            player.sendSystemMessage(Component.translatable(
-                    "message.wok_infantry.ammo_supply.tacz_unavailable"));
             return;
         }
         if (!canOpen(player) || crate == null || crate.isRemoved()
@@ -170,7 +161,9 @@ public final class AmmoSupplyService {
             return;
         }
         ResourceLocation ammoId = detectedAmmo.get();
-        int cost = AmmoPointCostPolicy.pointsPerRound(ammoId);
+        var account = FormationSupplyAccount.forPlayer(player);
+        int cost = account.policy().price(issuedKey(player, inventorySlot, gun), false,
+                InfantryServerConfig.ammoPointCosts().cost(ammoId));
         int reserveLimit = ammoReserveLimit(gun);
         int deficit = AmmoSupplyPlanner.deficits(List.of(ammoId),
                 id -> countAmmo(player, id), reserveLimit)
@@ -182,11 +175,11 @@ public final class AmmoSupplyService {
             sendView(player, target, supply.capacity(), supply.remaining());
             return;
         }
-        int affordable = Math.min(deficit, supply.remaining() / cost);
+        int affordable = Math.min(deficit, Math.min(supply.remaining(), account.remaining()) / cost);
         if (affordable < 1) {
             player.sendSystemMessage(Component.translatable(
                     "message.wok_infantry.ammo_supply.points_insufficient",
-                    cost, supply.remaining()));
+                    cost, Math.min(supply.remaining(), account.remaining())));
             return;
         }
 
@@ -207,6 +200,7 @@ public final class AmmoSupplyService {
             return;
         }
         int spent = added * cost;
+        account.consume(spent);
         if (supply.consume(spent) != spent) {
             throw new IllegalStateException("Supply points changed during main-thread transaction");
         }
@@ -256,6 +250,35 @@ public final class AmmoSupplyService {
         return new InitialReserveGrant(reserveLimits.size(), requested, added);
     }
 
+    /** Base resupply charges only rounds actually added. First deployment still calls grantInitialReserve. */
+    public static InitialReserveGrant replenishReserve(ServerPlayer player, UUID sessionId, UUID issueToken) {
+        var account = FormationSupplyAccount.forPlayer(player);
+        int requested = 0, added = 0;
+        // Count actual rounds for each successive gun, including compatible guns sharing an ammo type.
+        Map<ResourceLocation, Integer> target = new LinkedHashMap<>();
+        for (int slot = 0; slot <= 40; slot++) {
+            ItemStack gun = player.getInventory().getItem(slot);
+            if (!KitProvenance.isValidAtSlot(gun, sessionId, player.getUUID(), issueToken, slot)) continue;
+            var ammo = TaczAmmoAdapter.ammunitionForGun(gun).orElse(null);
+            if (ammo == null) continue;
+            int current = countAmmo(player, ammo);
+            int limit = ammoReserveLimit(gun);
+            int deficit = Math.max(0, limit - current);
+            int previousTarget = target.getOrDefault(ammo, current);
+            requested += Math.max(0, limit - previousTarget);
+            target.put(ammo, Math.max(limit, previousTarget));
+            int cost = account.policy().price(issuedKey(player, slot, gun), false,
+                    InfantryServerConfig.ammoPointCosts().cost(ammo));
+            int affordable = account.policy().budget() < 0 ? deficit : Math.min(deficit, account.remaining() / cost);
+            int count = addAmmo(player, ammo, affordable, true, sessionId, issueToken);
+            if (account.policy().budget() >= 0) account.consume(count * cost);
+            added += count;
+        }
+        player.getInventory().setChanged();
+        player.inventoryMenu.broadcastChanges();
+        return new InitialReserveGrant(target.size(), requested, added);
+    }
+
     /** Performs one explicit, package-aligned vehicle ammunition transaction. */
     public static void supplyVehicleAmmo(ServerPlayer player,
                                          AmmoSupplyView.Target stationTarget,
@@ -297,9 +320,10 @@ public final class AmmoSupplyService {
             sendView(player, stationTarget, supply.capacity(), supply.remaining());
             return;
         }
-        int cost = AmmoPointCostPolicy.pointsPerRound(ammunition.classificationKey());
+        var account = FormationSupplyAccount.forPlayer(player);
+        int cost = InfantryServerConfig.ammoPointCosts().cost(ammunition.itemId(), ammunition.classificationKey());
         VehicleAmmoSupplyMath.Plan plan = VehicleAmmoSupplyMath.plan(requestedRounds,
-                ammunition.roundsPerPackage(), cost, supply.remaining(),
+                ammunition.roundsPerPackage(), cost, Math.min(account.remaining(), supply.remaining()),
                 ammunition.packageCapacity());
         if (plan.packages() < 1) {
             player.sendSystemMessage(Component.translatable(
@@ -318,6 +342,7 @@ public final class AmmoSupplyService {
         }
         int suppliedRounds = insertedPackages * ammunition.roundsPerPackage();
         int spent = suppliedRounds * cost;
+        account.consume(spent);
         if (supply.consume(spent) != spent) {
             throw new IllegalStateException("Supply points changed during vehicle transaction");
         }
@@ -330,6 +355,63 @@ public final class AmmoSupplyService {
         player.level().playSound(null, origin.soundPos(), SoundEvents.DISPENSER_DISPENSE,
                 SoundSource.BLOCKS, 1.0F, 0.72F);
         sendView(player, stationTarget, supply.capacity(), supply.remaining());
+    }
+
+    public static void supplyQuantity(ServerPlayer player, AmmoSupplyView.Target target, int slot) {
+        if (target == null || !canOpen(player)) return;
+        var supply = resolveTarget(player, target);
+        var deployment = DeploymentService.get(player).orElse(null);
+        var token = deployment == null ? null : deployment.activeIssueToken(player).orElse(null);
+        if (supply == null || token == null || !deployment.isActive(player.getUUID())
+                || deployment.isVehicleTestMode(player.getUUID())) return;
+        long now = player.server.overworld().getGameTime();
+        if (now < player.getPersistentData().getLong(NEXT_SUPPLY_TICK_TAG)) return;
+        var account = FormationSupplyAccount.forPlayer(player);
+        for (var item : quantityLoadout(player)) {
+            if (item.target().inventoryIndex() != slot) continue;
+            int cost = quantityCost(account, item);
+            if (cost < 1) break;
+            int deficit = LoadoutService.quantityDeficit(player, item, deployment.sessionId(), token);
+            int amount = Math.min(deficit, Math.min(account.remaining(), supply.remaining()) / cost);
+            if (amount > 0) {
+                LoadoutService.grantQuantity(player, item, deployment.sessionId(), token, amount);
+                int spent = cost * amount;
+                account.consume(spent);
+                if (supply.consume(spent) != spent) throw new IllegalStateException("补给设施点数结算异常");
+                player.getInventory().setChanged();
+                player.inventoryMenu.broadcastChanges();
+                player.getPersistentData().putLong(NEXT_SUPPLY_TICK_TAG, now + InfantryServerConfig.ammoSupplyCooldownTicks());
+                player.sendSystemMessage(Component.translatable("message.wok_infantry.ammo_supply.quantity",
+                        item.stack().getHoverName(), amount, spent));
+            }
+            break;
+        }
+        sendView(player, target, supply.capacity(), supply.remaining());
+    }
+
+    private static List<LoadoutService.PreparedStack> quantityLoadout(ServerPlayer player) {
+        return LoadoutService.get(player).map(service -> service.prepareDeploymentLoadout(player).stacks())
+                .orElse(List.of());
+    }
+
+    private static int quantityCost(FormationSupplyAccount account, LoadoutService.PreparedStack item) {
+        return account.policy().price(item.supplyKey(), true, account.policy().budget() >= 0 ? 1 : -1);
+    }
+
+    private static void addQuantityOptions(ServerPlayer player, FormationSupplyAccount account, int points,
+                                           List<AmmoSupplyView.GunOption> options) {
+        var deployment = DeploymentService.get(player).orElse(null);
+        UUID token = deployment == null ? null : deployment.activeIssueToken(player).orElse(null);
+        if (token == null || deployment.isVehicleTestMode(player.getUUID())) return;
+        for (var item : quantityLoadout(player)) {
+            int cost = quantityCost(account, item);
+            if (cost < 1) continue;
+            int deficit = LoadoutService.quantityDeficit(player, item, deployment.sessionId(), token);
+            int total = item.stack().getCount();
+            options.add(new AmmoSupplyView.GunOption(item.target().inventoryIndex(), item.stack().getHoverName(),
+                    Component.literal(item.displayName()), "", cost, deficit < 0 ? total : total - deficit, total,
+                    Math.max(0, Math.min(deficit, points / cost)), true));
+        }
     }
 
     /** DragonRise's native station auto-fill would bypass the manual selector and point ledger. */
@@ -367,20 +449,26 @@ public final class AmmoSupplyService {
 
     private static void sendView(ServerPlayer player, AmmoSupplyView.Target target,
                                  int capacity, int remaining) {
+        AmmoPointCostPolicy prices = InfantryServerConfig.ammoPointCosts();
+        var account = FormationSupplyAccount.forPlayer(player);
+        int affordable = Math.min(remaining, account.remaining());
         List<AmmoSupplyView.GunOption> guns = new ArrayList<>();
         for (int slot = 0; slot <= LAST_MAIN_INVENTORY_SLOT; slot++) {
-            addGunOption(player, guns, slot, remaining);
+            addGunOption(player, guns, slot, affordable, prices, account);
         }
-        addGunOption(player, guns, 40, remaining);
+        addGunOption(player, guns, 40, affordable, prices, account);
+        addQuantityOptions(player, account, affordable, guns);
+        guns.sort(java.util.Comparator.comparing(option -> option.receivableRounds() <= 0));
         List<AmmoSupplyView.VehicleAmmoOption> vehicleAmmunition = target.isLarge()
-                ? nearbyVehicleAmmunition(player, target, remaining) : List.of();
+                ? nearbyVehicleAmmunition(player, target, affordable, prices) : List.of();
         BattleNetwork.sendToPlayer(player, new OpenAmmoSupplyPacket(new AmmoSupplyView(target,
                 capacity, remaining, guns,
-                vehicleAmmunition)));
+                vehicleAmmunition, account.policy().budget() < 0 ? -1 : account.remaining())));
     }
 
     private static List<AmmoSupplyView.VehicleAmmoOption> nearbyVehicleAmmunition(
-            ServerPlayer player, AmmoSupplyView.Target target, int remainingPoints) {
+            ServerPlayer player, AmmoSupplyView.Target target, int remainingPoints,
+            AmmoPointCostPolicy prices) {
         StationOrigin origin = stationOrigin(player, target);
         if (origin == null) {
             return List.of();
@@ -407,8 +495,7 @@ public final class AmmoSupplyService {
         for (Entity vehicle : vehicles) {
             for (SbwVehicleAmmoAdapter.AmmoTarget ammunition
                     : SbwVehicleAmmoAdapter.ammunition(vehicle)) {
-                int cost = AmmoPointCostPolicy.pointsPerRound(
-                        ammunition.classificationKey());
+                int cost = prices.cost(ammunition.itemId(), ammunition.classificationKey());
                 long pointsPerPackage = (long) cost * ammunition.roundsPerPackage();
                 int affordablePackages = pointsPerPackage > remainingPoints ? 0
                         : (int) Math.min(Integer.MAX_VALUE,
@@ -431,7 +518,7 @@ public final class AmmoSupplyService {
     }
 
     private static void addGunOption(ServerPlayer player, List<AmmoSupplyView.GunOption> guns,
-                                     int slot, int remaining) {
+                                     int slot, int remaining, AmmoPointCostPolicy prices, FormationSupplyAccount account) {
         ItemStack gun = player.getInventory().getItem(slot);
         Optional<ResourceLocation> ammoId = TaczAmmoAdapter.ammunitionForGun(gun);
         if (ammoId.isEmpty()) {
@@ -443,7 +530,7 @@ public final class AmmoSupplyService {
         }
         int current = countAmmo(player, ammoId.get());
         int reserveLimit = ammoReserveLimit(gun);
-        int cost = AmmoPointCostPolicy.pointsPerRound(ammoId.get());
+        int cost = account.policy().price(issuedKey(player, slot, gun), false, prices.cost(ammoId.get()));
         int receivable = Math.min(Math.max(0,
                 reserveLimit - current), remaining / cost);
         guns.add(new AmmoSupplyView.GunOption(slot, gun.getHoverName(), ammo.getHoverName(),
@@ -595,6 +682,12 @@ public final class AmmoSupplyService {
 
     private static boolean matchesAmmo(ItemStack stack, ResourceLocation ammoId) {
         return TaczAmmoAdapter.ammoId(stack).filter(ammoId::equals).isPresent();
+    }
+
+    private static String issuedKey(ServerPlayer player, int slot, ItemStack gun) {
+        String key = KitProvenance.supplyKey(gun);
+        return !key.isEmpty() || !KitProvenance.isIssued(gun) ? key : LoadoutService.get(player)
+                .map(service -> service.issuedSupplyKey(player, slot, gun)).orElse("");
     }
 
     private static boolean isGunSlot(int slot) {

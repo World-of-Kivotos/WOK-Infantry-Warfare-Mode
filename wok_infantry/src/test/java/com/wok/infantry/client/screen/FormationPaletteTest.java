@@ -63,9 +63,9 @@ class FormationPaletteTest {
     @Test
     void voteInfoRowsAreColouredWhenDrawnNotWhenPlanned() {
         FormationVotePanel.Data open = new FormationVotePanel.Data(true, true, true,
-                Component.literal("学院军"), 1, 18, null, List.of(), Component.empty());
+                Component.literal("学院军"), 1, 18, null, List.of(), Component.empty(), 0L);
         FormationVotePanel.Data waiting = new FormationVotePanel.Data(true, false, true,
-                Component.literal("学院军"), 0, 18, null, List.of(), Component.empty());
+                Component.literal("学院军"), 0, 18, null, List.of(), Component.empty(), 0L);
         try (TacticalPalette.Applied ignored = TacticalPalette.push(TacticalPalette.NEUTRAL)) {
             int text = TacticalPalette.NEUTRAL.get(PaletteToken.TEXT);
             int muted = TacticalPalette.NEUTRAL.get(PaletteToken.MUTED);

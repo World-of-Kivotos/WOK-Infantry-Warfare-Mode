@@ -172,30 +172,9 @@ public final class FormationVoteModel {
         }
     }
 
-    /** How the administrator's lock target relates to the current leaders. */
-    public enum AdminRelation {
-        SOLE_LEADER,
-        NOT_LEADER,
-        TIE_INCLUDED,
-        TIE_EXCLUDED,
-        NO_VOTES
-    }
-
-    /** Why the administrator cannot lock the target. */
-    public enum LockBlock {
-        NONE,
-        NO_TARGET,
-        UNAVAILABLE,
-        SHORTFALL,
-        NOT_CANDIDATE
-    }
-
-    /** Administrator area (only the viewer's own faction, only before the lock). */
     public record AdminState(boolean visible, boolean opening, boolean openEnabled,
-                             boolean lockEnabled, LockBlock lockBlock, AdminRelation relation,
-                             int candidates) {
-        static final AdminState HIDDEN = new AdminState(false, false, false, false,
-                LockBlock.NO_TARGET, AdminRelation.NO_VOTES, 0);
+                             boolean lockEnabled, int candidates) {
+        static final AdminState HIDDEN = new AdminState(false, false, false, false, 0);
     }
 
     /** Leading formations of the ballot; more than one id is a tie. */
@@ -587,25 +566,7 @@ public final class FormationVoteModel {
         int candidates = (int) own.formations().stream()
                 .filter(formation -> candidate(own, formation)).count();
         boolean opening = snapshot.votePhase() == FormationVotePhase.NOT_STARTED;
-        if (opening) {
-            return new AdminState(true, true, candidates > 0, false, LockBlock.NO_TARGET,
-                    AdminRelation.NO_VOTES, candidates);
-        }
-        FormationSelectionView target = highlighted;
-        LockBlock block;
-        if (target == null) {
-            block = LockBlock.NO_TARGET;
-        } else if (!target.available()) {
-            block = LockBlock.UNAVAILABLE;
-        } else if (shortfall(own, target)) {
-            block = LockBlock.SHORTFALL;
-        } else if (!candidate(own, target)) {
-            block = LockBlock.NOT_CANDIDATE;
-        } else {
-            block = LockBlock.NONE;
-        }
-        return new AdminState(true, false, false, block == LockBlock.NONE, block,
-                relation(target), candidates);
+        return new AdminState(true, opening, opening && candidates > 0, !opening, candidates);
     }
 
     /** Why the administrator's test-start key is disabled. */
@@ -654,20 +615,6 @@ public final class FormationVoteModel {
         return new TestStart(true, block, browsing.id(), highlighted.id(), false, false);
     }
 
-    /** How {@code target} relates to the leaders of the viewer's ballot. */
-    public AdminRelation relation(FormationSelectionView target) {
-        Leaders leaders = leaders();
-        if (leaders.none() || target == null) {
-            return AdminRelation.NO_VOTES;
-        }
-        if (leaders.tie()) {
-            return leaders.ids().contains(target.id())
-                    ? AdminRelation.TIE_INCLUDED : AdminRelation.TIE_EXCLUDED;
-        }
-        return leaders.ids().get(0).equals(target.id())
-                ? AdminRelation.SOLE_LEADER : AdminRelation.NOT_LEADER;
-    }
-
     /** Whether Enter casts a vote for the highlighted formation. */
     public boolean enterVotes() {
         return joined() && voteAction().votes();
@@ -702,7 +649,7 @@ public final class FormationVoteModel {
      * under this (newer) catalog: the ballot got locked meanwhile, or the target can no longer be
      * locked (gone, disabled, too small, no longer a candidate).
      */
-    public DialogFate lockDialogFate(String factionId, String formationId) {
+    public DialogFate lockDialogFate(String factionId) {
         FactionSelectionView own = joinedFaction();
         if (own == null || !own.id().equals(factionId)) {
             return DialogFate.CLOSE_WITH_NOTICE;
@@ -710,8 +657,7 @@ public final class FormationVoteModel {
         if (snapshot.votePhase() == FormationVotePhase.LOCKED) {
             return DialogFate.CLOSE_SILENTLY;
         }
-        if (highlighted == null || !highlighted.id().equals(formationId)
-                || !admin().lockEnabled()) {
+        if (!admin().lockEnabled()) {
             return DialogFate.CLOSE_WITH_NOTICE;
         }
         return DialogFate.KEEP;

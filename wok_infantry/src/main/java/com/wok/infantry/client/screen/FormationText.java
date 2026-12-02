@@ -409,7 +409,7 @@ public final class FormationText {
         }
         FormationSelectionSnapshot snapshot = model.snapshot();
         SummaryRow deadline = new SummaryRow(key("summary.deadline"),
-                key("summary.deadline_value"), 0);
+                deadline(model.joinedFaction().voteDeadlineTick()), 0);
         return switch (snapshot.votePhase()) {
             case NOT_STARTED -> List.of(
                     new SummaryRow(key("summary.status"), key("summary.status_not_started"), 0),
@@ -475,12 +475,7 @@ public final class FormationText {
         if (admin.opening()) {
             return List.of(key("admin.open_hint"));
         }
-        FormationSelectionView target = model.highlighted();
-        if (target == null) {
-            return List.of(key("admin.no_target"));
-        }
-        return List.of(key("admin.target", target.displayName(), model.votes(target.id())),
-                key("admin.target_short", target.displayName()));
+        return List.of(key("admin.tally_rule"));
     }
 
     /** Second line: candidates, the capacity check or the leader comparison, long to short. */
@@ -491,40 +486,14 @@ public final class FormationText {
                     key("admin.candidates_short", admin.candidates()),
                     key("admin.candidates_tiny", admin.candidates()));
         }
-        FormationSelectionView target = model.highlighted();
-        FactionSelectionView own = model.joinedFaction();
-        int population = own == null ? 0 : own.population();
-        switch (admin.lockBlock()) {
-            case SHORTFALL -> {
-                return List.of(key("admin.shortfall", target.capacity(), population),
-                        key("admin.shortfall_short", target.capacity(), population));
-            }
-            case UNAVAILABLE -> {
-                return List.of(Component.literal(target.unavailableReason().isBlank()
-                                ? I18n.get(PREFIX + "admin.disabled")
-                                : target.unavailableReason()), key("admin.disabled"));
-            }
-            case NOT_CANDIDATE -> {
-                return List.of(key("reason.not_candidate"));
-            }
-            case NO_TARGET -> {
-                return List.of(key("admin.no_target"));
-            }
-            case NONE -> {
-            }
-        }
         FormationVoteModel.Leaders leaders = model.leaders();
-        return switch (admin.relation()) {
-            case SOLE_LEADER -> List.of(key("admin.sole_leader"));
-            case NO_VOTES -> List.of(key("admin.no_votes"), key("admin.no_votes_short"));
-            case TIE_INCLUDED, TIE_EXCLUDED -> List.of(
-                    key("admin.tie", names(model, leaders.ids()), leaders.votes()),
+        if (leaders.none()) return List.of(key("admin.no_votes"));
+        if (leaders.tie()) {
+            return List.of(key("admin.tie", names(model, leaders.ids()), leaders.votes()),
                     key("admin.tie_short", leaders.ids().size(), leaders.votes()));
-            case NOT_LEADER -> List.of(
-                    key("admin.leader", model.formationName(leaders.ids().get(0)),
-                            leaders.votes()),
-                    key("admin.leader_short", leaders.votes()));
-        };
+        }
+        return List.of(key("admin.leader", model.formationName(leaders.ids().get(0)), leaders.votes()),
+                key("admin.leader_short", leaders.votes()));
     }
 
     // ---- administrator test start (0.4.0-beta.2) ------------------------------------------------
@@ -908,30 +877,20 @@ public final class FormationText {
         return key("confirm.join_cancel");
     }
 
+    static Component deadline(long tick) {
+        if (tick <= 0) return key("summary.deadline_value");
+        var client = net.minecraft.client.Minecraft.getInstance();
+        if (client == null || client.level == null) return key("summary.deadline_value");
+        long seconds = Math.max(0L, tick - client.level.getGameTime() + 19L) / 20L;
+        return key("summary.seconds_left", seconds);
+    }
+
     public static Component lockConfirmTitle(FactionSelectionView faction) {
         return key("confirm.lock_title", faction.displayName());
     }
 
-    /** Lock confirmation: whole-faction effect, votes, leader comparison and consequences. */
-    public static Component lockConfirmBody(FormationVoteModel model,
-                                            FormationSelectionView target) {
-        FactionSelectionView own = model.joinedFaction();
-        MutableComponent body = key("confirm.lock_body", own == null ? "" : own.displayName(),
-                own == null ? 0 : own.population(), target.displayName(),
-                model.votes(target.id()));
-        FormationVoteModel.Leaders leaders = model.leaders();
-        switch (model.relation(target)) {
-            case NO_VOTES -> body.append(key("confirm.lock_warn_none"));
-            case TIE_INCLUDED -> body.append(key("confirm.lock_warn_tie_in",
-                    quoted(model, leaders.ids()), leaders.votes()));
-            case TIE_EXCLUDED -> body.append(key("confirm.lock_warn_tie_out",
-                    quoted(model, leaders.ids()), leaders.votes()));
-            case NOT_LEADER -> body.append(key("confirm.lock_warn_leader",
-                    model.formationName(leaders.ids().get(0)), leaders.votes()));
-            case SOLE_LEADER -> {
-            }
-        }
-        return body.append(key("confirm.lock_consequence"));
+    public static Component lockConfirmBody() {
+        return key("confirm.lock_body").append(key("confirm.lock_consequence"));
     }
 
     public static Component lockConfirmOk() {
@@ -952,8 +911,8 @@ public final class FormationText {
         return I18n.get(PREFIX + "feedback.opening");
     }
 
-    public static String pendingLock(FormationSelectionView formation) {
-        return I18n.get(PREFIX + "feedback.locking", formation.displayName());
+    public static String pendingLock() {
+        return I18n.get(PREFIX + "feedback.locking");
     }
 
     public static String cannotManage() {
@@ -1065,8 +1024,5 @@ public final class FormationText {
                 .collect(Collectors.joining(I18n.get(PREFIX + "list_separator")));
     }
 
-    private static String quoted(FormationVoteModel model, List<String> ids) {
-        return ids.stream().map(id -> I18n.get(PREFIX + "quoted", model.formationName(id)))
-                .collect(Collectors.joining(I18n.get(PREFIX + "and_separator")));
-    }
+
 }

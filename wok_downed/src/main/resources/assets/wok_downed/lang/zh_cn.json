@@ -1,4 +1,7 @@
 {
+  "key.categories.wok_downed": "倒地救援",
+  "key.wok_downed.give_up": "放弃救援",
+  "gui.wok_downed.give_up": "等待救援 · 长按 %s 两秒放弃",
   "effect.wok_downed.downed": "倒地",
   "gui.wok_downed.title": "已倒地",
   "gui.wok_downed.bleedout": "失血倒计时：%s 秒",

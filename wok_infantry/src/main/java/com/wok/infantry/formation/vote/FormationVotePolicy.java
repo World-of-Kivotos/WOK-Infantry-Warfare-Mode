@@ -1,6 +1,7 @@
 package com.wok.infantry.formation.vote;
 
 import java.util.Objects;
+import java.util.function.Predicate;
 
 /**
  * Pure server rules of the shared formation vote (formation protocol 5), kept apart from
@@ -12,12 +13,29 @@ import java.util.Objects;
  *   members from voting (vote-08).</li>
  *   <li>A formation smaller than the faction cannot become the shared formation, so votes for it
  *   are rejected before the lock (vote-11).</li>
- *   <li>The administrator locks any candidate without voting first (vote-09).</li>
+ *   <li>The administrator can end the ballot early; the tally decides the result.</li>
  *   <li>After the lock, joining and administrator assignment hand out the locked formation
  *   (vote-01/02/03); before it only the faction is assigned.</li>
  * </ul>
  */
 public final class FormationVotePolicy {
+    public static final int DEFAULT_DURATION_SECONDS = 120;
+    public static final int MAX_DURATION_SECONDS = 3600;
+
+    /** Catalog order settles tied counts, including a ballot without votes. */
+    public static String winner(FormationVoteSnapshot ballot, Predicate<String> selectable) {
+        String winner = "";
+        int high = -1;
+        for (String id : ballot.candidates()) {
+            int votes = ballot.tally().getOrDefault(id, 0);
+            if (votes > high && selectable.test(id)) {
+                winner = id;
+                high = votes;
+            }
+        }
+        return winner;
+    }
+
     /** Why a vote is refused, checked in this order. */
     public enum VoteBlock {
         NONE,

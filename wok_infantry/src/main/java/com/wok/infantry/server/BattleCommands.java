@@ -3,6 +3,8 @@ package com.wok.infantry.server;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.wok.infantry.formation.vote.FormationVotePolicy;
+import net.minecraft.server.MinecraftServer;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -217,24 +219,26 @@ public final class BattleCommands {
                 .then(Commands.literal("vote")
                         .then(Commands.literal("open")
                                 .then(Commands.argument("faction", StringArgumentType.word())
-                                        .then(Commands.argument("allowVoteChange",
-                                                        BoolArgumentType.bool())
-                                                .executes(context -> openFormationVote(
-                                                        context.getSource(),
-                                                        StringArgumentType.getString(
-                                                                context, "faction"),
-                                                        BoolArgumentType.getBool(context,
-                                                                "allowVoteChange"))))))
+                                        .then(Commands.argument("allowVoteChange", BoolArgumentType.bool())
+                                                .executes(context -> openFormationVote(context.getSource(),
+                                                        StringArgumentType.getString(context, "faction"),
+                                                        BoolArgumentType.getBool(context, "allowVoteChange"),
+                                                        FormationVotePolicy.DEFAULT_DURATION_SECONDS))
+                                                .then(Commands.argument("seconds", IntegerArgumentType.integer(
+                                                                1, FormationVotePolicy.MAX_DURATION_SECONDS))
+                                                        .executes(context -> openFormationVote(context.getSource(),
+                                                                StringArgumentType.getString(context, "faction"),
+                                                                BoolArgumentType.getBool(context, "allowVoteChange"),
+                                                                IntegerArgumentType.getInteger(context, "seconds")))))))
+                        .then(Commands.literal("end")
+                                .then(Commands.argument("faction", StringArgumentType.word())
+                                        .executes(context -> endFormationVote(context.getSource(),
+                                                StringArgumentType.getString(context, "faction")))))
                         .then(Commands.literal("lock")
                                 .then(Commands.argument("faction", StringArgumentType.word())
-                                        .then(Commands.argument("formation",
-                                                        StringArgumentType.word())
-                                                .executes(context -> lockFormationVote(
-                                                        context.getSource(),
-                                                        StringArgumentType.getString(
-                                                                context, "faction"),
-                                                        StringArgumentType.getString(
-                                                                context, "formation")))))))
+                                        .then(Commands.argument("formation", StringArgumentType.word())
+                                                .executes(context -> endFormationVote(context.getSource(),
+                                                        StringArgumentType.getString(context, "faction")))))))
                 .then(Commands.literal("vehicles")
                         .then(Commands.literal("deploy")
                                 .then(Commands.argument("faction", StringArgumentType.word())
@@ -858,15 +862,14 @@ public final class BattleCommands {
     }
 
     private static int openFormationVote(CommandSourceStack source, String factionId,
-                                         boolean allowVoteChange)
+                                         boolean allowVoteChange, int seconds)
             throws CommandSyntaxException {
         FormationService formations = FormationService.get(source.getServer()).orElse(null);
         if (formations == null) {
             source.sendFailure(Component.literal("阵营编制服务尚未启动"));
             return 0;
         }
-        ActionResult result = formations.openVote(source.getPlayerOrException(), factionId,
-                allowVoteChange);
+        ActionResult result = formations.openVote(source, factionId, allowVoteChange, seconds);
         sendFormationReceipt(source, result);
         if (result.success()) {
             broadcastVoteOpened(source, formations,
@@ -875,21 +878,14 @@ public final class BattleCommands {
         return sendResult(source, result);
     }
 
-    private static int lockFormationVote(CommandSourceStack source, String factionId,
-                                         String formationId)
-            throws CommandSyntaxException {
+    private static int endFormationVote(CommandSourceStack source, String factionId) {
         FormationService formations = FormationService.get(source.getServer()).orElse(null);
         if (formations == null) {
             source.sendFailure(Component.literal("阵营编制服务尚未启动"));
             return 0;
         }
-        ActionResult result = formations.lockVote(source.getPlayerOrException(), factionId,
-                formationId);
+        ActionResult result = formations.endVote(source, factionId);
         sendFormationReceipt(source, result);
-        if (result.success()) {
-            broadcastVoteLocked(source, formations,
-                    formations.battleSideForPublicFaction(factionId).orElse(null));
-        }
         return sendResult(source, result);
     }
 
@@ -923,15 +919,16 @@ public final class BattleCommands {
      * then the catalog with the lock notice, so its clients open the deployment page or show the
      * HUD notice); everyone else, including the other faction, only refreshes the catalog.
      */
-    private static void broadcastVoteLocked(CommandSourceStack source,
-                                            FormationService formations, Faction side) {
+    static void broadcastVoteFinished(MinecraftServer server, FormationService formations,
+                                      Faction side, String message) {
         if (!FormationNetwork.isInitialized()) {
             return;
         }
         FormationNetwork.forEachRecipient(
-                List.copyOf(source.getServer().getPlayerList().getPlayers()), player -> {
+                List.copyOf(server.getPlayerList().getPlayers()), player -> {
                     Faction playerSide = BattleService.get(player)
                             .flatMap(battle -> battle.factionOf(player.getUUID())).orElse(null);
+                    if (playerSide == side) player.sendSystemMessage(Component.literal(message));
                     if (side != null && playerSide == side
                             && formations.selectedFormation(player.getUUID()).isPresent()) {
                         FormationNetwork.sendFormationApplied(player);

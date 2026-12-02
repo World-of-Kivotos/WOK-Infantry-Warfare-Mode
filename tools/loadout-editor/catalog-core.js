@@ -257,13 +257,16 @@
         });
         squads.forEach((squad, si) => {
           const sp = fp + '.squads[' + si + ']';
-          if (!fields(squad, ['callsign','displayName','capacity','classLimits'], sp)) return;
+          if (!fields(squad, ['callsign','displayName','capacity','classLimits', ...(object(squad) && own(squad,'restrictedClasses') ? ['restrictedClasses'] : [])], sp)) return;
           choice(squad.callsign, CALLSIGNS, sp + '.callsign'); str(squad.displayName, sp + '.displayName', 40, false, true); integer(squad.capacity, sp + '.capacity', 1, 8);
           Object.entries(map(squad.classLimits, sp + '.classLimits')).forEach(([classId, limit]) => {
             if (!ruleIds.has(classId)) err(sp + '.classLimits.' + classId, '配额引用不属于本编制的职业');
             integer(limit, sp + '.classLimits.' + classId, 0, Number.isInteger(squad.capacity) ? squad.capacity : 8);
           });
-          if (!rules.some(r => r && ((object(squad.classLimits) && own(squad.classLimits, r.classId)) ? squad.classLimits[r.classId] : r.squadLimit) >= squad.capacity)) warn(sp, '没有能覆盖全队容量的兜底职业，请核对满队分配');
+          if (own(squad, 'restrictedClasses') && squad.restrictedClasses !== true) err(sp + '.restrictedClasses', '名单模式应为 true；继承模式请省略该字段');
+          const slots = rules.reduce((sum, r) => sum + (r ? (squad.classLimits?.[r.classId] ?? (squad.restrictedClasses ? 0 : r.squadLimit)) : 0), 0);
+          if (squad.restrictedClasses && slots < 1) err(sp, '小队至少需要一个可用名额');
+          if (!squad.restrictedClasses && !rules.some(r => r && (squad.classLimits?.[r.classId] ?? r.squadLimit) >= squad.capacity)) warn(sp, '继承小队需要额度足够的默认职业');
         });
         vehicles.forEach((v, vi) => {
           const vp = fp + '.vehicles[' + vi + ']';
@@ -273,7 +276,7 @@
           ['offsetX','offsetY','offsetZ'].forEach(k => number(v[k], vp + '.' + k, -256, 256)); number(v.yaw, vp + '.yaw', 0, 360, true); integer(v.replenishmentCooldownSeconds, vp + '.replenishmentCooldownSeconds', -1, 86400);
         });
         const caps = form.capabilities;
-        if (fields(caps, ['outpost','rally','respawn','support'], fp + '.capabilities')) {
+        if (fields(caps, ['outpost','rally','respawn','support', ...(object(caps) && own(caps,'supply') ? ['supply'] : [])], fp + '.capabilities')) {
           ['outpost','rally'].forEach(k => {
             const v = caps[k], cp = fp + '.capabilities.' + k;
             if (!fields(v, ['enabled','maxActive','squadLeaderCanPlace','commanderCanPlace','maxHealth','placementCooldownSeconds','replacementCooldownSeconds','destructionCooldownSeconds'], cp)) return;
@@ -282,6 +285,16 @@
             ['placementCooldownSeconds','replacementCooldownSeconds','destructionCooldownSeconds'].forEach(key => integer(v[key], cp + '.' + key, 0, 86400));
             if (v.enabled && (!v.maxActive || !v.maxHealth || (!v.squadLeaderCanPlace && !v.commanderCanPlace))) err(cp, '启用需数量、血量、至少一种放置权限');
           });
+          if (own(caps, 'supply') && fields(caps.supply, ['budget','ammo','quantity'], fp + '.capabilities.supply')) {
+            integer(caps.supply.budget, fp + '.capabilities.supply.budget', -1, 100000000);
+            for (const mode of ['ammo','quantity']) {
+              const path = fp + '.capabilities.supply.' + mode;
+              Object.entries(map(caps.supply[mode], path, 100000)).forEach(([key, price]) => {
+                integer(price, path + '.' + key, 1, 10000);
+                if (!/^[a-z0-9_.-]+\/[a-z0-9_.-]+\/[a-z0-9_./-]+$/.test(key)) err(path, '价格键应为 兵种ID/槽位ID/装备ID');
+              });
+            }
+          }
           const rp = fp + '.capabilities.respawn', respawn = caps.respawn;
           if (fields(respawn, ['delaySeconds','mobileSpawnVehicleIds'], rp)) {
             integer(respawn.delaySeconds, rp + '.delaySeconds', -1, 3600);
@@ -347,6 +360,15 @@
       });
       squad.classLimits = Object.fromEntries(entries);
     });
+    if (result.capabilities?.supply) {
+      for (const mode of ['ammo','quantity']) {
+        const prices = result.capabilities.supply[mode];
+        result.capabilities.supply[mode] = Object.fromEntries(Object.entries(prices).map(([key, price]) => {
+          const split = key.indexOf('/'), role = key.slice(0, split);
+          return [(remap.get(role) || role) + key.slice(split), price];
+        }));
+      }
+    }
     // Entry IDs are local to each copied class/slot. Preserve them and allowedEntries verbatim.
     // Vehicle IDs are local to the new formation, so mobileSpawnVehicleIds remain valid too.
     pools.push(...additions); faction.formations.push(result);

@@ -19,6 +19,46 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = WokDownedMod.MOD_ID, value = Dist.CLIENT)
 public final class ClientDownedEvents {
     private static LocalPlayer lockedPlayer;
+    private static LocalPlayer casualty;
+    private static int giveUpTicks;
+    static final int GIVE_UP_HOLD_TICKS = 40;
+    private static boolean waitingForRelease;
+
+    @SubscribeEvent
+    public static void tickGiveUp(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || !player.isAlive() || !DownedService.isDowned(player)
+                || mc.screen != null || !mc.isWindowActive()) {
+            resetGiveUp();
+            return;
+        }
+
+        boolean held = ClientModEvents.GIVE_UP.isDown();
+        if (casualty != player) {
+            casualty = player;
+            waitingForRelease = held;
+            giveUpTicks = 0;
+        }
+        if (!held) {
+            giveUpTicks = 0;
+            waitingForRelease = false;
+        } else if (!waitingForRelease && ++giveUpTicks >= GIVE_UP_HOLD_TICKS) {
+            waitingForRelease = true;
+            player.connection.sendCommand("wokdowned giveup");
+        }
+    }
+
+    static int giveUpTicks() {
+        return giveUpTicks;
+    }
+
+    private static void resetGiveUp() {
+        casualty = null;
+        giveUpTicks = 0;
+        waitingForRelease = false;
+    }
 
     public static boolean isLocalPlayerDowned() {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -63,6 +103,7 @@ public final class ClientDownedEvents {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         lockedPlayer = null;
+        resetGiveUp();
     }
 
     private static void suppressInput(Input input) {

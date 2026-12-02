@@ -95,6 +95,14 @@ public final class KitProvenance {
         return value > 0 ? java.util.OptionalInt.of(value) : java.util.OptionalInt.empty();
     }
 
+    public static void setSupplyKey(ItemStack stack, String key) {
+        if (isIssued(stack) && !key.isEmpty()) stack.getTag().getCompound(ROOT_TAG).putString("SupplyKey", key);
+    }
+
+    public static String supplyKey(ItemStack stack) {
+        return isIssued(stack) ? stack.getTag().getCompound(ROOT_TAG).getString("SupplyKey") : "";
+    }
+
     public static boolean isIssued(ItemStack stack) {
         CompoundTag root = stack == null ? null : stack.getTag();
         return root != null && root.contains(ROOT_TAG, Tag.TAG_COMPOUND);

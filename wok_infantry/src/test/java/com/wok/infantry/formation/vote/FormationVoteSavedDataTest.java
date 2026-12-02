@@ -15,6 +15,47 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FormationVoteSavedDataTest {
     @Test
+    void restartCountsCurrentMembersAfterMoreThanOneRosterHasVoted() {
+        var data = new FormationVoteSavedData();
+        data.open(Faction.BLUE, List.of("alpha", "bravo"), false, 4200L);
+        for (int i = 0; i < 40; ++i) data.cast(Faction.BLUE, new UUID(0L, i), "alpha");
+        UUID currentMember = new UUID(0L, 40L);
+        data.cast(Faction.BLUE, currentMember, "bravo");
+        var restored = FormationVoteSavedData.load(data.save(new CompoundTag()));
+        var eligible = restored.snapshot(Faction.BLUE, null, currentMember::equals);
+        assertEquals(0, eligible.tally().get("alpha"));
+        assertEquals(1, eligible.tally().get("bravo"));
+        assertEquals("bravo", FormationVotePolicy.winner(eligible, id -> true));
+    }
+
+    @Test
+    void deadlineAndTallySurviveRestartAndCatalogReload() {
+        FormationVoteSavedData data = new FormationVoteSavedData();
+        UUID member = UUID.randomUUID();
+        data.open(Faction.BLUE, List.of("motor", "armor", "truck"), true, 2345L);
+        data.cast(Faction.BLUE, member, "armor");
+        data.cast(Faction.BLUE, UUID.randomUUID(), "motor");
+        data.reconcileCandidates(Faction.BLUE, List.of("motor", "armor"));
+        data = FormationVoteSavedData.load(data.save(new CompoundTag()));
+        data.migrateDeadlines(1900);
+        assertEquals(2345L, data.deadline(Faction.BLUE));
+        assertEquals("armor", FormationVotePolicy.winner(data.snapshot(Faction.BLUE, null,
+                member::equals), id -> true));
+        assertEquals("motor", FormationVotePolicy.winner(data.snapshot(Faction.BLUE, null), id -> true));
+        assertEquals("armor", FormationVotePolicy.winner(data.snapshot(Faction.BLUE, null),
+                "armor"::equals));
+        assertEquals("motor", FormationVotePolicy.winner(data.snapshot(Faction.BLUE, null,
+                voter -> false), id -> true));
+        data.lock(Faction.BLUE, "armor");
+        assertEquals(0L, data.deadline(Faction.BLUE));
+        data.open(Faction.RED, List.of("legacy"), false);
+        data.migrateDeadlines(500);
+        assertEquals(500 + 20L * FormationVotePolicy.DEFAULT_DURATION_SECONDS, data.deadline(Faction.RED));
+        data.clearAll();
+        assertEquals(0L, data.deadline(Faction.RED));
+    }
+
+    @Test
     void roundTripPreservesIndependentVotesTalliesAndLockedResult() {
         FormationVoteSavedData source = new FormationVoteSavedData();
         UUID first = UUID.randomUUID();

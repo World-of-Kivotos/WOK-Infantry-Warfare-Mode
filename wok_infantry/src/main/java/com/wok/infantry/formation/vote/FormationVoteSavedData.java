@@ -1,7 +1,6 @@
 package com.wok.infantry.formation.vote;
 
 import com.wok.infantry.WokInfantryMod;
-import com.wok.infantry.battle.BattleRules;
 import com.wok.infantry.battle.Faction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -11,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,6 +24,22 @@ public final class FormationVoteSavedData extends SavedData {
     private static final int MAX_CANDIDATES = 32;
 
     private final FormationVoteLedger ledger = new FormationVoteLedger();
+
+    private final Map<Faction, Long> deadlines = new EnumMap<>(Faction.class);
+
+    public long deadline(Faction side) {
+        return deadlines.getOrDefault(side, 0L);
+    }
+
+    /** Older saves with open ballots receive a full voting window once. */
+    public void migrateDeadlines(long gameTime) {
+        for (Faction side : Faction.values()) {
+            if (deadline(side) == 0 && ledger.snapshot(side, null).phase() == FormationVotePhase.OPEN) {
+                deadlines.put(side, gameTime + 20L * FormationVotePolicy.DEFAULT_DURATION_SECONDS);
+                setDirty();
+            }
+        }
+    }
 
     public static FormationVoteSavedData get(MinecraftServer server) {
         Objects.requireNonNull(server, "server");
@@ -51,9 +67,12 @@ public final class FormationVoteSavedData extends SavedData {
                     ballot.getBoolean("AllowVoteChange")).success()) {
                 continue;
             }
+            if (ballot.getLong("DeadlineTick") > 0) {
+                data.deadlines.put(faction, ballot.getLong("DeadlineTick"));
+            }
             ListTag votes = ballot.getList("Votes", Tag.TAG_COMPOUND);
-            int voteLimit = Math.min(votes.size(), BattleRules.FACTION_CAPACITY);
-            for (int voteIndex = 0; voteIndex < voteLimit; voteIndex++) {
+            // A full round can have more distinct voters than simultaneous faction members.
+            for (int voteIndex = 0; voteIndex < votes.size(); voteIndex++) {
                 CompoundTag vote = votes.getCompound(voteIndex);
                 if (!vote.hasUUID("Voter")) {
                     continue;
@@ -67,7 +86,7 @@ public final class FormationVoteSavedData extends SavedData {
             }
             FormationVotePhase phase = parsePhase(ballot.getString("Phase"));
             if (phase == FormationVotePhase.LOCKED) {
-                data.ledger.lock(faction, ballot.getString("LockedFormation"));
+                data.lock(faction, ballot.getString("LockedFormation"));
             }
         }
         return data;
@@ -75,8 +94,16 @@ public final class FormationVoteSavedData extends SavedData {
 
     public FormationVoteResult open(Faction faction, List<String> candidates,
                                     boolean allowVoteChange) {
+        return open(faction, candidates, allowVoteChange, 0L);
+    }
+
+    public FormationVoteResult open(Faction faction, List<String> candidates,
+                                    boolean allowVoteChange, long deadlineTick) {
         long before = snapshotRevision(faction);
         FormationVoteResult result = ledger.open(faction, candidates, allowVoteChange);
+        if (result.success()) {
+            deadlines.put(faction, deadlineTick);
+        }
         markChanged(faction, before);
         return result;
     }
@@ -91,6 +118,9 @@ public final class FormationVoteSavedData extends SavedData {
     public FormationVoteResult lock(Faction faction, String formationId) {
         long before = snapshotRevision(faction);
         FormationVoteResult result = ledger.lock(faction, formationId);
+        if (result.success()) {
+            deadlines.remove(faction);
+        }
         markChanged(faction, before);
         return result;
     }
@@ -108,12 +138,14 @@ public final class FormationVoteSavedData extends SavedData {
     public void clear(Faction faction) {
         long before = snapshotRevision(faction);
         ledger.clear(faction);
+        deadlines.remove(faction);
         markChanged(faction, before);
     }
 
     public void clearAll() {
         long before = ledger.snapshot(Faction.BLUE, null).revision();
         ledger.clearAll();
+        deadlines.clear();
         if (ledger.snapshot(Faction.BLUE, null).revision() != before) {
             setDirty();
         }
@@ -122,6 +154,9 @@ public final class FormationVoteSavedData extends SavedData {
     public boolean reconcileCandidates(Faction faction, List<String> candidates) {
         boolean changed = ledger.reconcileCandidates(faction, candidates);
         if (changed) {
+            if (ledger.snapshot(faction, null).phase() != FormationVotePhase.OPEN) {
+                deadlines.remove(faction);
+            }
             setDirty();
         }
         return changed;
@@ -148,10 +183,11 @@ public final class FormationVoteSavedData extends SavedData {
         }
     }
 
-    private static CompoundTag writeBallot(Faction faction,
+    private CompoundTag writeBallot(Faction faction,
                                            FormationVoteLedger.StoredBallot ballot) {
         CompoundTag tag = new CompoundTag();
         tag.putString("Faction", faction.id());
+        tag.putLong("DeadlineTick", deadline(faction));
         tag.putString("Phase", ballot.phase().name());
         tag.putString("LockedFormation", ballot.lockedFormationId());
         tag.putBoolean("AllowVoteChange", ballot.allowVoteChange());

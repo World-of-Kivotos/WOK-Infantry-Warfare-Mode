@@ -6,7 +6,6 @@ import com.wok.infantry.client.ClientBattleState;
 import com.wok.infantry.client.ClientBootstrap;
 import com.wok.infantry.client.ClientFormationState;
 import com.wok.infantry.client.KeyBindingDefaults;
-import com.wok.infantry.client.hud.TacticalHud;
 import com.wok.infantry.client.ui.probe.UiLayoutProbe;
 import com.wok.infantry.client.ui.probe.UiSurfaceInfo;
 import com.wok.infantry.deployment.DeploymentPhase;
@@ -284,8 +283,8 @@ public final class FormationSelectionScreen extends TacticalScreen
         return "battle admin formation vote open " + factionId + " true";
     }
 
-    static String administratorLockCommand(String factionId, String formationId) {
-        return "battle admin formation vote lock " + factionId + " " + formationId;
+    static String administratorEndCommand(String factionId) {
+        return "battle admin formation vote end " + factionId;
     }
 
     /** The test-start key's command (no new packet: the command tree checks the permission). */
@@ -684,28 +683,26 @@ public final class FormationSelectionScreen extends TacticalScreen
     private void confirmLock() {
         FormationVoteModel model = model();
         FactionSelectionView own = model.joinedFaction();
-        FormationSelectionView target = model.highlighted();
-        if (own == null || target == null || !model.admin().lockEnabled()) {
+        if (own == null || !model.admin().lockEnabled()) {
             ClientFormationState.feedback(false, FormationText.cannotLock());
             return;
         }
         String factionId = own.id();
-        String formationId = target.id();
         TacticalConfirmDialog dialog = TacticalConfirmDialog.builder(
                         FormationText.lockConfirmTitle(own),
-                        FormationText.lockConfirmBody(model, target))
+                        FormationText.lockConfirmBody())
                 .danger(true)
                 .confirmLabel(FormationText.lockConfirmOk())
                 .onConfirm(() -> {
-                    if (!sendCommand(administratorLockCommand(factionId, formationId))) {
+                    if (!sendCommand(administratorEndCommand(factionId))) {
                         ClientFormationState.feedback(false, FormationText.cannotManage());
                         return;
                     }
                     ClientFormationState.feedback(ClientFormationState.FeedbackKind.PENDING,
-                            FormationText.pendingLock(target));
+                            FormationText.pendingLock());
                 })
                 .build();
-        openDialog = new OpenDialog(DialogKind.LOCK, factionId, formationId, dialog);
+        openDialog = new OpenDialog(DialogKind.LOCK, factionId, "", dialog);
         openModal(dialog);
     }
 
@@ -772,10 +769,10 @@ public final class FormationSelectionScreen extends TacticalScreen
         }
         boolean join = open.kind() == DialogKind.JOIN;
         FormationVoteModel.DialogFate fate = join ? model.joinDialogFate(open.factionId())
-                : model.lockDialogFate(open.factionId(), open.formationId());
+                : model.lockDialogFate(open.factionId());
         if (fate == FormationVoteModel.DialogFate.KEEP) {
             open.dialog().updateBody(join ? FormationText.joinConfirmBody(model, model.browsing())
-                    : FormationText.lockConfirmBody(model, model.highlighted()));
+                    : FormationText.lockConfirmBody());
             return;
         }
         openDialog = null;
@@ -1105,32 +1102,9 @@ public final class FormationSelectionScreen extends TacticalScreen
         }
         FormationDetailPanel.drawVariant(graphics, font, FormationText.adminHeadline(model),
                 area.left() + 46, y1, area.width() - 46, TacticalBoardTheme.MUTED);
-        FormationVoteModel.AdminState admin = model.admin();
         List<Component> detailText = FormationText.adminDetail(model);
-        if (admin.opening()) {
-            FormationDetailPanel.drawReason(graphics, font, area.left(), y2, area.width(),
-                    TacticalIcon.INFO, detailText, TacticalBoardTheme.MUTED,
-                    TacticalBoardTheme.MUTED);
-        } else if (admin.lockBlock() != FormationVoteModel.LockBlock.NONE) {
-            FormationDetailPanel.drawReason(graphics, font, area.left(), y2, area.width(),
-                    TacticalIcon.LOCK, detailText, TacticalBoardTheme.TEXT,
-                    TacticalBoardTheme.MUTED);
-        } else if (admin.relation() == FormationVoteModel.AdminRelation.SOLE_LEADER) {
-            FormationDetailPanel.drawReason(graphics, font, area.left(), y2, area.width(),
-                    TacticalIcon.CHECK, detailText, TacticalBoardTheme.MUTED,
-                    TacticalBoardTheme.SUCCESS);
-        } else {
-            // Orange attention strip: locking something other than the sole leader. The wash, the
-            // bar and the warning glyph are marks, not text, so they stay ACCENT (P3 deepens it to
-            // 3:1 on light panels); the reason itself is TEXT, so no ACCENT_TEXT here.
-            graphics.fill(area.left(), y2 - 2, area.right(), y2 + 9,
-                    TacticalHud.withAlpha(TacticalBoardTheme.ACCENT, 0x40));
-            graphics.fill(area.left(), y2 - 2, area.left() + 2, y2 + 9,
-                    TacticalBoardTheme.ACCENT);
-            FormationDetailPanel.drawReason(graphics, font, area.left() + 4, y2,
-                    area.width() - 6, TacticalIcon.WARN, detailText, TacticalBoardTheme.TEXT,
-                    TacticalBoardTheme.ACCENT);
-        }
+        FormationDetailPanel.drawReason(graphics, font, area.left(), y2, area.width(),
+                TacticalIcon.INFO, detailText, TacticalBoardTheme.MUTED, TacticalBoardTheme.MUTED);
     }
 
     private void renderAction(GuiGraphics graphics, FormationVoteModel model) {

@@ -296,6 +296,7 @@ class FormationSelectionCodecTest {
         FriendlyByteBuf buffer = catalogPrefix();
         buffer.writeUtf("NOT_STARTED");
         buffer.writeUtf("");
+        buffer.writeVarLong(0L);
         buffer.writeVarInt(1);
         buffer.writeUtf("default");
         buffer.writeUtf("常规");

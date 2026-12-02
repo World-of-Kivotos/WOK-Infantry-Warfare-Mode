@@ -57,8 +57,9 @@ class StaminaMathTest {
     void armsDominateButExhaustedLegsStillCauseBreathingInstability() {
         float armExhaustion = StaminaMath.swayIntensity(0.0F, 100.0F);
         float legExhaustion = StaminaMath.swayIntensity(100.0F, 0.0F);
-        assertEquals(1.0F, armExhaustion);
-        assertTrue(legExhaustion > 0.0F);
+        assertEquals(2.0F, armExhaustion);
+        assertEquals(1.0F, StaminaMath.swayIntensity(25.0F, 100.0F));
+        assertEquals(0.35F, legExhaustion);
         assertTrue(legExhaustion < armExhaustion);
     }
 

@@ -10,7 +10,7 @@ public final class LoadoutCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("loadout")
+        dispatcher.register(FormationLoadoutCommands.attach(Commands.literal("loadout"))
                 .executes(context -> openPlayer(context.getSource().getPlayerOrException()))
                 .then(Commands.literal("apply")
                         .requires(source -> source.hasPermission(LoadoutService.ADMIN_PERMISSION_LEVEL))

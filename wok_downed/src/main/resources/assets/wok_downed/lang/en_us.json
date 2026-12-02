@@ -1,4 +1,7 @@
 {
+  "key.categories.wok_downed": "Downed rescue",
+  "key.wok_downed.give_up": "Give up rescue",
+  "gui.wok_downed.give_up": "Await rescue · Hold %s for 2s to give up",
   "effect.wok_downed.downed": "Downed",
   "gui.wok_downed.title": "INCAPACITATED",
   "gui.wok_downed.bleedout": "Bleed-out: %s s",

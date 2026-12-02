@@ -104,6 +104,14 @@ public final class FormationDefinition {
         return capabilities == null ? new FormationCapabilityProfile() : capabilities.copy();
     }
 
+    public FormationSupplyPolicy editSupply() {
+        return capabilities.editSupply();
+    }
+
+    public FormationSupplyPolicy supply() {
+        return capabilities.supply();
+    }
+
     public List<FormationClassRule> classes() {
         return List.copyOf(classes == null ? List.of() : classes);
     }
@@ -135,8 +143,7 @@ public final class FormationDefinition {
                     throw new IllegalArgumentException("支援白名单已满");
                 }
                 allowed.add(supportId);
-                capabilities = new FormationCapabilityProfile(caps.outpost(), caps.rally(), caps.respawn(),
-                        new FormationSupportPolicy(FormationSupportPolicy.Mode.ALLOW_LIST, allowed));
+                capabilities.updateSupport(new FormationSupportPolicy(FormationSupportPolicy.Mode.ALLOW_LIST, allowed));
             }
         }
         vehicles = list;
@@ -158,10 +165,34 @@ public final class FormationDefinition {
      */
     public Optional<FormationClassRule> defaultClass() {
         List<FormationClassRule> configured = classes();
-        List<FormationSquadDefinition> configuredSquads = squads();
+        List<FormationSquadDefinition> configuredSquads = squads().stream().filter(s -> !s.restrictedClasses()).toList();
         return configured.stream().filter(rule -> configuredSquads.stream().allMatch(squad ->
                         squad.classLimit(rule.classId(), rule.squadLimit()) >= squad.capacity()))
                 .findFirst().or(() -> configured.stream().findFirst());
+    }
+
+    public void setSquadRoles(String callsign, java.util.Map<String, Integer> limits, boolean restricted) {
+        FormationSquadDefinition squad = findSquad(callsign)
+                .orElseThrow(() -> new IllegalArgumentException("小队呼号不存在"));
+        for (var entry : limits.entrySet()) {
+            if (findClass(entry.getKey()).isEmpty() || entry.getValue() < 1 || entry.getValue() > squad.capacity()) {
+                throw new IllegalArgumentException("兵种不存在或名额超出小队容量：" + entry.getKey());
+            }
+        }
+        var replacement = squad.withLimits(limits, restricted);
+        if (restricted && replacement.effectiveCapacity() == 0) {
+            throw new IllegalArgumentException("小队至少需要一个可用兵种名额");
+        }
+        if (!restricted && classes().stream().noneMatch(r -> replacement.classLimit(r.classId(), r.squadLimit()) >= squad.capacity())) {
+            throw new IllegalArgumentException("编制默认兵种名额不足以恢复继承");
+        }
+        squads = new ArrayList<>(squads());
+        squads.set(squads.indexOf(squad), replacement);
+    }
+
+    public boolean coversSquad(FormationSquadDefinition squad) {
+        if (squad.restrictedClasses()) return squad.effectiveCapacity() > 0;
+        return defaultClass().filter(rule -> squad.classLimit(rule.classId(), rule.squadLimit()) >= squad.capacity()).isPresent();
     }
 
     public Optional<FormationSquadDefinition> findSquad(String callsign) {

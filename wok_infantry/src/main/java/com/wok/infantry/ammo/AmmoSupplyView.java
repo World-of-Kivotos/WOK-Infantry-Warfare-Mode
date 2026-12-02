@@ -9,7 +9,12 @@ import java.util.Objects;
 /** Server-authored UI snapshot; every selection is revalidated against live state. */
 public record AmmoSupplyView(Target target, int capacityPoints, int remainingPoints,
                              List<GunOption> guns,
-                             List<VehicleAmmoOption> vehicleAmmunition) {
+                             List<VehicleAmmoOption> vehicleAmmunition, int formationRemaining) {
+    public AmmoSupplyView(Target target, int capacityPoints, int remainingPoints,
+                          List<GunOption> guns, List<VehicleAmmoOption> vehicleAmmunition) {
+        this(target, capacityPoints, remainingPoints, guns, vehicleAmmunition, -1);
+    }
+
     public AmmoSupplyView {
         Objects.requireNonNull(target, "target");
         capacityPoints = Math.max(0, capacityPoints);
@@ -66,9 +71,15 @@ public record AmmoSupplyView(Target target, int capacityPoints, int remainingPoi
 
     public record GunOption(int inventorySlot, Component gunName, Component ammunitionName,
                             String ammunitionId, int pointsPerRound, int currentRounds,
-                            int reserveLimit, int receivableRounds) {
+                            int reserveLimit, int receivableRounds, boolean byQuantity) {
+        public GunOption(int inventorySlot, Component gunName, Component ammunitionName, String ammunitionId,
+                         int pointsPerRound, int currentRounds, int reserveLimit, int receivableRounds) {
+            this(inventorySlot, gunName, ammunitionName, ammunitionId, pointsPerRound, currentRounds,
+                    reserveLimit, receivableRounds, false);
+        }
+
         public GunOption {
-            if ((inventorySlot < 0 || inventorySlot > 35) && inventorySlot != 40) {
+            if (inventorySlot < 0 || inventorySlot > 40 || (!byQuantity && inventorySlot > 35 && inventorySlot != 40)) {
                 throw new IllegalArgumentException("Invalid gun inventory slot");
             }
             Objects.requireNonNull(gunName, "gunName");

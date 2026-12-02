@@ -103,7 +103,8 @@ public final class FormationClassEditor {
                 && targetFormation.defaultClass().map(FormationClassRule::classId)
                 .filter(normalizedClassId::equals).isPresent();
         String promotedFallbackId = null;
-        if (deletedCurrentDefault && classes.stream().noneMatch(rule ->
+        if (deletedCurrentDefault && targetFormation.squads().stream().noneMatch(FormationSquadDefinition::restrictedClasses)
+                && classes.stream().noneMatch(rule ->
                 coversEverySquad(targetFormation, rule))) {
             int requiredLimit = targetFormation.squads().stream()
                     .mapToInt(FormationSquadDefinition::capacity).max().orElse(1);
@@ -121,17 +122,17 @@ public final class FormationClassEditor {
                 if (finalPromotedFallbackId != null) {
                     limits.put(finalPromotedFallbackId, squad.capacity());
                 }
-            } else if (editsMetadata) {
+            } else if (editsMetadata && !squad.restrictedClasses()) {
                 limits.put(normalizedClassId, Math.min(squad.capacity(), squadLimit));
             }
-            return new FormationSquadDefinition(squad.callsign(), squad.displayName(),
-                    squad.capacity(), limits);
+            return squad.withLimits(limits, squad.restrictedClasses());
         }).toList();
         FormationDefinition replacementFormation = new FormationDefinition(
                 targetFormation.id(), targetFormation.displayName(), targetFormation.description(),
                 targetFormation.icon(), targetFormation.category(), targetFormation.enabled(),
                 targetFormation.capacity(), targetFormation.capabilities(), classes,
                 squads, targetFormation.vehicles());
+        if (action == FormationClassEditAction.DELETE) replacementFormation.supply().renameClass(normalizedClassId, null);
         List<FormationDefinition> formations = targetFaction.formations().stream()
                 .map(formation -> formation.id().equals(targetFormation.id())
                         ? replacementFormation : formation.copy())
@@ -156,13 +157,10 @@ public final class FormationClassEditor {
         } else if (verified.findClass(normalizedClassId).isEmpty()) {
             throw new IllegalArgumentException("职业修改未通过配置校验");
         }
-        FormationClassRule defaultClass = verified.defaultClass()
-                .orElseThrow(() -> new IllegalArgumentException("编制必须至少保留一个职业"));
         for (FormationSquadDefinition squad : verified.squads()) {
-            if (squad.classLimit(defaultClass.classId(), defaultClass.squadLimit())
-                    < squad.capacity()) {
+            if (!verified.coversSquad(squad)) {
                 throw new IllegalArgumentException(
-                        "默认职业名额必须覆盖小队容量：" + squad.displayName());
+                        "小队须有可用职业；继承小队须保留足额的默认职业：" + squad.displayName());
             }
         }
         return updated;

@@ -1,5 +1,6 @@
 package com.wok.infantry.config;
 
+import com.wok.infantry.ammo.AmmoPointCostPolicy;
 import com.wok.infantry.ammo.transport.SupplyTransportRules;
 import com.wok.infantry.ammo.transport.SupplyTransportProfile;
 import net.minecraft.resources.ResourceLocation;
@@ -32,6 +33,8 @@ public final class InfantryServerConfig {
     public static final double DEFAULT_LEG_EXHAUSTED_RESUME_THRESHOLD = 15.0D;
 
     public static final ForgeConfigSpec SPEC;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> POINT_COSTS;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> ITEM_CATALOG;
     private static final ForgeConfigSpec.IntValue AMMO_RESERVE_LIMIT;
     private static final ForgeConfigSpec.IntValue AMMO_SUPPLY_COOLDOWN_SECONDS;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>>
@@ -50,6 +53,15 @@ public final class InfantryServerConfig {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment("Physical ammunition supply crate settings")
                 .push("ammoSupply");
+        POINT_COSTS = builder
+                .comment("每发弹药消耗的补给点数。TaCZ 填枪包弹药 ID，载具填弹药物品注册 ID。",
+                        "例如 [\"tacz:556x45=2\", \"superbwarfare:large_shell_he=75\"]。价格为正整数。",
+                        "列表为空时使用原分类价格；同一 ID 以最后一条有效配置为准。")
+                .defineListAllowEmpty("pointCosts", List.<String>of(), AmmoPointCostPolicy::isValidEntry);
+        ITEM_CATALOG = builder
+                .comment("可领取的物品名单，每领取一件扣除指定点数。按名单顺序显示。",
+                        "例如 [\"minecraft:bread=4\", \"minecraft:torch=1\"]。物品必须已安装。")
+                .defineListAllowEmpty("itemCatalog", List.<String>of(), AmmoPointCostPolicy::isValidEntry);
         AMMO_RESERVE_LIMIT = builder
                 .comment("Maximum reserve rounds supplied for each detected TaCZ ammo type")
                 .defineInRange("reserveRoundsPerAmmoType", DEFAULT_AMMO_RESERVE_LIMIT,
@@ -90,8 +102,8 @@ public final class InfantryServerConfig {
                 .comment("Leg stamina consumed for each jump")
                 .defineInRange("legJumpCost", DEFAULT_LEG_JUMP_COST, 0.0D, 100.0D);
         LEG_MANTLE_COST = builder
-                .comment("Leg stamina consumed for each Tactical Mantle ledge climb",
-                        "A climb is refused while leg stamina is below this cost")
+                .comment("Minimum leg stamina required to start a Tactical Mantle ledge climb",
+                        "A successful climb exhausts both stamina pools")
                 .defineInRange("legMantleCost", DEFAULT_LEG_MANTLE_COST, 0.0D, 100.0D);
         ARM_RECOVERY_PER_SECOND = builder
                 .comment("Arm stamina recovered per second after the recovery delay")
@@ -115,6 +127,14 @@ public final class InfantryServerConfig {
     }
 
     private InfantryServerConfig() {
+    }
+
+    public static AmmoPointCostPolicy ammoPointCosts() {
+        return AmmoPointCostPolicy.fromEntries(SPEC.isLoaded() ? POINT_COSTS.get() : List.of());
+    }
+
+    public static Map<ResourceLocation, Integer> supplyItemCatalog() {
+        return AmmoPointCostPolicy.parsePrices(SPEC.isLoaded() ? ITEM_CATALOG.get() : List.of());
     }
 
     public static int ammoReserveLimit() {

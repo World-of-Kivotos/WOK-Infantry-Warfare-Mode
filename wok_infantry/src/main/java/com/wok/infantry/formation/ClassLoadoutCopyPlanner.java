@@ -86,6 +86,7 @@ public final class ClassLoadoutCopyPlanner {
                 targetFormation.capacity(), targetFormation.capabilities(), replacementRules,
                 replacementSquads, targetFormation.vehicles());
 
+        replacementFormation.supply().renameClass(targetRule.classId(), copiedClassId);
         List<FactionDefinition> copiedFactions = formations.factions().stream().map(faction -> {
             if (!faction.id().equals(targetFactionId)) {
                 return faction.copy();
@@ -136,8 +137,7 @@ public final class ClassLoadoutCopyPlanner {
             String id = rule.classId().equals(targetClassId) ? copiedClassId : rule.classId();
             limits.put(id, squad.classLimit(rule.classId(), rule.squadLimit()));
         }
-        return new FormationSquadDefinition(squad.callsign(), squad.displayName(),
-                squad.capacity(), limits);
+        return squad.withLimits(limits, squad.restrictedClasses());
     }
 
     private static LoadoutClassDefinition copyBacking(LoadoutClassDefinition source,

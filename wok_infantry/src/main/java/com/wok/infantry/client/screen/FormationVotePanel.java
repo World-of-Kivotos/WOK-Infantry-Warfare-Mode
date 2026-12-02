@@ -49,13 +49,13 @@ final class FormationVotePanel {
      * @param lead       leader text ("机动部队 4 票", "并列：…", "暂无人投票")
      */
     record Data(boolean synced, boolean open, boolean changeAllowed, Component faction, int voted,
-                int total, Component mine, List<Candidate> candidates, Component lead) {
+                int total, Component mine, List<Candidate> candidates, Component lead, long deadlineTick) {
         Data {
             candidates = List.copyOf(candidates);
         }
 
         static final Data SYNCING = new Data(false, false, true, Component.empty(), 0, 0, null,
-                List.of(), Component.empty());
+                List.of(), Component.empty(), 0L);
     }
 
     /** The data of the viewer's own faction in {@code catalog}. */
@@ -99,7 +99,7 @@ final class FormationVotePanel {
                 ? SquadLabels.factionName(battle) : Component.literal(faction.displayName());
         return new Data(true, open, catalog.voteChangeAllowed(), factionName,
                 model.totalVotes(), Math.max(faction.population(), model.totalVotes()), mine,
-                candidates, lead);
+                candidates, lead, faction.voteDeadlineTick());
     }
 
     private static Component vehicles(FormationSelectionView formation) {
@@ -237,8 +237,8 @@ final class FormationVotePanel {
 
     static Info dueInfo(Data data) {
         return new Info(SquadBoardText.t(SquadBoardText.VOTE_DUE),
-                SquadBoardText.t(data.open() ? SquadBoardText.VOTE_DUE_OPEN
-                        : SquadBoardText.VOTE_DUE_WAIT), SquadBoardBlocks.Ink.MUTED);
+                data.open() ? FormationText.deadline(data.deadlineTick())
+                        : SquadBoardText.t(SquadBoardText.VOTE_DUE_WAIT), SquadBoardBlocks.Ink.MUTED);
     }
 
     static Info extraInfo(Data data) {

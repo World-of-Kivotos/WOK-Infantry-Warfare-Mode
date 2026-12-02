@@ -536,7 +536,7 @@ public final class UiRuntimeAcceptanceHarness {
             ActionResult voted = joined.success()
                     ? formations.castVote(player, generation, formationId) : joined;
             ActionResult locked = voted.success()
-                    ? formations.lockVote(player, factionId, formationId) : voted;
+                    ? formations.endVote(player.createCommandSourceStack(), factionId) : voted;
             if (!locked.success()) {
                 formationFixtureResult = "ERROR: Formation vote fixture failed: "
                         + locked.code() + " / " + locked.message();

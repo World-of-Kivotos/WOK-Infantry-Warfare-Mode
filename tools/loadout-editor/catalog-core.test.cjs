@@ -176,3 +176,17 @@ test('reinforcement event survives export and unknown events block import', () =
   vehicle.spawnEvent = 'misspelled';
   assert.ok(C.validate(c).errors.some(e => e.includes('spawnEvent')));
 });
+
+test('restricted squads and formation prices survive archive export and clone with scoped IDs', () => {
+  const c = fixture(), f = c.formations.factions[0].formations[0];
+  f.squads[0].restrictedClasses = true;
+  f.capabilities.supply = {budget:70, ammo:{'blue_rifleman/primary/rifle':3}, quantity:{'blue_rifleman/primary/rifle':20}};
+  assert.deepEqual(C.validate(c).errors, []);
+  const copy = C.cloneFormation(c,'blue_force','infantry','copy','副本');
+  assert.equal(copy.squads[0].restrictedClasses,true);
+  const key = copy.classes[0].classId + '/primary/rifle';
+  assert.deepEqual(copy.capabilities.supply,{budget:70,ammo:{[key]:3},quantity:{[key]:20}});
+  assert.deepEqual(C.exportArchive(c).formations,c.formations);
+  copy.capabilities.supply.ammo[key]=0;
+  assert(C.validate(c).errors.length > 0);
+});

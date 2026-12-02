@@ -23,7 +23,7 @@ public final class StaminaMath {
     }
 
     /**
-     * Returns a normalized weapon-instability value. Arm fatigue is the primary source, while
+     * Returns a weapon-instability multiplier. Arm fatigue is the primary source, while
      * depleted legs add a smaller post-sprint breathing penalty even when the arms are fresh.
      */
     public static float swayIntensity(float armStamina, float legStamina) {
@@ -31,7 +31,7 @@ public final class StaminaMath {
         float legRatio = ratio(legStamina);
         float armFatigue = belowThreshold(armRatio);
         float legFatigue = belowThreshold(legRatio) * 0.35F;
-        return clamp(Math.max(armFatigue, legFatigue), 0.0F, 1.0F);
+        return Math.max(armFatigue * 2.0F, legFatigue);
     }
 
     public static float ratio(float stamina) {

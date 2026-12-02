@@ -47,6 +47,7 @@ import com.wok.infantry.formation.vehicle.VehiclePersistentData;
 import com.wok.infantry.formation.vehicle.VehicleRemovalObservation;
 import com.wok.infantry.formation.vehicle.VehicleReplenishmentSavedData;
 import net.minecraft.network.chat.Component;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -105,6 +106,7 @@ public final class FormationService {
         }
         try {
             voteData = FormationVoteSavedData.get(server);
+            voteData.migrateDeadlines(server.overworld().getGameTime());
             replenishmentData = VehicleReplenishmentSavedData.get(server);
             ActionResult replenishmentStatus = replenishmentData.status();
             if (!replenishmentStatus.success()) {
@@ -368,10 +370,19 @@ public final class FormationService {
     /** Opens a policy-neutral ballot containing every currently selectable formation. */
     public ActionResult openVote(ServerPlayer administrator, String publicFactionId,
                                  boolean allowVoteChange) {
-        if (administrator == null || administrator.server != server
-                || !administrator.hasPermissions(BattleRules.ADMIN_PERMISSION_LEVEL)) {
+        return openVote(administrator == null ? null : administrator.createCommandSourceStack(),
+                publicFactionId, allowVoteChange, FormationVotePolicy.DEFAULT_DURATION_SECONDS);
+    }
+
+    public ActionResult openVote(CommandSourceStack administrator, String publicFactionId,
+                                 boolean allowVoteChange, int seconds) {
+        if (administrator == null || administrator.getServer() != server
+                || !administrator.hasPermission(BattleRules.ADMIN_PERMISSION_LEVEL)) {
             return ActionResult.failure(ActionResult.Code.NOT_AUTHORIZED,
                     "需要服务端管理员权限开启编制投票");
+        }
+        if (seconds < 1 || seconds > FormationVotePolicy.MAX_DURATION_SECONDS) {
+            return ActionResult.failure(ActionResult.Code.INVALID_TARGET, "投票时长超出范围");
         }
         FactionDefinition faction = catalog.findFaction(publicFactionId).orElse(null);
         if (faction == null || !faction.enabled()) {
@@ -385,10 +396,13 @@ public final class FormationService {
             return ActionResult.failure(ActionResult.Code.FORMATION_UNAVAILABLE,
                     "编制投票存档尚未就绪");
         }
+        if (voteData.snapshot(faction.battleSide(), null).phase() == FormationVotePhase.OPEN) {
+            return ActionResult.failure(ActionResult.Code.INVALID_TARGET, "该阵营正在投票");
+        }
         ActionResult opened = voteResult(voteData.open(faction.battleSide(), candidates,
-                allowVoteChange));
+                allowVoteChange, server.overworld().getGameTime() + seconds * 20L));
         return opened.success()
-                ? ActionResult.ok(faction.displayName() + "编制投票已开启") : opened;
+                ? ActionResult.ok(faction.displayName() + "编制投票已开启，" + seconds + " 秒后结算") : opened;
     }
 
     /**
@@ -646,6 +660,10 @@ public final class FormationService {
             return ActionResult.failure(ActionResult.Code.FORMATION_UNAVAILABLE,
                     "编制投票存档尚未就绪");
         }
+        if (voteData.deadline(record.faction()) > 0
+                && server.overworld().getGameTime() >= voteData.deadline(record.faction())) {
+            return ActionResult.failure(ActionResult.Code.FORMATION_UNAVAILABLE, "编制投票已截止");
+        }
         // One admission rule for server and client (FormationVotePolicy.voteBlock): a full
         // faction does not stop its own members from voting (vote-08); a formation that cannot
         // hold the whole faction is refused before it could win (vote-11). The ledger still
@@ -691,14 +709,67 @@ public final class FormationService {
         };
     }
 
-    /** Locks an explicit result without inventing a winner or tie-break rule. */
-    public ActionResult lockVote(ServerPlayer administrator, String publicFactionId,
-                                 String formationId) {
+    public ActionResult endVote(CommandSourceStack administrator, String publicFactionId) {
+        if (administrator == null || administrator.getServer() != server
+                || !administrator.hasPermission(BattleRules.ADMIN_PERMISSION_LEVEL)) {
+            return ActionResult.failure(ActionResult.Code.NOT_AUTHORIZED, "需要管理员权限结束投票");
+        }
+        FactionDefinition faction = catalog.findFaction(publicFactionId).orElse(null);
+        return finishBallot(faction);
+    }
+
+    public void tickVotes() {
+        if (voteData == null) return;
+        long now = server.overworld().getGameTime();
+        for (Faction side : Faction.values()) {
+            long deadline = voteData.deadline(side);
+            if (deadline > 0 && now >= deadline) {
+                finishBallot(catalog.findFaction(side).orElse(null));
+            }
+        }
+    }
+
+    private ActionResult finishBallot(FactionDefinition faction) {
+        if (faction == null || voteData == null) {
+            return ActionResult.failure(ActionResult.Code.FORMATION_UNAVAILABLE, "阵营投票不可用");
+        }
+        Faction side = faction.battleSide();
+        BattleService battle = BattleService.get(server).orElse(null);
+        if (battle == null) {
+            return ActionResult.failure(ActionResult.Code.FORMATION_UNAVAILABLE, "战局服务尚未就绪");
+        }
+        Set<UUID> members = battle.factionMemberIds(side);
+        FormationVoteSnapshot ballot = voteData.snapshot(side, null, members::contains);
+        if (ballot.phase() != FormationVotePhase.OPEN) {
+            return ActionResult.failure(ActionResult.Code.FORMATION_UNAVAILABLE, "该阵营没有进行中的投票");
+        }
+        String winner = FormationVotePolicy.winner(ballot, id -> faction.findFormation(id)
+                .filter(f -> availability(faction, f).available() && f.capacity() >= members.size())
+                .isPresent());
+        ActionResult result;
+        if (winner.isEmpty()) {
+            voteData.clear(side);
+            result = ActionResult.failure(ActionResult.Code.FORMATION_UNAVAILABLE,
+                    faction.displayName() + "投票结束，所有候选均不可用或容量不足，请调整后重新开启");
+        } else {
+            result = applyBallotChoice(faction.id(), winner);
+            if (!result.success()) return result;
+        }
+        BattleCommands.broadcastVoteFinished(server, this, side, result.message());
+        return result;
+    }
+
+    /** Fixture-only choice when the administrator explicitly starts a test match. */
+    public ActionResult lockTestFormation(ServerPlayer administrator, String publicFactionId,
+                                          String formationId) {
         if (administrator == null || administrator.server != server
                 || !administrator.hasPermissions(BattleRules.ADMIN_PERMISSION_LEVEL)) {
-            return ActionResult.failure(ActionResult.Code.NOT_AUTHORIZED,
-                    "需要服务端管理员权限锁定编制结果");
+            return ActionResult.failure(ActionResult.Code.NOT_AUTHORIZED, "需要管理员权限进行测试开局");
         }
+        return applyBallotChoice(publicFactionId, formationId);
+    }
+
+    private ActionResult applyBallotChoice(String publicFactionId, String formationId) {
         ResolvedSelection resolved = resolveSelection(catalog, publicFactionId, formationId);
         if (!resolved.result().success()) {
             return resolved.result();
@@ -1166,7 +1237,7 @@ public final class FormationService {
         }
         FormationSquadDefinition squad = formation.findSquad(callsign.id()).orElse(null);
         return squad == null ? Optional.empty() : Optional.of(
-                new BattleService.FormationRosterRule(squad.capacity(),
+                new BattleService.FormationRosterRule(squad.effectiveCapacity(),
                         orderedClassLimits(formation, squad)));
     }
 
@@ -1239,6 +1310,22 @@ public final class FormationService {
                 origin.yaw(),
                 deployable);
         return vehicleProvider.deployBatch(server, request);
+    }
+
+    ActionResult editLogistics(String faction, String formationId,
+                               java.util.function.Consumer<FormationDefinition> edit) {
+        var updated = catalog.copy();
+        var formation = updated.findFormation(faction, formationId).orElse(null);
+        if (formation == null) return ActionResult.failure(ActionResult.Code.INVALID_TARGET, "未找到阵营或编制");
+        try {
+            edit.accept(formation);
+        } catch (IllegalArgumentException e) {
+            return ActionResult.failure(ActionResult.Code.INVALID_TARGET, e.getMessage());
+        }
+        if (!repository.replace(updated)) return ActionResult.failure(ActionResult.Code.INVALID_TARGET, "编制配置写入失败");
+        var result = publishCatalog(repository.config(), "已更新 " + formation.displayName());
+        LoadoutService.get(server).ifPresent(LoadoutService::refreshCatalogClients);
+        return result;
     }
 
     public ActionResult editVehicle(String side, String formationId, String slot, String expected,
@@ -1496,7 +1583,7 @@ public final class FormationService {
                 && formations.stream().anyMatch(FormationSelectionView::available);
         return new FactionSelectionView(faction.id(), faction.displayName(),
                 faction.description(), population, faction.maxPlayers(), available, formations,
-                phase, lockedId);
+                phase, lockedId, voteData == null ? 0L : voteData.deadline(faction.battleSide()));
     }
 
     private FormationSelectionView formationView(BattleService battle, FactionDefinition faction,
@@ -1509,7 +1596,7 @@ public final class FormationService {
         List<String> classes = formation.classes().stream()
                 .map(FormationClassRule::classId).toList();
         List<String> squads = formation.squads().stream()
-                .map(squad -> squad.displayName() + " (" + squad.capacity() + ")").toList();
+                .map(squad -> squad.displayName() + " (" + squad.effectiveCapacity() + ")").toList();
         List<String> vehicles = vehicleSummaries(formation);
         List<String> capabilities = capabilitySummaries(formation);
         return new FormationSelectionView(formation.id(), formation.displayName(),
@@ -1548,7 +1635,7 @@ public final class FormationService {
                 : Math.min(key.cooldownSeconds(), FormationSelectionCodec.MAX_COOLDOWN_SECONDS))));
         List<FormationDetailView.Squad> squads = formation.squads().stream()
                 .map(squad -> new FormationDetailView.Squad(squad.displayName(),
-                        Math.min(squad.capacity(), FormationSelectionCodec.MAX_DETAIL_COUNT)))
+                        Math.max(1, Math.min(squad.effectiveCapacity(), FormationSelectionCodec.MAX_DETAIL_COUNT))))
                 .limit(FormationSelectionCodec.MAX_DETAIL_ENTRIES)
                 .toList();
         FormationCapabilityProfile capabilities = formation.capabilities();
@@ -1707,12 +1794,8 @@ public final class FormationService {
             return Availability.unavailable("编制必须至少包含一个职业");
         }
         for (FormationSquadDefinition squad : formation.squads()) {
-            int defaultLimit = squad.classLimit(defaultClass.classId(),
-                    defaultClass.squadLimit());
-            if (defaultLimit < squad.capacity()) {
-                return Availability.unavailable(
-                        "默认职业 " + defaultClass.classId()
-                                + " 的限额必须覆盖小队容量：" + squad.callsign());
+            if (!formation.coversSquad(squad)) {
+                return Availability.unavailable("小队缺少可用兵种或继承的默认兵种名额不足：" + squad.callsign());
             }
         }
         for (FormationVehicleDefinition vehicle : formation.vehicles()) {

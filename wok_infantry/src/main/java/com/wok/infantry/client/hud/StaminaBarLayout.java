@@ -75,7 +75,7 @@ public final class StaminaBarLayout {
     public static final int DEFAULT_CHAT_RIGHT = 332;
     /** The tick on the arms groove: sway starts below 50 % (StaminaRules.SWAY_START_STAMINA). */
     public static final float ARMS_TICK = 0.5F;
-    /** The tick on the legs groove: sprint unlocks at the default 15 % (and a mantle costs 15). */
+    /** The tick on the legs groove: sprint unlocks at the default 15 %. */
     public static final float LEGS_TICK = 0.15F;
 
     /**

@@ -78,6 +78,7 @@ public final class FormationSelectionCodec {
             }
             buffer.writeUtf(faction.votePhase().name(), MAX_PHASE);
             buffer.writeUtf(requireId(faction.lockedFormationId(), false), MAX_ID);
+            buffer.writeVarLong(faction.voteDeadlineTick());
             writeCount(buffer, faction.formations().size(), MAX_FORMATIONS, "formations");
             for (FormationSelectionView formation : faction.formations()) {
                 buffer.writeUtf(formation.id(), MAX_ID);
@@ -141,6 +142,10 @@ public final class FormationSelectionCodec {
                 throw new IllegalArgumentException(
                         "Faction ballot phase and locked formation disagree");
             }
+            long deadline = buffer.readVarLong();
+            if (deadline < 0 || (deadline != 0 && factionPhase != FormationVotePhase.OPEN)) {
+                throw new IllegalArgumentException("Invalid formation vote deadline");
+            }
             int formationCount = readCount(buffer, MAX_FORMATIONS, "formations");
             List<FormationSelectionView> formations = new ArrayList<>(formationCount);
             for (int formationIndex = 0; formationIndex < formationCount; formationIndex++) {
@@ -166,7 +171,7 @@ public final class FormationSelectionCodec {
                         classes, squads, vehicles, capabilities, detail));
             }
             factions.add(new FactionSelectionView(factionId, displayName, description,
-                    population, capacity, available, formations, factionPhase, factionLocked));
+                    population, capacity, available, formations, factionPhase, factionLocked, deadline));
         }
         int labelCount = readCount(buffer, MAX_SUPPORT_LABELS, "support labels");
         List<FormationSupportLabel> labels = new ArrayList<>(labelCount);

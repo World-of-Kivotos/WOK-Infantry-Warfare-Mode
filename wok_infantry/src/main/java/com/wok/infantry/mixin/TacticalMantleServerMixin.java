@@ -9,29 +9,44 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Optional Tactical Mantle compatibility; applied only when that mod is
- * present (see {@link WokInfantryMixinPlugin}). The start packet is sent
- * only after a climb has actually begun, so stamina is charged there.
- */
+/** Tactical Mantle 1.0.2 starts the climb in the two-argument overload, 1.0.4 in the three-argument one. */
 @Pseudo
 @Mixin(targets = "com.codex.tacticalmantle.server.MantleServer", remap = false)
 public abstract class TacticalMantleServerMixin {
-    @Inject(method = "tryStartMantle", at = @At("HEAD"), cancellable = true,
-            require = 0, remap = false)
-    private static void wokInfantry$gateMantle(ServerPlayer player, BlockPos pos,
+    private static final String LEGACY_START = "tryStartMantle(Lnet/minecraft/server/level/ServerPlayer;"
+            + "Lnet/minecraft/core/BlockPos;)V";
+    private static final String START = "tryStartMantle(Lnet/minecraft/server/level/ServerPlayer;"
+            + "Lnet/minecraft/core/BlockPos;Z)V";
+
+    @Inject(method = LEGACY_START, at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+    private static void wokInfantry$gateLegacy(ServerPlayer player, BlockPos pos, CallbackInfo ci) {
+        if (!TacticalMantleGate.allows(player)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = START, at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+    private static void wokInfantry$gateMantle(ServerPlayer player, BlockPos pos, boolean airborne,
                                                CallbackInfo ci) {
         if (!TacticalMantleGate.allows(player)) {
             ci.cancel();
         }
     }
 
-    @Inject(method = "tryStartMantle", at = @At(value = "INVOKE",
+    @Inject(method = LEGACY_START, at = @At(value = "INVOKE",
             target = "Lnet/minecraftforge/network/simple/SimpleChannel;send("
                     + "Lnet/minecraftforge/network/PacketDistributor$PacketTarget;"
-                    + "Ljava/lang/Object;)V"),
+                    + "Ljava/lang/Object;)V"), require = 0, remap = false)
+    private static void wokInfantry$chargeLegacy(ServerPlayer player, BlockPos pos, CallbackInfo ci) {
+        TacticalMantleGate.started(player);
+    }
+
+    @Inject(method = START, at = @At(value = "INVOKE",
+            target = "Lcom/codex/tacticalmantle/server/MantleServer;sendPhase("
+                    + "Lnet/minecraft/server/level/ServerPlayer;"
+                    + "Lcom/codex/tacticalmantle/server/MantleServer$MantleState;I)V"),
             require = 0, remap = false)
-    private static void wokInfantry$chargeMantle(ServerPlayer player, BlockPos pos,
+    private static void wokInfantry$chargeMantle(ServerPlayer player, BlockPos pos, boolean airborne,
                                                  CallbackInfo ci) {
         TacticalMantleGate.started(player);
     }

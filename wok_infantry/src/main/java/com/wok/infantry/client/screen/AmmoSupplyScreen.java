@@ -65,6 +65,10 @@ public final class AmmoSupplyScreen extends Screen {
     }
 
     private Component pointsLabel() {
+        if (view.formationRemaining() >= 0) {
+            return Component.translatable("screen.wok_infantry.ammo_supply.pools",
+                    view.remainingPoints(), view.formationRemaining());
+        }
         return Component.translatable("screen.wok_infantry.ammo_supply.points",
                 view.remainingPoints(), view.capacityPoints());
     }
@@ -121,7 +125,7 @@ public final class AmmoSupplyScreen extends Screen {
                             "gui.wok_infantry.ammo_supply.select"),
                             ignored -> BattleNetwork.sendToServer(
                                     new SelectAmmoSupplyGunPacket(view.target(),
-                                            option.inventorySlot())))
+                                            option.inventorySlot(), option.byQuantity())))
                     .kind(option.receivableRounds() > 0
                             ? BattleUiButton.Kind.SUCCESS : BattleUiButton.Kind.NORMAL)
                     .bounds(rowRight - buttonWidth, y + 6, buttonWidth, 22).build();
@@ -253,14 +257,16 @@ public final class AmmoSupplyScreen extends Screen {
         int left = panelLeft + 4;
         int textWidth = Math.max(30, row.textRight() - left - 8);
         graphics.drawString(font, font.plainSubstrByWidth(
-                        option.gunName().getString(), textWidth), left + 6, row.y() + 5,
+                        net.minecraft.ChatFormatting.stripFormatting(option.gunName().getString()), textWidth), left + 6, row.y() + 5,
                 TacticalBoardTheme.TEXT, false);
-        Component detail = Component.translatable("screen.wok_infantry.ammo_supply.detail",
+        Component detail = Component.translatable(option.byQuantity()
+                        ? "screen.wok_infantry.ammo_supply.quantity_detail" : "screen.wok_infantry.ammo_supply.detail",
                 option.ammunitionName(), option.pointsPerRound(), option.currentRounds(),
                 option.reserveLimit(), option.receivableRounds());
-        graphics.drawString(font, font.plainSubstrByWidth(detail.getString(), textWidth),
+        graphics.drawString(font, font.plainSubstrByWidth(
+                        net.minecraft.ChatFormatting.stripFormatting(detail.getString()), textWidth),
                 left + 6, row.y() + 18, option.receivableRounds() > 0
-                        ? TacticalBoardTheme.MUTED_TEXT : TacticalBoardTheme.DANGER, false);
+                        ? TacticalBoardTheme.TEXT : TacticalBoardTheme.MUTED_TEXT, false);
     }
 
     private void renderVehicleRow(GuiGraphics graphics, VisibleVehicleRow row) {

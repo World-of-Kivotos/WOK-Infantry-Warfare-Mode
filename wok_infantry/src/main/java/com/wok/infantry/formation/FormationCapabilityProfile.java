@@ -11,6 +11,7 @@ public final class FormationCapabilityProfile {
     private FormationDeployablePolicy outpost = new FormationDeployablePolicy();
     private FormationDeployablePolicy rally = new FormationDeployablePolicy();
     private FormationRespawnPolicy respawn = new FormationRespawnPolicy();
+    private FormationSupplyPolicy supply;
     private FormationSupportPolicy support = new FormationSupportPolicy();
 
     public FormationCapabilityProfile() {
@@ -42,12 +43,28 @@ public final class FormationCapabilityProfile {
         return support == null ? new FormationSupportPolicy() : support.copy();
     }
 
+    public FormationSupplyPolicy supply() {
+        return supply == null ? new FormationSupplyPolicy() : supply;
+    }
+
+    FormationSupplyPolicy editSupply() {
+        if (supply == null) supply = new FormationSupplyPolicy();
+        return supply;
+    }
+
+    void updateSupport(FormationSupportPolicy policy) {
+        support = policy.copy();
+    }
+
     public FormationCapabilityProfile copy() {
-        return new FormationCapabilityProfile(outpost, rally, respawn, support);
+        var copy = new FormationCapabilityProfile(outpost, rally, respawn, support);
+        copy.supply = supply == null ? null : supply.copy();
+        return copy;
     }
 
     void normalize(String path, Set<String> vehicleIds,
                    List<FormationConfigDiagnostic> diagnostics) {
+        if (supply != null) supply.normalize();
         if (outpost == null) {
             outpost = new FormationDeployablePolicy();
         }

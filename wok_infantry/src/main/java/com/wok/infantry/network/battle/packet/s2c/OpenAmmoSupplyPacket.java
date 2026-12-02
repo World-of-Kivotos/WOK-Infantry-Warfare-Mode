@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 public record OpenAmmoSupplyPacket(AmmoSupplyView view) {
-    private static final int MAX_GUN_OPTIONS = 37;
+    private static final int MAX_GUN_OPTIONS = 78;
     private static final int MAX_VEHICLE_OPTIONS = 128;
     private static final int MAX_AMMO_ID_LENGTH = 128;
     private static final int MAX_WEAPON_KEY_LENGTH = 128;
@@ -24,9 +24,11 @@ public record OpenAmmoSupplyPacket(AmmoSupplyView view) {
         buffer.writeLong(view.target().value());
         buffer.writeVarInt(view.capacityPoints());
         buffer.writeVarInt(view.remainingPoints());
+        buffer.writeVarInt(view.formationRemaining());
         buffer.writeVarInt(view.guns().size());
         for (AmmoSupplyView.GunOption gun : view.guns()) {
             buffer.writeByte(gun.inventorySlot());
+            buffer.writeBoolean(gun.byQuantity());
             buffer.writeComponent(gun.gunName());
             buffer.writeComponent(gun.ammunitionName());
             buffer.writeUtf(gun.ammunitionId(), MAX_AMMO_ID_LENGTH);
@@ -60,19 +62,22 @@ public record OpenAmmoSupplyPacket(AmmoSupplyView view) {
                 buffer.readLong());
         int capacity = readBounded(buffer, 0, 100_000, "capacity");
         int remaining = readBounded(buffer, 0, capacity, "remaining points");
+        int formationRemaining = readBounded(buffer, -1, com.wok.infantry.formation.FormationSupplyPolicy.MAX_BUDGET,
+                "formation remaining");
         int count = readBounded(buffer, 0, MAX_GUN_OPTIONS, "gun option count");
         List<AmmoSupplyView.GunOption> guns = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             int slot = buffer.readUnsignedByte();
+            boolean byQuantity = buffer.readBoolean();
             Component gunName = buffer.readComponent();
             Component ammoName = buffer.readComponent();
             String ammoId = buffer.readUtf(MAX_AMMO_ID_LENGTH);
-            int cost = readBounded(buffer, 1, 10_000, "round cost");
+            int cost = readBounded(buffer, 1, Integer.MAX_VALUE, "round cost");
             int current = readBounded(buffer, 0, 1_000_000, "current rounds");
             int reserveLimit = readBounded(buffer, 1, 4_096, "gun reserve limit");
             int receivable = readBounded(buffer, 0, 1_000_000, "receivable rounds");
             guns.add(new AmmoSupplyView.GunOption(slot, gunName, ammoName, ammoId, cost,
-                    current, reserveLimit, receivable));
+                    current, reserveLimit, receivable, byQuantity));
         }
         int vehicleCount = readBounded(buffer, 0, MAX_VEHICLE_OPTIONS,
                 "vehicle ammunition option count");
@@ -86,7 +91,7 @@ public record OpenAmmoSupplyPacket(AmmoSupplyView view) {
             Component vehicleName = buffer.readComponent();
             Component weaponName = buffer.readComponent();
             Component ammunitionName = buffer.readComponent();
-            int cost = readBounded(buffer, 1, 10_000, "vehicle round cost");
+            int cost = readBounded(buffer, 1, Integer.MAX_VALUE, "vehicle round cost");
             int current = readBounded(buffer, 0, Integer.MAX_VALUE,
                     "vehicle current rounds");
             int roundStep = readBounded(buffer, 1, 10_000, "vehicle round step");
@@ -99,7 +104,7 @@ public record OpenAmmoSupplyPacket(AmmoSupplyView view) {
             throw new IllegalArgumentException("Unexpected trailing ammo supply data");
         }
         return new OpenAmmoSupplyPacket(new AmmoSupplyView(target, capacity, remaining,
-                guns, vehicleAmmunition));
+                guns, vehicleAmmunition, formationRemaining));
     }
 
     public static void handle(OpenAmmoSupplyPacket packet,

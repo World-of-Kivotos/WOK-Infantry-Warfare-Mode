@@ -175,15 +175,15 @@ class FormationVoteHudModelTest {
         assertEquals(TacticalIcon.CHECK, change.icon());
         assertEquals(TacticalBoardTheme.SUCCESS_B, change.iconColor());
         assertEquals("编制投票中 · 已投：千禧年研讨会机动部队", line(change.firstLine(), ZH));
-        assertEquals("学院军已投 9/18 · 等待管理员锁定 · [`] → 编制页改票",
+        assertEquals("学院军已投 9/18 · 等待计票 · [`] → 编制页改票",
                 line(change.secondLine(), ZH));
         assertEquals("9/18 · 等待锁定 · [`] 改票",
                 line(FormationVoteHudModel.plate(voted, true, KEY).secondLine(), ZH));
         VoteView noChange = new VoteView(State.VOTED, "学院军", 18, 9, "千禧年研讨会机动部队", "",
                 false, 0.0F);
-        assertEquals("学院军已投 9/18 · 等待管理员锁定 · [`] → 编制页查看计票",
+        assertEquals("学院军已投 9/18 · 等待计票 · [`] → 编制页查看计票",
                 line(FormationVoteHudModel.plate(noChange, false, KEY).secondLine(), ZH));
-        assertEquals("学院军已投 9/18 · 等待管理员锁定 · 编制页可查看计票",
+        assertEquals("学院军已投 9/18 · 等待计票 · 编制页可查看计票",
                 line(FormationVoteHudModel.plate(noChange, false, null).secondLine(), ZH));
     }
 

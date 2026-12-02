@@ -22,7 +22,16 @@ public record FactionSelectionView(String id,
                                    boolean available,
                                    List<FormationSelectionView> formations,
                                    FormationVotePhase votePhase,
-                                   String lockedFormationId) {
+                                   String lockedFormationId,
+                                   long voteDeadlineTick) {
+    public FactionSelectionView(String id, String displayName, String description,
+                                int population, int capacity, boolean available,
+                                List<FormationSelectionView> formations, FormationVotePhase votePhase,
+                                String lockedFormationId) {
+        this(id, displayName, description, population, capacity, available, formations,
+                votePhase, lockedFormationId, 0L);
+    }
+
     /** Protocol-4 shape: ballot not started. */
     public FactionSelectionView(String id, String displayName, String description,
                                 int population, int capacity, boolean available,

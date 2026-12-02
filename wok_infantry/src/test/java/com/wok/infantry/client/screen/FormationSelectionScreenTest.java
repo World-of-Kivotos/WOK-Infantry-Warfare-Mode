@@ -181,9 +181,8 @@ class FormationSelectionScreenTest {
     }
 
     @Test
-    void administratorLockCommandUsesPublicFactionAndConcreteFormationIds() {
-        assertEquals("battle admin formation vote lock academy millennium_seminar_mobile",
-                FormationSelectionScreen.administratorLockCommand(
-                        "academy", "millennium_seminar_mobile"));
+    void administratorEndsVoteWithoutNominatingAWinner() {
+        assertEquals("battle admin formation vote end academy",
+                FormationSelectionScreen.administratorEndCommand("academy"));
     }
 }

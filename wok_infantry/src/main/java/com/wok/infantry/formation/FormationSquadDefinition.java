@@ -14,6 +14,7 @@ public final class FormationSquadDefinition {
     private String callsign = "alpha";
     private String displayName = "Alpha";
     private int capacity = 8;
+    private Boolean restrictedClasses;
     private Map<String, Integer> classLimits = new LinkedHashMap<>();
 
     public FormationSquadDefinition() {
@@ -40,6 +41,11 @@ public final class FormationSquadDefinition {
         return capacity;
     }
 
+    public int effectiveCapacity() {
+        if (!restrictedClasses()) return capacity;
+        return Math.min(capacity, classLimits.values().stream().mapToInt(Integer::intValue).sum());
+    }
+
     public Map<String, Integer> classLimits() {
         return Collections.unmodifiableMap(new LinkedHashMap<>(
                 classLimits == null ? Map.of() : classLimits));
@@ -50,11 +56,21 @@ public final class FormationSquadDefinition {
         if (normalized == null || classLimits == null) {
             return fallback;
         }
-        return classLimits.getOrDefault(normalized, fallback);
+        return classLimits.getOrDefault(normalized, restrictedClasses() ? 0 : fallback);
     }
 
     public FormationSquadDefinition copy() {
-        return new FormationSquadDefinition(callsign(), displayName(), capacity, classLimits);
+        return withLimits(classLimits, restrictedClasses());
+    }
+
+    public boolean restrictedClasses() {
+        return Boolean.TRUE.equals(restrictedClasses);
+    }
+
+    public FormationSquadDefinition withLimits(Map<String, Integer> limits, boolean restricted) {
+        FormationSquadDefinition copy = new FormationSquadDefinition(callsign(), displayName(), capacity, limits);
+        copy.restrictedClasses = restricted ? Boolean.TRUE : null;
+        return copy;
     }
 
     boolean normalize(String path, Set<String> knownClasses,

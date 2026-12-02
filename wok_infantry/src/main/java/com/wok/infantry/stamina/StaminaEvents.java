@@ -1,6 +1,7 @@
 package com.wok.infantry.stamina;
 
 import com.wok.infantry.config.InfantryServerConfig;
+import com.wok.infantry.integration.tacz.TaczBipodSupport;
 import com.wok.infantry.integration.tacz.TaczStaminaAdapter;
 import com.wok.infantry.network.stamina.StaminaNetwork;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,7 +38,7 @@ public final class StaminaEvents {
         StaminaState before = StaminaState.load(player);
         float arms = before.arms();
         float legs = before.legs();
-        boolean armExertion = TaczStaminaAdapter.isAiming(player);
+        boolean armExertion = TaczStaminaAdapter.isAiming(player) && !TaczBipodSupport.isDeployed(player);
         boolean sprintBlocked = StaminaMath.shouldBlockSprint(legs, before.sprintBlocked(),
                 InfantryServerConfig.legExhaustedResumeThreshold());
         if (sprintBlocked) {
@@ -98,11 +99,7 @@ public final class StaminaEvents {
         if (!isEnabled(player)) {
             return;
         }
-        RuntimeState runtime = RUNTIME.computeIfAbsent(player.getUUID(), ignored ->
-                new RuntimeState(player.level().getGameTime()));
-        StaminaState after = consumeLegs(player, InfantryServerConfig.legMantleCost());
-        runtime.lastLegExertionTick = player.level().getGameTime();
-        send(player, runtime, after, true);
+        overwrite(player, 0.0F, 0.0F);
     }
 
     static StaminaState consumeJump(ServerPlayer player) {

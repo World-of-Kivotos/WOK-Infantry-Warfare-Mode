@@ -1,10 +1,8 @@
 package com.wok.infantry.client.screen;
 
-import com.wok.infantry.client.screen.FormationVoteModel.AdminRelation;
 import com.wok.infantry.client.screen.FormationVoteModel.Arrival;
 import com.wok.infantry.client.screen.FormationVoteModel.FactionLook;
 import com.wok.infantry.client.screen.FormationVoteModel.JoinBlock;
-import com.wok.infantry.client.screen.FormationVoteModel.LockBlock;
 import com.wok.infantry.client.screen.FormationVoteModel.Reason;
 import com.wok.infantry.client.screen.FormationVoteModel.RowMark;
 import com.wok.infantry.client.screen.FormationVoteModel.Stage;
@@ -172,8 +170,7 @@ class FormationVoteModelTest {
         assertEquals(RowMark.SHORTFALL, model.rowStatus(model.highlighted()).mark());
         assertEquals(Reason.SHORTFALL, model.voteAction().reason());
         assertFalse(model.voteAction().enabled());
-        assertFalse(model.admin().lockEnabled());
-        assertEquals(LockBlock.SHORTFALL, model.admin().lockBlock());
+        assertTrue(model.admin().lockEnabled(), "Ending the ballot does not select the highlighted row");
     }
 
     @Test
@@ -207,7 +204,7 @@ class FormationVoteModelTest {
     }
 
     @Test
-    void administratorLocksAnyCandidateWithoutVotingFirst() {
+    void administratorCanEndBeforeCastingAPersonalVote() {
         FormationVoteModel model = model(joined(FormationVotePhase.OPEN, true, "",
                 tally(1, 4, 0)), "", DEFAULT, true);
 
@@ -215,9 +212,7 @@ class FormationVoteModelTest {
         assertTrue(admin.visible());
         assertFalse(admin.opening());
         assertTrue(admin.lockEnabled(), "vote-09: no own vote needed");
-        assertEquals(AdminRelation.NOT_LEADER, admin.relation());
-        assertEquals(AdminRelation.SOLE_LEADER,
-                model.relation(model.browsing().formation(MOBILE)));
+        assertEquals(List.of(MOBILE), model.leaders().ids());
     }
 
     @Test
@@ -229,11 +224,7 @@ class FormationVoteModelTest {
         assertTrue(leaders.tie());
         assertEquals(4, leaders.votes());
         assertEquals(List.of(DEFAULT, MOBILE), leaders.ids());
-        assertEquals(AdminRelation.TIE_INCLUDED, model.admin().relation());
-        assertEquals(AdminRelation.TIE_EXCLUDED,
-                model.relation(model.browsing().formation(CAVALRY)));
-        assertEquals(AdminRelation.NO_VOTES, model(joined(FormationVotePhase.OPEN, true, "",
-                tally(0, 0, 0)), "", DEFAULT, true).admin().relation());
+
     }
 
     // ---- open confirmations under a newer catalog (review fix UI-05) ----------------------------
@@ -243,25 +234,25 @@ class FormationVoteModelTest {
         FormationVoteModel.DialogFate keep = FormationVoteModel.DialogFate.KEEP;
         // The tally moved (the target became the leader): still lockable, the text is rewritten.
         assertEquals(keep, model(joined(FormationVotePhase.OPEN, true, "", tally(1, 4, 0)), "",
-                DEFAULT, true).lockDialogFate(ACADEMY, DEFAULT));
+                DEFAULT, true).lockDialogFate(ACADEMY));
         assertEquals(keep, model(joined(FormationVotePhase.OPEN, true, "", tally(5, 4, 0)), "",
-                DEFAULT, true).lockDialogFate(ACADEMY, DEFAULT));
+                DEFAULT, true).lockDialogFate(ACADEMY));
         // The faction grew past the target's capacity: no longer lockable.
         FormationSelectionSnapshot grown = withFactions(joined(FormationVotePhase.OPEN, true, "",
                 tally(0, 0, 0)), academy(18, 40, true, FormationVotePhase.OPEN, "", 12),
                 caesar(21, true));
-        assertEquals(FormationVoteModel.DialogFate.CLOSE_WITH_NOTICE,
-                model(grown, "", CAVALRY, true).lockDialogFate(ACADEMY, CAVALRY));
+        assertEquals(keep,
+                model(grown, "", CAVALRY, true).lockDialogFate(ACADEMY));
         // Another administrator locked the ballot meanwhile: the page shows the result.
         assertEquals(FormationVoteModel.DialogFate.CLOSE_SILENTLY,
-                model(lockedJoined(), "", MOBILE, true).lockDialogFate(ACADEMY, MOBILE));
+                model(lockedJoined(), "", MOBILE, true).lockDialogFate(ACADEMY));
         // The highlight moved off the target (it left the catalog), or permission was lost.
-        assertEquals(FormationVoteModel.DialogFate.CLOSE_WITH_NOTICE,
+        assertEquals(keep,
                 model(joined(FormationVotePhase.OPEN, true, "", tally(1, 4, 0)), "", MOBILE,
-                        true).lockDialogFate(ACADEMY, DEFAULT));
+                        true).lockDialogFate(ACADEMY));
         assertEquals(FormationVoteModel.DialogFate.CLOSE_WITH_NOTICE,
                 model(joined(FormationVotePhase.OPEN, true, "", tally(1, 4, 0)), "", DEFAULT,
-                        false).lockDialogFate(ACADEMY, DEFAULT));
+                        false).lockDialogFate(ACADEMY));
     }
 
     @Test

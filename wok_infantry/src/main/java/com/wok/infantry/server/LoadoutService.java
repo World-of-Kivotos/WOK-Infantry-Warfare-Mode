@@ -108,6 +108,49 @@ public final class LoadoutService {
         return get(player.server);
     }
 
+    /** Recovers the configured identity for already-issued guns from older saves. */
+    public String issuedSupplyKey(ServerPlayer player, int index, ItemStack issued) {
+        String key = KitProvenance.supplyKey(issued);
+        if (!key.isEmpty() || !KitProvenance.isIssued(issued)) return key;
+        var battle = BattleService.get(player).orElse(null);
+        if (battle == null) return "";
+        var role = repository.config().findClass(battle.assignedClass(player.getUUID())).orElse(null);
+        if (role == null) return "";
+        for (var slot : role.slotDefinitions()) {
+            if (slot.target().inventoryIndex() != index) continue;
+            var chosen = resolveSelectedEntry(role, repository.player(player.getUUID()), slot);
+            // The original variant may differ from the player's latest menu selection.
+            List<LoadoutEntry> entries = new ArrayList<>(role.entries(slot.id()));
+            if (chosen != null) { entries.remove(chosen); entries.add(0, chosen); }
+            for (var entry : entries) {
+                try {
+                    ItemStack template = LoadoutStackFactory.create(entry);
+                    if (!issued.is(template.getItem()) || !java.util.Objects.equals(
+                            issued.getTag() == null ? null : issued.getTag().get("GunId"),
+                            template.getTag() == null ? null : template.getTag().get("GunId"))) continue;
+                    key = com.wok.infantry.formation.FormationSupplyPolicy.key(role.id(), slot.id(), entry.id());
+                    KitProvenance.setSupplyKey(issued, key);
+                    return key;
+                } catch (CommandSyntaxException ignored) {
+                    // An unavailable template cannot describe this issued stack.
+                }
+            }
+        }
+        return "";
+    }
+
+    List<String> entrySuggestions(String classId, String slot) {
+        var definition = repository.config().findClass(classId).orElse(null);
+        if (definition == null) return List.of();
+        return slot == null ? definition.slotDefinitions().stream().map(LoadoutSlotDefinition::id).toList()
+                : definition.entries(slot).stream().map(LoadoutEntry::id).toList();
+    }
+
+    boolean hasEntry(String classId, String slot, String entry) {
+        return repository.config().findClass(classId).stream().flatMap(def -> def.entries(slot).stream())
+                .anyMatch(candidate -> candidate.id().equals(entry));
+    }
+
     public void openPlayerScreen(ServerPlayer player) {
         sendSnapshot(player, LoadoutSnapshotPacket.OpenTarget.PLAYER);
     }
@@ -322,7 +365,7 @@ public final class LoadoutService {
         }
         FormationService formations = FormationService.get(player).orElse(null);
         if (formations == null
-                || formations.classRule(player.getUUID(), assignedClassId).isEmpty()) {
+                || classLimits(player).getOrDefault(assignedClassId, 0) <= 0) {
             return PreparedLoadout.failure(ActionResult.failure(ActionResult.Code.INVALID_CLASS_ID,
                     "当前编制不允许该兵种"));
         }
@@ -372,7 +415,8 @@ public final class LoadoutService {
                                 + slot.target().displayName()));
             }
             resolvedStacks.add(new PreparedStack(slot.id(), slot.displayName(),
-                    slot.target(), stack, entry.ammoReserveLimit()));
+                    slot.target(), stack, entry.ammoReserveLimit(),
+                    com.wok.infantry.formation.FormationSupplyPolicy.key(assignedClassId, slot.id(), entry.id())));
         }
         return PreparedLoadout.success(resolvedStacks);
     }
@@ -528,9 +572,19 @@ public final class LoadoutService {
         return ActionResult.ok("部署物品事务已提交");
     }
 
-    /** Every ACTIVE tick validates that no weapon or utility bypassed the selected class kit. */
+    /**
+     * Every ACTIVE tick validates that no weapon or utility bypassed the selected class kit.
+     *
+     * <p>{@code closingContainer} marks the sweep that runs from
+     * {@code PlayerContainerEvent.Close}. Forge fires that event from
+     * {@code ServerPlayer#doCloseContainer} <em>before</em> it resets {@code containerMenu}, so
+     * the menu being closed is still the active one. Treating it as "an external container is
+     * open" made every deployed player fail the close we forced on them: the kit was wiped and
+     * the player was sent back to the deployment screen for merely opening a container.
+     */
     public ActionResult validateActiveInventory(ServerPlayer player, UUID sessionId,
-                                                UUID issueToken, boolean deepArmorScan) {
+                                                UUID issueToken, boolean deepArmorScan,
+                                                boolean closingContainer) {
         Objects.requireNonNull(player, "player");
         // Temporary operator-only testing bypass. It allows creative-mode or /give test items to
         // coexist with an ACTIVE deployment without weakening normal-player provenance checks.
@@ -539,13 +593,24 @@ public final class LoadoutService {
         if (player.hasPermissions(ADMIN_PERMISSION_LEVEL)) {
             return ActionResult.ok("管理员测试模式：已跳过活动配装来源校验");
         }
-        if (player.containerMenu != player.inventoryMenu) {
-            return ActionResult.failure(ActionResult.Code.INVENTORY_BLOCKED,
-                    "已部署状态不能打开外部容器");
-        }
-        if (!player.containerMenu.getCarried().isEmpty()) {
-            return ActionResult.failure(ActionResult.Code.INVENTORY_BLOCKED,
-                    "已部署状态不能携带光标物品");
+        if (closingContainer) {
+            // The close sweep must not read the menu that is currently being torn down. The slot
+            // and armor scans below still run, so anything moved from the container into the
+            // player inventory is caught exactly as before; closeContainer has already
+            // transferState()d the carried stack into inventoryMenu, which is where it is read.
+            if (!player.inventoryMenu.getCarried().isEmpty()) {
+                return ActionResult.failure(ActionResult.Code.INVENTORY_BLOCKED,
+                        "已部署状态不能携带光标物品");
+            }
+        } else {
+            if (player.containerMenu != player.inventoryMenu) {
+                return ActionResult.failure(ActionResult.Code.INVENTORY_BLOCKED,
+                        "已部署状态不能打开外部容器");
+            }
+            if (!player.containerMenu.getCarried().isEmpty()) {
+                return ActionResult.failure(ActionResult.Code.INVENTORY_BLOCKED,
+                        "已部署状态不能携带光标物品");
+            }
         }
         for (int slot = 0; slot < 36; slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
@@ -642,28 +707,50 @@ public final class LoadoutService {
     public int replenishPreparedLoadout(ServerPlayer player, PreparedLoadout prepared,
                                         UUID sessionId, UUID issueToken) {
         if (!prepared.result().success()) throw new IllegalArgumentException("Invalid prepared kit");
+        var account = com.wok.infantry.ammo.FormationSupplyAccount.forPlayer(player);
         int blocked = 0;
         for (PreparedStack resolved : prepared.stacks()) {
-            int slot = resolved.target().inventoryIndex();
-            ItemStack existing = player.getInventory().getItem(slot);
-            ItemStack template = resolved.stack();
-            if (existing.isEmpty()) {
-                ItemStack supplied = template.copy();
-                KitProvenance.stamp(supplied, sessionId, player.getUUID(), issueToken,
-                        slot, resolved.ammoReserveLimit());
-                player.getInventory().setItem(slot, supplied);
-            } else if (existing.is(template.getItem())
-                    && KitProvenance.isValidAtSlot(existing, sessionId, player.getUUID(), issueToken, slot)
-                    && !KitProvenance.isTransportCargo(existing)) {
-                existing.setCount(Math.max(existing.getCount(), template.getCount()));
-            } else {
-                // Never replace a legitimate cargo deployer temporarily occupying a kit slot.
-                blocked++;
+            int deficit = quantityDeficit(player, resolved, sessionId, issueToken);
+            int cost = account.policy().price(resolved.supplyKey(), true, 1);
+            int amount = Math.min(deficit, account.remaining() / cost);
+            if (amount > 0) {
+                grantQuantity(player, resolved, sessionId, issueToken, amount);
+                account.consume(amount * cost);
             }
+            if (deficit < 0 || amount < deficit) blocked++;
         }
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
         return blocked;
+    }
+
+    /** Returns -1 when unrelated cargo, a different issuance, or a different entry occupies the slot. */
+    public static int quantityDeficit(ServerPlayer player, PreparedStack resolved, UUID session, UUID token) {
+        int slot = resolved.target().inventoryIndex();
+        ItemStack current = player.getInventory().getItem(slot);
+        if (current.isEmpty()) return resolved.stack().getCount();
+        if (!current.is(resolved.stack().getItem()) || !KitProvenance.isValidAtSlot(current, session,
+                player.getUUID(), token, slot) || KitProvenance.isTransportCargo(current)) return -1;
+        String existing = KitProvenance.supplyKey(current);
+        if (!existing.isEmpty() && !existing.equals(resolved.supplyKey())) return -1;
+        return Math.max(0, resolved.stack().getCount() - current.getCount());
+    }
+
+    public static void grantQuantity(ServerPlayer player, PreparedStack resolved, UUID session, UUID token, int amount) {
+        if (amount < 1 || amount > quantityDeficit(player, resolved, session, token)) {
+            throw new IllegalArgumentException("补给数量超出当前缺额");
+        }
+        int slot = resolved.target().inventoryIndex();
+        ItemStack stack = player.getInventory().getItem(slot);
+        if (stack.isEmpty()) {
+            stack = resolved.stack().copy();
+            stack.setCount(amount);
+            KitProvenance.stamp(stack, session, player.getUUID(), token, slot, resolved.ammoReserveLimit());
+            player.getInventory().setItem(slot, stack);
+        } else {
+            stack.grow(amount);
+        }
+        KitProvenance.setSupplyKey(stack, resolved.supplyKey());
     }
 
     /** Install half of the deployment transaction; all fallible parsing happened in prepare. */
@@ -688,6 +775,7 @@ public final class LoadoutService {
             int inventoryIndex = resolved.target().inventoryIndex();
             KitProvenance.stamp(stack, sessionId, player.getUUID(), issueToken,
                     inventoryIndex, resolved.ammoReserveLimit());
+            KitProvenance.setSupplyKey(stack, resolved.supplyKey());
             player.getInventory().setItem(inventoryIndex, stack);
             if (!selectedHotbarSet && inventoryIndex >= 0 && inventoryIndex <= 8) {
                 selectedHotbar = inventoryIndex;
@@ -738,7 +826,12 @@ public final class LoadoutService {
 
     public record PreparedStack(String slotId, String displayName,
                                 LoadoutInventoryTarget target, ItemStack stack,
-                                int ammoReserveLimit) {
+                                int ammoReserveLimit, String supplyKey) {
+        public PreparedStack(String slotId, String displayName, LoadoutInventoryTarget target, ItemStack stack,
+                             int ammoReserveLimit) {
+            this(slotId, displayName, target, stack, ammoReserveLimit, "");
+        }
+
         public PreparedStack {
             slotId = Objects.requireNonNullElse(slotId, "");
             displayName = Objects.requireNonNullElse(displayName, slotId);
@@ -757,7 +850,7 @@ public final class LoadoutService {
                 stacks.forEach(stack -> {
                     if (stack != null && !stack.stack().isEmpty()) {
                         copies.add(new PreparedStack(stack.slotId(), stack.displayName(),
-                                stack.target(), stack.stack(), stack.ammoReserveLimit()));
+                                stack.target(), stack.stack(), stack.ammoReserveLimit(), stack.supplyKey()));
                     }
                 });
             }
@@ -1224,8 +1317,9 @@ public final class LoadoutService {
     private LoadoutConfigData configForPlayer(ServerPlayer player) {
         LoadoutConfigData filtered = repository.config().copy();
         FormationService formations = FormationService.get(player).orElse(null);
+        Map<String, Integer> limits = classLimits(player);
         filtered.classes().removeIf(definition -> formations == null
-                || formations.classRule(player.getUUID(), definition.id()).isEmpty());
+                || limits.getOrDefault(definition.id(), 0) <= 0);
         for (LoadoutClassDefinition definition : filtered.classes()) {
             formations.classRule(player.getUUID(), definition.id()).ifPresent(rule -> {
                 String scopedName = rule.displayName().isBlank()

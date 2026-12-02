@@ -64,7 +64,7 @@ public final class BattleService {
     BattleService(MinecraftServer server, BattleSavedData data) {
         this(server, data, (faction, formationId, callsign) -> FormationService.get(server)
                 .flatMap(service -> service.squadRule(faction, formationId, callsign.id()))
-                .map(rule -> rule.capacity()).orElse(0));
+                .map(rule -> rule.effectiveCapacity()).orElse(0));
     }
 
     /**
@@ -806,10 +806,12 @@ public final class BattleService {
         if (squadSize(player.faction, player.formationId, callsign) > 0) {
             return ActionResult.failure(ActionResult.Code.SQUAD_EXISTS, "该呼号小队已存在");
         }
+        String role = availableJoinClass(player, callsign);
+        if (role == null) return ActionResult.failure(ActionResult.Code.CLASS_LIMIT_REACHED, "该小队的可用兵种名额已满");
         long now = System.currentTimeMillis();
         player.squad = callsign;
         player.squadJoinedAtMillis = now;
-        player.assignedClassId = configuredDefaultClassId(player.faction, player.formationId);
+        player.assignedClassId = role;
         data.setLeader(player.faction, player.formationId, callsign, player.playerId);
         data.changed();
         DeploymentService.get(server).ifPresent(service ->
@@ -853,9 +855,11 @@ public final class BattleService {
             return ActionResult.failure(ActionResult.Code.SQUAD_FULL,
                     "该小队已满 " + configuredCapacity + " 人");
         }
+        String role = availableJoinClass(player, callsign);
+        if (role == null) return ActionResult.failure(ActionResult.Code.CLASS_LIMIT_REACHED, "该小队的可用兵种名额已满");
         player.squad = callsign;
         player.squadJoinedAtMillis = System.currentTimeMillis();
-        player.assignedClassId = configuredDefaultClassId(player.faction, player.formationId);
+        player.assignedClassId = role;
         data.changed();
         DeploymentService.get(server).ifPresent(service ->
                 service.onRosterChanged(player.playerId));
@@ -2247,6 +2251,18 @@ public final class BattleService {
         }
         return Math.max(0, Math.min(BattleRules.SQUAD_CAPACITY,
                 squadCapacityRules.capacityFor(faction, formationId, callsign)));
+    }
+
+    private String availableJoinClass(BattleSavedData.StoredPlayer player, SquadCallsign squad) {
+        String preferred = configuredDefaultClassId(player.faction, player.formationId);
+        Map<String, Integer> limits = FormationService.get(server)
+                .map(service -> service.classLimits(player.playerId, squad.id())).orElse(Map.of());
+        if (limits.isEmpty()) return preferred;
+        if (classUsage(player.faction, player.formationId, squad, preferred, player.playerId)
+                < limits.getOrDefault(preferred, 0)) return preferred;
+        return limits.entrySet().stream().filter(entry -> classUsage(player.faction, player.formationId,
+                squad, entry.getKey(), player.playerId) < entry.getValue()).map(Map.Entry::getKey)
+                .findFirst().orElse(null);
     }
 
     private String configuredDefaultClassId(Faction faction, String formationId) {
