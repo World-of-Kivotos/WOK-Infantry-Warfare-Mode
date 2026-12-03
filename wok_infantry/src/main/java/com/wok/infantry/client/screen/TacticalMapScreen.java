@@ -3567,6 +3567,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
             case CHARLIE -> 0xFFFFC857;
             case DELTA -> 0xFFC792EA;
             case ECHO -> 0xFFFF7EB6;
+            case FOXTROT -> 0xFF66D9EF;
         };
     }
 

@@ -14,12 +14,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BattleRulesContractTest {
     @Test
-    void fiveEightPlayerSquadsExactlyFillOneFortyPlayerFaction() {
-        assertEquals(5, SquadCallsign.values().length);
-        assertEquals(40, BattleRules.FACTION_CAPACITY);
-        assertEquals(8, BattleRules.SQUAD_CAPACITY);
+    void fourInfantryAndTwoVehicleSquadsFillOneFaction() {
+        assertEquals(6, SquadCallsign.values().length);
+        assertEquals(48, BattleRules.FACTION_CAPACITY);
+        assertEquals(10, BattleRules.SQUAD_CAPACITY);
         assertEquals(BattleRules.FACTION_CAPACITY,
-                SquadCallsign.values().length * BattleRules.SQUAD_CAPACITY);
+                java.util.Arrays.stream(SquadCallsign.values()).mapToInt(SquadCallsign::maxMembers).sum());
 
         assertEquals(SquadCallsign.values().length, BattleNetworkLimits.MAX_SQUADS);
         assertEquals(BattleRules.SQUAD_CAPACITY,
@@ -31,7 +31,7 @@ class BattleRulesContractTest {
     @Test
     void defaultClassQuotasAreBoundedPerSquadAndCannotBeMutated() {
         assertEquals(Map.of(
-                "assault", 8,
+                "assault", 10,
                 "support", 2,
                 "engineer", 2,
                 "recon", 1), BattleRules.DEFAULT_CLASS_LIMITS);

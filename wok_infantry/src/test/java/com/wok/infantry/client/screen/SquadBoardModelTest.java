@@ -86,7 +86,7 @@ class SquadBoardModelTest {
         assertEquals(Stage.READY, model.stage());
         assertEquals(List.of(SquadStatus.JOINABLE, SquadStatus.CREATABLE,
                         SquadStatus.NOT_CONFIGURED, SquadStatus.NOT_CONFIGURED,
-                        SquadStatus.NOT_CONFIGURED),
+                        SquadStatus.NOT_CONFIGURED, SquadStatus.NOT_CONFIGURED),
                 model.squads().stream().map(SquadRow::status).toList());
         SquadRow charlie = model.viewedRow();
         assertFalse(charlie.configured());

@@ -40,7 +40,7 @@ class FormationConfigDataTest {
                 .orElseThrow();
         assertTrue(academyDefault.enabled());
         assertTrue(caesarDefault.enabled());
-        assertEquals(40, academyDefault.capacity());
+        assertEquals(48, academyDefault.capacity());
         assertEquals(FormationCategory.INFANTRY, academyDefault.category());
         assertFalse(academyDefault.capabilities().outpost().enabled());
         assertTrue(academyDefault.capabilities().rally().enabled());
@@ -57,11 +57,11 @@ class FormationConfigDataTest {
                 academyDefault.capabilities().support().allowList());
         assertEquals(List.of("assault", "support", "engineer", "recon"),
                 academyDefault.classes().stream().map(FormationClassRule::classId).toList());
-        assertEquals(List.of("alpha", "bravo", "charlie", "delta", "echo"),
+        assertEquals(List.of("alpha", "bravo", "charlie", "delta", "echo", "foxtrot"),
                 academyDefault.squads().stream()
                         .map(FormationSquadDefinition::callsign).toList());
-        assertTrue(academyDefault.squads().stream()
-                .allMatch(squad -> squad.capacity() == 8));
+        assertEquals(List.of(10, 10, 10, 10, 4, 4), academyDefault.squads().stream()
+                .map(FormationSquadDefinition::capacity).toList());
         assertTrue(academyDefault.vehicles().isEmpty());
 
         FormationDefinition millennium = data.findFormation("academy",
@@ -97,7 +97,7 @@ class FormationConfigDataTest {
                 "millennium_seminar_cavalry_corps").orElseThrow();
         assertEquals("研讨会骑兵军团", cavalry.displayName());
         assertEquals(FormationCategory.ARMORED, cavalry.category());
-        assertEquals(40, cavalry.capacity());
+        assertEquals(48, cavalry.capacity());
         assertEquals(4, cavalry.vehicles().size());
         assertEquals(2, cavalry.vehicles().stream()
                 .filter(vehicle -> vehicle.entityId()
@@ -123,7 +123,7 @@ class FormationConfigDataTest {
                         + "便容易失去进攻节奏。",
                 caesar234.description());
         assertEquals(FormationCategory.MECHANIZED, caesar234.category());
-        assertEquals(40, caesar234.capacity());
+        assertEquals(48, caesar234.capacity());
         assertEquals(5, caesar234.vehicles().size());
         assertEquals(1, caesar234.vehicles().stream()
                 .filter(vehicle -> vehicle.entityId()
@@ -197,7 +197,7 @@ class FormationConfigDataTest {
         decoded.normalize();
         assertEquals(2, decoded.factions().size());
         assertEquals(Faction.BLUE, decoded.findFaction("academy").orElseThrow().battleSide());
-        assertEquals(5, decoded.findFormation("caesar", "default")
+        assertEquals(6, decoded.findFormation("caesar", "default")
                 .orElseThrow().squads().size());
         assertEquals(5, decoded.findFormation("caesar", "caesar_234_mechanized")
                 .orElseThrow().vehicles().size());
@@ -338,7 +338,7 @@ class FormationConfigDataTest {
                 Map.of());
         FormationSquadDefinition alpha = new FormationSquadDefinition(" ALPHA ", "Alpha",
                 Integer.MAX_VALUE, Map.of("assault", Integer.MAX_VALUE));
-        FormationSquadDefinition unsupported = new FormationSquadDefinition("foxtrot", "Foxtrot",
+        FormationSquadDefinition unsupported = new FormationSquadDefinition("golf", "Golf",
                 Integer.MAX_VALUE, Map.of("assault", Integer.MAX_VALUE));
         FormationSquadDefinition echo = new FormationSquadDefinition("ECHO", "Echo",
                 Integer.MAX_VALUE, Map.of("assault", Integer.MAX_VALUE));
@@ -364,9 +364,9 @@ class FormationConfigDataTest {
                 .map(FormationSquadDefinition::callsign).toList());
         assertEquals(BattleRules.SQUAD_CAPACITY,
                 normalizedFormation.findSquad("alpha").orElseThrow().capacity());
-        assertEquals(BattleRules.SQUAD_CAPACITY,
+        assertEquals(BattleRules.VEHICLE_SQUAD_CAPACITY,
                 normalizedFormation.findSquad("echo").orElseThrow().classLimit("assault", 0));
-        assertTrue(normalizedFormation.findSquad("foxtrot").isEmpty());
+        assertTrue(normalizedFormation.findSquad("golf").isEmpty());
 
         assertDiagnostic(data, FormationConfigDiagnostic.Kind.NORMALIZED,
                 "factions[0].maxPlayers", "value clamped to " + BattleRules.FACTION_CAPACITY);

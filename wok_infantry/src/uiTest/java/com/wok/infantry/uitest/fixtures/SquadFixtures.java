@@ -37,7 +37,7 @@ import java.util.UUID;
 /**
  * Client-side battle states of the preview's squad terminal ({@code 20-squad.js}) for the UI
  * acceptance: the demo squads of {@link MockData} (Alpha led by the viewer, Bravo with the
- * commander, Charlie full, Delta empty, Echo not in the formation), the class quotas, the
+ * commander, Charlie full, Delta empty, two vehicle squads), the class quotas, the
  * deployment points (2 to 16) and the deployment phases, plus the formation ballot before the
  * lock. Only the client caches are replaced — never the server — and they are re-installed at the
  * start and end of every client tick and before every GUI frame, so a heartbeat snapshot of the
@@ -261,10 +261,6 @@ public final class SquadFixtures {
         List<SquadView> squads = new ArrayList<>();
         for (MockData.SquadData data : MockData.SQUADS) {
             SquadCallsign callsign = SquadCallsign.byId(data.id()).orElseThrow();
-            if (callsign == SquadCallsign.ECHO) {
-                // Not in the locked formation: the server sends no such call sign.
-                continue;
-            }
             List<MemberView> members = new ArrayList<>();
             for (int index = 0; index < data.members().size(); index++) {
                 MockData.MemberData member = data.members().get(index);
@@ -283,6 +279,14 @@ public final class SquadFixtures {
                         memberState.hasVitals() ? member.healthRatio()
                                 : MemberView.UNKNOWN_HEALTH_RATIO));
             }
+            if ((callsign == SquadCallsign.ALPHA && leader) || callsign == SquadCallsign.CHARLIE) {
+                while (members.size() < callsign.maxMembers()) {
+                    int number = members.size() + 1;
+                    members.add(new MemberView(new UUID(0x5155AD01L + callsign.ordinal(), number), "Member" + number,
+                            true, true, 20, 20, false, false, callsign, "assault",
+                            MemberState.DEPLOYED, 1.0F));
+                }
+            }
             if (!members.isEmpty() && members.stream().noneMatch(MemberView::leader)) {
                 MemberView first = members.get(0);
                 members.set(0, new MemberView(first.playerId(), first.name(), first.online(),
@@ -291,16 +295,17 @@ public final class SquadFixtures {
             }
             UUID leaderId = members.stream().filter(MemberView::leader).map(MemberView::playerId)
                     .findFirst().orElse(null);
-            squads.add(new SquadView(callsign, leaderId, members, data.capacity(),
-                    limits(members)));
+            squads.add(new SquadView(callsign, leaderId, members,
+                    callsign.maxMembers(), limits(members, callsign.maxMembers())));
         }
+        squads.add(new SquadView(SquadCallsign.FOXTROT, null, List.of(), 4, limits(List.of(), 4)));
         SquadCallsign ownSquadCallsign = leader ? SquadCallsign.ALPHA : null;
         List<ClassQuotaView> quotas = new ArrayList<>();
         SquadView ownSquad = ownSquadCallsign == null ? null : squads.get(0);
         for (MockData.ClassData data : MockData.CLASSES) {
             int used = ownSquad == null ? 0 : (int) ownSquad.members().stream()
                     .filter(member -> member.classId().equals(data.id())).count();
-            quotas.add(new ClassQuotaView(data.id(), "", data.quota(), used));
+            quotas.add(new ClassQuotaView(data.id(), "", "assault".equals(data.id()) ? 10 : data.quota(), used));
         }
         List<DeploymentPoint> points = points(state.points(), faction);
         UUID selected = points.isEmpty() ? null
@@ -316,7 +321,7 @@ public final class SquadFixtures {
                 : new PermissionView(true, true, false, false, false, false, false);
         int members = squads.stream().mapToInt(squad -> squad.members().size()).sum();
         return new BattleSnapshot(VIEWER, faction, ownSquadCallsign, leader, false,
-                members + (leader ? 0 : 1), enemy, 40, 8, squads, List.of(), List.of(),
+                members + (leader ? 0 : 1), enemy, 48, 10, squads, List.of(), List.of(),
                 permissions, quotas, SupportView.unavailable(), deployment,
                 System.currentTimeMillis(), 0x5200L + side.ordinal() * 256L
                 + state.role().ordinal() * 16L + phase.ordinal(), context, MockData.VIEWER_CLASS,
@@ -333,12 +338,13 @@ public final class SquadFixtures {
         return "Ayane_Okusora".equals(member.name()) ? MemberState.WAITING : MemberState.DEPLOYED;
     }
 
-    private static List<ClassLimitView> limits(List<MemberView> members) {
+    private static List<ClassLimitView> limits(List<MemberView> members, int capacity) {
         List<ClassLimitView> limits = new ArrayList<>();
         for (MockData.ClassData data : MockData.CLASSES) {
             int used = (int) members.stream().filter(member -> member.classId().equals(data.id()))
                     .count();
-            limits.add(new ClassLimitView(data.id(), data.quota(), Math.min(used, data.quota())));
+            int limit = "assault".equals(data.id()) ? capacity : Math.min(capacity, data.quota());
+            limits.add(new ClassLimitView(data.id(), limit, used));
         }
         return limits;
     }

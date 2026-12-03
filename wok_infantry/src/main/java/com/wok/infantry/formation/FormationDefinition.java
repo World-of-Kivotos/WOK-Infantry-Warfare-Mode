@@ -20,7 +20,7 @@ public final class FormationDefinition {
     private String icon = "";
     private String category = FormationCategory.INFANTRY.id();
     private boolean enabled = true;
-    private int capacity = 40;
+    private int capacity = FormationValidation.MAX_PLAYERS;
     private FormationCapabilityProfile capabilities = new FormationCapabilityProfile();
     private List<FormationClassRule> classes = new ArrayList<>();
     private List<FormationSquadDefinition> squads = new ArrayList<>();

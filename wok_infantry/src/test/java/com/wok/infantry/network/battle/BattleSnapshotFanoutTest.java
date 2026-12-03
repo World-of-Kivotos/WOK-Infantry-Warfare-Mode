@@ -39,7 +39,7 @@ class BattleSnapshotFanoutTest {
             new ClassQuotaView("support", "Support", 2, 2));
 
     @Test
-    void eightyViewerFullFactionFanoutRoundTripsWithoutEnemyUuidLeakage() {
+    void ninetySixViewerFullFactionFanoutRoundTripsWithoutEnemyUuidLeakage() {
         FactionFixture blue = fullFaction(Faction.BLUE);
         FactionFixture red = fullFaction(Faction.RED);
         List<ViewerScenario> scenarios = viewerScenarios(blue, red);
@@ -70,16 +70,16 @@ class BattleSnapshotFanoutTest {
     /**
      * Repeatable capacity workload for the full {@link BattleSnapshot} DTO through
      * {@link BattleSnapshotPacket#encode(BattleSnapshotPacket, FriendlyByteBuf)}. This does
-     * not exercise Forge SimpleChannel dispatch, sockets/TCP, or 80 real client connections.
+     * not exercise Forge SimpleChannel dispatch, sockets/TCP, or 96 real client connections.
      */
     @Test
-    void sixHundredHeartbeatRoundsEncodeEightyViewerDtosIntoFriendlyByteBufs() {
+    void sixHundredHeartbeatRoundsEncodeNinetySixViewerDtosIntoFriendlyByteBufs() {
         FactionFixture blue = fullFaction(Faction.BLUE);
         FactionFixture red = fullFaction(Faction.RED);
         List<ViewerScenario> scenarios = viewerScenarios(blue, red);
         int expectedViewerCount = BattleRules.FACTION_CAPACITY * Faction.values().length;
         long expectedPacketCount = (long) HEARTBEAT_ROUNDS * expectedViewerCount;
-        assertEquals(80, expectedViewerCount);
+        assertEquals(96, expectedViewerCount);
         assertEquals(expectedViewerCount, scenarios.size());
 
         long packetCount = 0L;
@@ -125,7 +125,7 @@ class BattleSnapshotFanoutTest {
                 expectedBytesPerHeartbeat = roundEncodedBytes;
             } else {
                 assertEquals(expectedBytesPerHeartbeat, roundEncodedBytes,
-                        "Full 80-viewer heartbeat byte count changed at round "
+                        "Full 96-viewer heartbeat byte count changed at round "
                                 + heartbeatRound);
             }
         }
@@ -187,7 +187,7 @@ class BattleSnapshotFanoutTest {
         assertEquals(BattleNetworkLimits.MAX_SQUADS,
                 decoded.squads().size(), assertionContext);
         assertTrue(decoded.squads().stream().allMatch(squad ->
-                        squad.members().size() == BattleRules.SQUAD_CAPACITY),
+                        squad.members().size() == squad.callsign().maxMembers()),
                 assertionContext);
         assertNoEnemyUuidLeakage(decoded, scenario.friendly(), scenario.enemy(),
                 assertionContext);
@@ -245,7 +245,7 @@ class BattleSnapshotFanoutTest {
 
         for (SquadCallsign callsign : SquadCallsign.values()) {
             List<MemberView> members = new ArrayList<>();
-            for (int squadIndex = 0; squadIndex < BattleRules.SQUAD_CAPACITY;
+            for (int squadIndex = 0; squadIndex < callsign.maxMembers();
                  squadIndex++) {
                 UUID playerId = new UUID(playerNamespace, playerIndex + 1L);
                 boolean leader = squadIndex == 0;
@@ -262,7 +262,7 @@ class BattleSnapshotFanoutTest {
                 playerIndex++;
             }
             squads.add(new SquadView(callsign, members.get(0).playerId(), members,
-                    BattleRules.SQUAD_CAPACITY));
+                    callsign.maxMembers()));
         }
 
         List<TacticalMarker> markers = new ArrayList<>();

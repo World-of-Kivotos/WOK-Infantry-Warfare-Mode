@@ -1,5 +1,7 @@
 package com.wok.infantry.loadout;
 
+import com.wok.infantry.battle.BattleRules;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -22,7 +24,7 @@ public final class LoadoutClassDefinition {
     private List<LoadoutSlotDefinition> slotDefinitions;
 
     public LoadoutClassDefinition() {
-        this("assault", "突击兵", true, 8, true);
+        this("assault", "突击兵", true, BattleRules.SQUAD_CAPACITY, true);
         // Gson calls this constructor before assigning fields. Keeping zero here lets
         // normalize() detect a version-1 config where squadLimit did not exist yet.
         this.squadLimit = 0;
@@ -57,7 +59,7 @@ public final class LoadoutClassDefinition {
     public boolean enabled() { return "assault".equals(id) || enabled; }
     public int squadLimit() {
         if ("assault".equals(id)) {
-            squadLimit = 8;
+            squadLimit = BattleRules.SQUAD_CAPACITY;
             return squadLimit;
         }
         squadLimit = clampSquadLimit(squadLimit, id);
@@ -90,7 +92,7 @@ public final class LoadoutClassDefinition {
     public void updateMetadata(String displayName, boolean enabled, int squadLimit) {
         this.displayName = Objects.requireNonNullElse(displayName, id).trim();
         this.enabled = "assault".equals(id) || enabled;
-        this.squadLimit = "assault".equals(id) ? 8 : clampSquadLimit(squadLimit, id);
+        this.squadLimit = "assault".equals(id) ? BattleRules.SQUAD_CAPACITY : clampSquadLimit(squadLimit, id);
     }
 
     /** Version-2 required every fixed slot, even when an administrator left it empty. */
@@ -118,7 +120,7 @@ public final class LoadoutClassDefinition {
         squadLimit = clampSquadLimit(squadLimit, id);
         if ("assault".equals(id)) {
             enabled = true;
-            squadLimit = 8;
+            squadLimit = BattleRules.SQUAD_CAPACITY;
         }
 
         Set<String> ids = new HashSet<>();
@@ -247,14 +249,14 @@ public final class LoadoutClassDefinition {
         if (value <= 0) {
             return defaultSquadLimit(classId);
         }
-        return Math.min(8, value);
+        return Math.min(BattleRules.SQUAD_CAPACITY, value);
     }
 
     public static int defaultSquadLimit(String classId) {
         return switch (Objects.requireNonNullElse(classId, "assault")) {
             case "support", "engineer" -> 2;
             case "recon" -> 1;
-            default -> 8;
+            default -> BattleRules.SQUAD_CAPACITY;
         };
     }
 }

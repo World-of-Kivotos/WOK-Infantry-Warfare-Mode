@@ -1,5 +1,7 @@
 package com.wok.infantry.formation;
 
+import com.wok.infantry.battle.SquadCallsign;
+
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,7 +15,7 @@ public final class FormationSquadDefinition {
 
     private String callsign = "alpha";
     private String displayName = "Alpha";
-    private int capacity = 8;
+    private int capacity = FormationValidation.MAX_SQUAD_CAPACITY;
     private Boolean restrictedClasses;
     private Map<String, Integer> classLimits = new LinkedHashMap<>();
 
@@ -79,7 +81,7 @@ public final class FormationSquadDefinition {
         if (normalizedCallsign == null) {
             FormationValidation.add(diagnostics,
                     FormationConfigDiagnostic.Kind.REMOVED_INVALID, path,
-                    "squad has an unsupported callsign (expected alpha through echo)");
+                    "squad has an unsupported callsign (expected alpha through foxtrot)");
             return false;
         }
         if (!normalizedCallsign.equals(callsign)) {
@@ -90,7 +92,7 @@ public final class FormationSquadDefinition {
         displayName = FormationValidation.displayName(displayName, callsign,
                 path + ".displayName", diagnostics);
         capacity = FormationValidation.clamp(capacity, 1,
-                FormationValidation.MAX_SQUAD_CAPACITY, path + ".capacity", diagnostics);
+                SquadCallsign.byId(callsign).orElseThrow().maxMembers(), path + ".capacity", diagnostics);
 
         LinkedHashMap<String, Integer> normalizedLimits = new LinkedHashMap<>();
         if (classLimits != null) {

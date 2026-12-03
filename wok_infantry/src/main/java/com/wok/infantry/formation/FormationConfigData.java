@@ -1,6 +1,7 @@
 package com.wok.infantry.formation;
 
 import com.wok.infantry.battle.Faction;
+import com.wok.infantry.battle.SquadCallsign;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -150,10 +151,10 @@ public final class FormationConfigData {
         FormationDefinition caesar234Mechanized = caesar234MechanizedFormation();
         FormationConfigData data = new FormationConfigData(List.of(
                 new FactionDefinition("academy", "学院军", "学院军战场阵营",
-                        Faction.BLUE, true, 40,
+                        Faction.BLUE, true, FormationValidation.MAX_PLAYERS,
                         List.of(standard, millenniumMobile, millenniumCavalry)),
                 new FactionDefinition("caesar", "凯撒", "凯撒战场阵营",
-                        Faction.RED, true, 40,
+                        Faction.RED, true, FormationValidation.MAX_PLAYERS,
                         List.of(standard.copy(), caesar234Mechanized))));
         data.normalize();
         return data;
@@ -161,7 +162,7 @@ public final class FormationConfigData {
 
     private static FormationDefinition defaultFormation() {
         return new FormationDefinition("default", "常规编制", "默认步兵常规编制",
-                FormationCategory.INFANTRY, true, 40, defaultCapabilities(),
+                FormationCategory.INFANTRY, true, FormationValidation.MAX_PLAYERS, defaultCapabilities(),
                 defaultClasses(), defaultSquads(), List.of());
     }
 
@@ -189,7 +190,7 @@ public final class FormationConfigData {
                         + "她们以多型斯特赖克（Stryker）轮式战车为核心，在航空兵支援下可于战斗初期"
                         + "投入大量轻型装甲载具；但后劲不足、单兵装备较为平庸，不擅长长时间消耗战。",
                 "wok_infantry:textures/gui/formations/millennium_seminar_mobile.png",
-                FormationCategory.MECHANIZED, true, 40,
+                FormationCategory.MECHANIZED, true, FormationValidation.MAX_PLAYERS,
                 millenniumCapabilities(), defaultClasses(), defaultSquads(), vehicles);
     }
 
@@ -218,7 +219,7 @@ public final class FormationConfigData {
                         + "作战职能偏向机动轻步兵。其装备水平尚可，擅长在复杂战线中进行混战缠斗；"
                         + "但重型载具数量有限、战损补充缓慢，一旦脱离步兵协同或分散投入，"
                         + "便容易失去进攻节奏。",
-                FormationCategory.MECHANIZED, true, 40, defaultCapabilities(),
+                FormationCategory.MECHANIZED, true, FormationValidation.MAX_PLAYERS, defaultCapabilities(),
                 defaultClasses(), defaultSquads(), vehicles);
     }
 
@@ -239,7 +240,7 @@ public final class FormationConfigData {
         return new FormationDefinition("millennium_seminar_cavalry_corps",
                 "研讨会骑兵军团",
                 "学院军所属的研讨会装甲旅级编制。",
-                FormationCategory.ARMORED, true, 40, millenniumCavalryCapabilities(),
+                FormationCategory.ARMORED, true, FormationValidation.MAX_PLAYERS, millenniumCavalryCapabilities(),
                 defaultClasses(), defaultSquads(), vehicles);
     }
 
@@ -281,7 +282,7 @@ public final class FormationConfigData {
 
     private static List<FormationClassRule> defaultClasses() {
         return List.of(
-                new FormationClassRule("assault", "突击兵", 8, Map.of()),
+                new FormationClassRule("assault", "突击兵", FormationValidation.MAX_SQUAD_CAPACITY, Map.of()),
                 new FormationClassRule("support", "支援兵", 2, Map.of()),
                 new FormationClassRule("engineer", "工程兵", 2, Map.of()),
                 new FormationClassRule("recon", "侦察兵", 1, Map.of()));
@@ -289,14 +290,16 @@ public final class FormationConfigData {
 
     private static List<FormationSquadDefinition> defaultSquads() {
         LinkedHashMap<String, Integer> limits = new LinkedHashMap<>();
-        limits.put("assault", 8);
+        limits.put("assault", FormationValidation.MAX_SQUAD_CAPACITY);
         limits.put("support", 2);
         limits.put("engineer", 2);
         limits.put("recon", 1);
         List<FormationSquadDefinition> squads = new ArrayList<>();
-        for (String callsign : List.of("alpha", "bravo", "charlie", "delta", "echo")) {
+        for (SquadCallsign slot : SquadCallsign.values()) {
+            String callsign = slot.id();
+            limits.put("assault", slot.maxMembers());
             String display = Character.toUpperCase(callsign.charAt(0)) + callsign.substring(1);
-            squads.add(new FormationSquadDefinition(callsign, display, 8, limits));
+            squads.add(new FormationSquadDefinition(callsign, display + (slot.vehicleSquad() ? " 载具队" : " 步兵队"), slot.maxMembers(), limits));
         }
         return List.copyOf(squads);
     }

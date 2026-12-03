@@ -139,7 +139,7 @@ class SquadRosterModelTest {
     }
 
     @Test
-    void atMostEightRowsAndLongTitlesEndInAnEllipsis() {
+    void atMostTenRowsAndLongTitlesEndInAnEllipsis() {
         List<MemberView> members = new ArrayList<>();
         for (int i = 1; i <= 10; i++) {
             members.add(member(i, "M" + i, MemberState.DEPLOYED, 1.0F, false, false));
@@ -148,7 +148,7 @@ class SquadRosterModelTest {
         Roster roster = SquadRosterModel.build(squad, VIEWER, true,
                 "一个非常非常非常非常长的小队名字", m -> CLASSES.get(m.classId()), ZH,
                 HudTestSupport::width);
-        assertEquals(8, roster.rows().size());
+        assertEquals(10, roster.rows().size());
         assertEquals("10/10", roster.count());
         assertTrue(roster.titleTruncated());
         assertTrue(SquadRosterModel.TITLE_X + HudTestSupport.width(roster.title())

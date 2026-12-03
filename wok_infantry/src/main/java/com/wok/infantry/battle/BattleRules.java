@@ -8,8 +8,12 @@ import java.util.Map;
 import java.util.Objects;
 
 public final class BattleRules {
-    public static final int FACTION_CAPACITY = 40;
-    public static final int SQUAD_CAPACITY = 8;
+    public static final int SQUAD_CAPACITY = 10;
+    public static final int VEHICLE_SQUAD_CAPACITY = 4;
+    public static final int INFANTRY_SQUADS = 4;
+    public static final int VEHICLE_SQUADS = 2;
+    public static final int FACTION_CAPACITY = INFANTRY_SQUADS * SQUAD_CAPACITY
+            + VEHICLE_SQUADS * VEHICLE_SQUAD_CAPACITY;
     public static final int ADMIN_PERMISSION_LEVEL = 2;
     /** A kick must remain authoritative long enough for the leader to manage the roster. */
     public static final long SQUAD_KICK_REJOIN_COOLDOWN_MILLIS = 60_000L;
@@ -38,7 +42,7 @@ public final class BattleRules {
     public static final int MAX_MARKERS_PER_CREATOR = 12;
     public static final int MAX_PERSISTED_MARKERS = MAX_MARKERS_PER_FACTION * 2;
     public static final int MAX_MARKER_LOAD_SCAN = MAX_PERSISTED_MARKERS * 4;
-    /** At most one leader per active squad, and each faction holds at most 40 players. */
+    /** At most one leader per active squad, and each faction holds at most FACTION_CAPACITY players. */
     public static final int MAX_PERSISTED_LEADERS = FACTION_CAPACITY * 2;
     public static final int MAX_LEADER_LOAD_SCAN = MAX_PERSISTED_LEADERS * 4;
     public static final int MAX_COMMANDER_LOAD_SCAN = 8;
@@ -60,7 +64,7 @@ public final class BattleRules {
 
     static {
         LinkedHashMap<String, Integer> limits = new LinkedHashMap<>();
-        limits.put("assault", 8);
+        limits.put("assault", SQUAD_CAPACITY);
         limits.put("support", 2);
         limits.put("engineer", 2);
         limits.put("recon", 1);

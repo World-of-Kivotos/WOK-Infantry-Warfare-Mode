@@ -580,7 +580,7 @@ public final class AdminLoadoutScreen extends Screen {
         addRenderableWidget(classNameField);
         int limitWidth = Math.min(100, fieldWidth);
         classLimitField = editBox(fieldX, 106, limitWidth,
-                "每小队名额", 1, Integer.toString(creatingClass ? 1 : rule.squadLimit()));
+                "每小队名额", 2, Integer.toString(creatingClass ? 1 : rule.squadLimit()));
         addRenderableWidget(classLimitField);
         FormationDefinition formation = selectedFormation();
         int classIndex = formation == null ? -1 : java.util.stream.IntStream
@@ -725,7 +725,7 @@ public final class AdminLoadoutScreen extends Screen {
                         : "内部 ID: " + selectedClassId,
                 width / 2, 45, 0x9AA4B2);
         graphics.drawString(font, "职业显示名称", classNameField.getX(), 66, 0xA8C7E8, false);
-        graphics.drawString(font, "每小队名额（1–8）", classLimitField.getX(), 96, 0xA8C7E8, false);
+        graphics.drawString(font, "每小队名额（1–10）", classLimitField.getX(), 96, 0xA8C7E8, false);
         graphics.drawString(font, "显示顺序", classLimitField.getX()
                 + classLimitField.getWidth() + 8, 96, 0xA8C7E8, false);
         FormationDefinition formation = selectedFormation();

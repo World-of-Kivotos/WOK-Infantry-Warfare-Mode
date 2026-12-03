@@ -16,7 +16,7 @@ public final class FormationClassRule {
     public static final int MAX_ALLOWED_ENTRIES_PER_SLOT = 64;
     private String classId = "assault";
     private String displayName = "";
-    private int squadLimit = 8;
+    private int squadLimit = FormationValidation.MAX_SQUAD_CAPACITY;
     private Map<String, List<String>> allowedEntries = new LinkedHashMap<>();
 
     public FormationClassRule() {

@@ -2,6 +2,7 @@ package com.wok.infantry.network.battle;
 
 import com.wok.infantry.support.SupportRegistry;
 import com.wok.infantry.battle.BattleRules;
+import com.wok.infantry.battle.SquadCallsign;
 import com.wok.infantry.battle.FormationContextView;
 import com.wok.infantry.support.SupportDefinition;
 import com.wok.infantry.support.SupportOptionView;
@@ -34,7 +35,7 @@ public final class BattleNetworkLimits {
     public static final int MAX_CONTEXT_ID_LENGTH = FormationContextView.MAX_ID_LENGTH;
     public static final int MAX_CONTEXT_NAME_LENGTH = FormationContextView.MAX_NAME_LENGTH;
 
-    public static final int MAX_SQUADS = 5;
+    public static final int MAX_SQUADS = SquadCallsign.values().length;
     public static final int MAX_MEMBERS_PER_SQUAD = BattleRules.SQUAD_CAPACITY;
     public static final int MAX_ALLIED_POSITIONS = BattleRules.FACTION_CAPACITY;
     public static final int MAX_MARKERS = BattleRules.MAX_MARKERS_PER_FACTION;

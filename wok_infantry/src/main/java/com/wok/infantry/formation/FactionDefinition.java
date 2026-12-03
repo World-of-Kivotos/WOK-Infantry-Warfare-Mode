@@ -19,7 +19,7 @@ public final class FactionDefinition {
     /** Gson-facing lower-case id; use {@link #battleSide()} from Java. */
     private String battleSide = "blue";
     private boolean enabled = true;
-    private int maxPlayers = 40;
+    private int maxPlayers = FormationValidation.MAX_PLAYERS;
     private List<FormationDefinition> formations = new ArrayList<>();
 
     public FactionDefinition() {

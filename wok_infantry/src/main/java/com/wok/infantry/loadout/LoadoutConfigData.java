@@ -1,5 +1,7 @@
 package com.wok.infantry.loadout;
 
+import com.wok.infantry.battle.BattleRules;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -87,7 +89,7 @@ public final class LoadoutConfigData {
 
     public static LoadoutConfigData defaultConfig() {
         LoadoutConfigData data = new LoadoutConfigData();
-        data.classes.add(defaultClass("assault", "突击兵", 8));
+        data.classes.add(defaultClass("assault", "突击兵", BattleRules.SQUAD_CAPACITY));
         data.classes.add(defaultClass("support", "支援兵", 2));
         data.classes.add(defaultClass("engineer", "工程兵", 2));
         data.classes.add(defaultClass("recon", "侦察兵", 1));

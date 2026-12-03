@@ -40,7 +40,7 @@ public final class FormationClassEditor {
         }
         if (editsMetadata
                 && (squadLimit < 1 || squadLimit > BattleRules.SQUAD_CAPACITY)) {
-            throw new IllegalArgumentException("每小队职业名额必须为 1–8");
+            throw new IllegalArgumentException("每小队职业名额必须为 1–10");
         }
         FormationClassRule existing = targetFormation.findClass(normalizedClassId).orElse(null);
         List<FormationClassRule> classes = new ArrayList<>();

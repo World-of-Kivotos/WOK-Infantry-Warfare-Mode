@@ -158,7 +158,7 @@ test('current Java model permits slash in entry IDs but not in class or slot IDs
 
 test('assault crate auto-insertion is caught before strict native decoding', () => {
   const c=fixture(),role=c.loadouts.classes[0],formation=c.formations.factions[0].formations[0];
-  role.id='assault'; formation.classes[0].classId='assault'; formation.squads[0].classLimits={assault:8};
+  role.id='assault'; role.squadLimit=10; formation.classes[0].classId='assault'; formation.squads[0].classLimits={assault:8};
   role.slotDefinitions.push({id:'gadget_two',displayName:'道具二',target:'HOTBAR_2',required:false});
   role.slots.gadget_two=[];
   assert(C.validate(c).errors.some(e=>e.includes('assault.gadget_two')&&e.includes('独立自定义职业池')));
@@ -206,4 +206,15 @@ test('restricted squads and formation prices survive archive export and clone wi
   assert.deepEqual(C.exportArchive(c).formations,c.formations);
   copy.capabilities.supply.ammo[key]=0;
   assert(C.validate(c).errors.length > 0);
+});
+
+test('six squad defaults and vehicle limits match the game', () => {
+  const data=fixture(), faction=data.formations.factions[0], form=faction.formations[0];
+  faction.maxPlayers=form.capacity=48;
+  form.classes[0].squadLimit=data.loadouts.classes[0].squadLimit=10;
+  form.squads=C.defaultSquads(form.classes);
+  assert.deepEqual(form.squads.map(s=>s.capacity),[10,10,10,10,4,4]);
+  assert.deepEqual(C.validate(data).errors,[]);
+  form.squads[5].capacity=5;
+  assert(C.validate(data).errors.some(e=>e.includes('squads[5].capacity')));
 });

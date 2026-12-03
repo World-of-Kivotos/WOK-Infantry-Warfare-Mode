@@ -758,7 +758,7 @@ public final class SquadBoardModel {
         return authority;
     }
 
-    /** All five call signs in order. */
+    /** All six call signs in order. */
     public List<SquadRow> squads() {
         return squads;
     }

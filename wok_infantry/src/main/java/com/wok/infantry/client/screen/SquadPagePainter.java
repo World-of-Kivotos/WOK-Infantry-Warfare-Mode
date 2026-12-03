@@ -24,7 +24,7 @@ import java.util.UUID;
 /**
  * Squad page of the battle terminal (preview {@code 20-squad.js} {@code newSquadsPage}).
  *
- * <p>Wide (content ≥ {@value #WIDE_MIN_WIDTH}): the five call signs as a strip on top, the viewed
+ * <p>Wide (content ≥ {@value #WIDE_MIN_WIDTH}): the six call signs as a strip on top, the viewed
  * squad's roster below and a right column with "我的状态", "指挥官" and "阵营兵力". Narrow (on the
  * D2 device also 640×336 and 640×360): the call-sign list and the commander on the left (plus the
  * faction strength when it fits), the roster on the right. Under
@@ -110,7 +110,7 @@ final class SquadPagePainter implements SquadScreen.Painter {
                     kv * (metrics.tight() ? 1 : 2) + metrics.buttonHeight() + 3 + 9, true);
             int factionHeight = SquadBoardBlocks.panelHeight(metrics, 29, true);
             int minimumList = SquadBoardBlocks.panelHeight(metrics,
-                    5 * (metrics.tight() ? 22 : 26) + 1, true);
+                    SquadCallsign.values().length * (metrics.tight() ? 22 : 26) + 1, true);
             boolean withFaction = left.height() - commanderHeight - factionHeight - 2 * gap
                     >= minimumList;
             List<UiRect> parts = withFaction
@@ -151,9 +151,11 @@ final class SquadPagePainter implements SquadScreen.Painter {
 
     private void addStrip(SquadBoardModel model) {
         UiRect inner = strip.inset(1);
-        List<UiRect> cells = inner.cols(1, UiRect.Size.STAR, UiRect.Size.STAR, UiRect.Size.STAR,
-                UiRect.Size.STAR, UiRect.Size.STAR);
         List<SquadBoardModel.SquadRow> rows = model.squads();
+        if (rows.isEmpty()) return;
+        UiRect.Size[] widths = new UiRect.Size[rows.size()];
+        java.util.Arrays.fill(widths, UiRect.Size.STAR);
+        List<UiRect> cells = inner.cols(1, widths);
         for (int index = 0; index < rows.size() && index < cells.size(); index++) {
             SquadBoardModel.SquadRow row = rows.get(index);
             SquadCallsign callsign = row.callsign();

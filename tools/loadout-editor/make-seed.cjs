@@ -18,7 +18,18 @@ for(const [f,fm] of [[academy,mobile],[caesar,red]]){
 // repair of the live configuration and must never overwrite that configuration.
 const ids=new Set(formations.factions.flatMap(f=>f.formations.flatMap(fm=>fm.classes.map(r=>r.classId))));
 loadouts.classes=loadouts.classes.filter(c=>ids.has(c.id));
+for(const f of formations.factions){
+ f.maxPlayers=48;
+ for(const fm of f.formations){
+  fm.capacity=48;
+  for(const r of fm.classes) if(r.squadLimit===8){
+   r.squadLimit=10;
+   loadouts.classes.find(c=>c.id===r.classId).squadLimit=10;
+  }
+  fm.squads=C.defaultSquads(fm.classes);
+ }
+}
 const catalog={format:C.constants.FORMAT,version:1,exportedAt:'2026-09-06T00:00:00Z',formations,loadouts};
 const r=C.validate(catalog);if(r.errors.length)throw Error(r.errors.join('\n'));
-fs.writeFileSync(path.join(__dirname,'seed.js'),'window.WOK_EDITOR_SEED = '+JSON.stringify({source:'演示目录 · 2026-09-05 测试快照的两套编制，非服务器完整配置',catalog})+';\n');
+fs.writeFileSync(path.join(__dirname,'seed.js'),'window.WOK_EDITOR_SEED = '+JSON.stringify({source:'演示目录 · 2026-09-05 测试快照改编的六队示例，非服务器完整配置',catalog})+';\n');
 console.log(JSON.stringify({factions:formations.factions.length,classes:loadouts.classes.length,errors:r.errors.length,warnings:r.warnings.length}));

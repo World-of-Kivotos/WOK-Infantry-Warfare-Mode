@@ -14,7 +14,7 @@ final class FormationClassEditorTest {
         FormationConfigData original = FormationConfigData.defaultConfig();
 
         FormationConfigData renamed = FormationClassEditor.apply(original,
-                "academy", "default", "assault", "突破手", 8,
+                "academy", "default", "assault", "突破手", 10,
                 FormationClassEditAction.UPDATE);
 
         assertEquals("突破手", rule(renamed, "academy", "default", "assault")
@@ -97,7 +97,7 @@ final class FormationClassEditorTest {
         assertEquals("assault", formation.defaultClass().orElseThrow().classId());
         formation.squads().forEach(squad -> {
             assertEquals(2, squad.classLimit("support", 0));
-            assertEquals(8, squad.classLimit("assault", 0));
+            assertEquals(squad.capacity(), squad.classLimit("assault", 0));
         });
     }
 

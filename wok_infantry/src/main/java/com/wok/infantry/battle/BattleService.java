@@ -806,6 +806,18 @@ public final class BattleService {
         if (squadSize(player.faction, player.formationId, callsign) > 0) {
             return ActionResult.failure(ActionResult.Code.SQUAD_EXISTS, "该呼号小队已存在");
         }
+        // Different formations may reuse a callsign, but share the side's squad budget.
+        boolean vehicle = callsign.vehicleSquad();
+        int maxSquads = vehicle ? BattleRules.VEHICLE_SQUADS : BattleRules.INFANTRY_SQUADS;
+        long active = data.players().stream()
+                .filter(member -> member.faction == player.faction && member.squad != null
+                        && member.squad.vehicleSquad() == vehicle)
+                .map(member -> new RosterKey(member.faction, member.formationId, member.squad))
+                .distinct().count();
+        if (active >= maxSquads) {
+            return ActionResult.failure(ActionResult.Code.SQUAD_FULL,
+                    vehicle ? "本方已有两支载具队" : "本方已有四支步兵队");
+        }
         String role = availableJoinClass(player, callsign);
         if (role == null) return ActionResult.failure(ActionResult.Code.CLASS_LIMIT_REACHED, "该小队的可用兵种名额已满");
         long now = System.currentTimeMillis();
@@ -2249,7 +2261,7 @@ public final class BattleService {
         if (faction == null || formationId == null || callsign == null) {
             return 0;
         }
-        return Math.max(0, Math.min(BattleRules.SQUAD_CAPACITY,
+        return Math.max(0, Math.min(callsign.maxMembers(),
                 squadCapacityRules.capacityFor(faction, formationId, callsign)));
     }
 

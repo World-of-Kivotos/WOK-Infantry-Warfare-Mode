@@ -36,7 +36,7 @@ public final class WokHudLayout {
     public static final int TIGHT_HEIGHT = 280;
     public static final int ROSTER_WIDTH_NARROW = 116;
     public static final int ROSTER_WIDTH = 172;
-    public static final int MAX_ROSTER_ROWS = 8;
+    public static final int MAX_ROSTER_ROWS = com.wok.infantry.battle.BattleRules.SQUAD_CAPACITY;
     public static final int ROW_HEIGHT_TIGHT = 10;
     public static final int ROW_HEIGHT = 12;
     public static final int HEADER_HEIGHT_TIGHT = 11;

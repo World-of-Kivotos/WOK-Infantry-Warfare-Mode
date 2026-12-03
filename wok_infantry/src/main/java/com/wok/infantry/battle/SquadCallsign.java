@@ -3,13 +3,22 @@ package com.wok.infantry.battle;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Fixed squad slots. Five eight-player squads exactly fill one forty-player faction. */
+/** Fixed squad slots. The first four slots are infantry, the last two are vehicle crews. */
 public enum SquadCallsign {
     ALPHA("alpha"),
     BRAVO("bravo"),
     CHARLIE("charlie"),
     DELTA("delta"),
-    ECHO("echo");
+    ECHO("echo"),
+    FOXTROT("foxtrot");
+
+    public boolean vehicleSquad() {
+        return this == ECHO || this == FOXTROT;
+    }
+
+    public int maxMembers() {
+        return vehicleSquad() ? BattleRules.VEHICLE_SQUAD_CAPACITY : BattleRules.SQUAD_CAPACITY;
+    }
 
     private final String id;
 

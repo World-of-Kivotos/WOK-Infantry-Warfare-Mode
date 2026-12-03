@@ -57,7 +57,7 @@ public final class BattleNetwork {
      * (formation context, viewer class, kick cooldowns).
      * 22: named reinforcement routes and formation vehicle configuration, plus one built-in support option.
      */
-    public static final String PROTOCOL_VERSION = "24";
+    public static final String PROTOCOL_VERSION = "25";
 
     public static final int C2S_OPEN_ID = 0;
     public static final int C2S_SNAPSHOT_REQUEST_ID = 1;
@@ -373,7 +373,7 @@ public final class BattleNetwork {
             } else if (ServerRequestLimiter.allow(actor,
                     ServerRequestLimiter.Kind.SNAPSHOT_RESPONSE)) {
                 // Other faction members receive the change on the fixed one-second heartbeat.
-                // This coalesces simultaneous 40v40 mutations and avoids request amplification.
+                // This coalesces simultaneous 48v48 mutations and avoids request amplification.
                 sendSnapshotToPlayer(service, actor, BattleOpenTarget.NONE);
             }
         });

@@ -52,7 +52,7 @@ class BattleSnapshotCodecTest {
             false, false, true, true, true, false, true);
 
     @Test
-    void exactFortyPlayerFactionRoundTripsAtEverySquadBoundary() {
+    void exactFortyEightPlayerFactionRoundTripsAtEverySquadBoundary() {
         List<SquadView> squads = fullFactionSquads();
         List<MemberPosition> positions = squads.stream()
                 .flatMap(squad -> squad.members().stream())
@@ -65,7 +65,7 @@ class BattleSnapshotCodecTest {
                 100.0D, 64.0D, 200.0D, 100.0D, 200.0D,
                 creatorId, SquadCallsign.ALPHA, 1_000L, 2_000L);
         BattleSnapshot original = snapshot(squads, positions, List.of(marker),
-                LEADER_PERMISSIONS, emptyDeployment(), 40, 40);
+                LEADER_PERMISSIONS, emptyDeployment(), 48, 48);
 
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
@@ -73,10 +73,10 @@ class BattleSnapshotCodecTest {
             BattleSnapshot decoded = BattleSnapshotCodec.decode(buffer);
 
             assertEquals(original, decoded);
-            assertEquals(5, decoded.squads().size());
-            assertEquals(40, decoded.squads().stream()
+            assertEquals(6, decoded.squads().size());
+            assertEquals(48, decoded.squads().stream()
                     .mapToInt(squad -> squad.members().size()).sum());
-            assertEquals(40, decoded.alliedPositions().size());
+            assertEquals(48, decoded.alliedPositions().size());
             assertEquals(LEADER_PERMISSIONS, decoded.permissions());
             assertEquals(0, buffer.readableBytes());
         } finally {
@@ -85,18 +85,18 @@ class BattleSnapshotCodecTest {
     }
 
     @Test
-    void encoderRejectsSixthSquadAndNinthMember() {
-        List<SquadView> sixSquads = new ArrayList<>(fullFactionSquads());
-        sixSquads.add(new SquadView(SquadCallsign.ALPHA, null, List.of(),
+    void encoderRejectsSeventhSquadAndEleventhMember() {
+        List<SquadView> sevenSquads = new ArrayList<>(fullFactionSquads());
+        sevenSquads.add(new SquadView(SquadCallsign.ALPHA, null, List.of(),
                 BattleRules.SQUAD_CAPACITY));
-        assertEncodeRejected(snapshot(sixSquads, List.of(), List.of(), LEADER_PERMISSIONS,
-                emptyDeployment(), 40, 40));
+        assertEncodeRejected(snapshot(sevenSquads, List.of(), List.of(), LEADER_PERMISSIONS,
+                emptyDeployment(), 48, 48));
 
-        List<MemberView> nineMembers = membersFor(SquadCallsign.ALPHA, 9, 100);
+        List<MemberView> elevenMembers = membersFor(SquadCallsign.ALPHA, 11, 100);
         SquadView oversizedSquad = new SquadView(SquadCallsign.ALPHA,
-                nineMembers.get(0).playerId(), nineMembers, BattleRules.SQUAD_CAPACITY);
+                elevenMembers.get(0).playerId(), elevenMembers, BattleRules.SQUAD_CAPACITY);
         assertEncodeRejected(snapshot(List.of(oversizedSquad), List.of(), List.of(),
-                LEADER_PERMISSIONS, emptyDeployment(), 9, 0));
+                LEADER_PERMISSIONS, emptyDeployment(), 11, 0));
     }
 
     @Test
@@ -270,7 +270,7 @@ class BattleSnapshotCodecTest {
 
     @Test
     void dynamicSupportCatalogUsesCurrentProtocolAndItsExactWireLimit() {
-        assertEquals("24", BattleNetwork.PROTOCOL_VERSION);
+        assertEquals("25", BattleNetwork.PROTOCOL_VERSION);
         assertEquals(33, BattleNetworkLimits.MAX_SUPPORT_OPTIONS);
 
         List<SupportOptionView> options = new ArrayList<>();
@@ -414,7 +414,7 @@ class BattleSnapshotCodecTest {
 
     @Test
     void everyMemberStateAndHealthRatioRoundTrips() {
-        assertEquals("24", BattleNetwork.PROTOCOL_VERSION);
+        assertEquals("25", BattleNetwork.PROTOCOL_VERSION);
         SquadView squad = new SquadView(SquadCallsign.ALPHA, playerId(1), List.of(
                 stateMember(1, true, MemberState.DEPLOYED, 0.75F),
                 stateMember(2, false, MemberState.DOWNED, 0.05F),
@@ -498,7 +498,7 @@ class BattleSnapshotCodecTest {
 
     @Test
     void protocolTwentyViewerContextAndSquadClassLimitsRoundTrip() {
-        assertEquals("24", BattleNetwork.PROTOCOL_VERSION);
+        assertEquals("25", BattleNetwork.PROTOCOL_VERSION);
         SquadView alpha = limitedSquad(SquadCallsign.ALPHA, 1, 3, 6,
                 List.of(new ClassLimitView("support", 1, 1),
                         new ClassLimitView("assault", 4, 2),
@@ -700,11 +700,11 @@ class BattleSnapshotCodecTest {
         List<SquadView> squads = new ArrayList<>();
         int firstPlayerIndex = 1;
         for (SquadCallsign callsign : SquadCallsign.values()) {
-            List<MemberView> members = membersFor(callsign, BattleRules.SQUAD_CAPACITY,
+            List<MemberView> members = membersFor(callsign, callsign.maxMembers(),
                     firstPlayerIndex);
             squads.add(new SquadView(callsign, members.get(0).playerId(), members,
-                    BattleRules.SQUAD_CAPACITY));
-            firstPlayerIndex += BattleRules.SQUAD_CAPACITY;
+                    callsign.maxMembers()));
+            firstPlayerIndex += callsign.maxMembers();
         }
         return squads;
     }

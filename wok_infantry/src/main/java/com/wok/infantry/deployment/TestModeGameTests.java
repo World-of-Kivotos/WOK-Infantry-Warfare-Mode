@@ -168,8 +168,9 @@ public final class TestModeGameTests {
         ServerPlayer administrator = new FakePlayer(server.overworld(),
                 new GameProfile(playerId, "wok-test-start")) {
             @Override
-            public boolean hasPermissions(int permissionLevel) {
-                return true;
+            public int getPermissionLevel() {
+                // The vote command reads the level captured by createCommandSourceStack().
+                return com.wok.infantry.battle.BattleRules.ADMIN_PERMISSION_LEVEL;
             }
         };
         try {
@@ -270,8 +271,9 @@ public final class TestModeGameTests {
         ServerPlayer administrator = new FakePlayer(server.overworld(),
                 new GameProfile(playerId, "wok-test-refused")) {
             @Override
-            public boolean hasPermissions(int permissionLevel) {
-                return true;
+            public int getPermissionLevel() {
+                // The vote command reads the level captured by createCommandSourceStack().
+                return com.wok.infantry.battle.BattleRules.ADMIN_PERMISSION_LEVEL;
             }
         };
         try {

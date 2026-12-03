@@ -12,7 +12,8 @@
   const TARGETS = Object.freeze(['HOTBAR_1','HOTBAR_2','HOTBAR_3','HOTBAR_4','HOTBAR_5','HOTBAR_6','HOTBAR_7','HOTBAR_8','HOTBAR_9','OFFHAND','ARMOR_HEAD','ARMOR_CHEST','ARMOR_LEGS','ARMOR_FEET']);
   const CATEGORIES = Object.freeze(['infantry','armored','motorized','mechanized','special']);
   const VEHICLE_TYPES = Object.freeze({light:'轻型载具',heavy:'重型载具',aircraft:'飞行器',fixed_wing:'固定翼'});
-  const CALLSIGNS = Object.freeze(['alpha','bravo','charlie','delta','echo']);
+  const CALLSIGNS = Object.freeze(['alpha','bravo','charlie','delta','echo','foxtrot']);
+  const squadCapacity = id => id === 'echo' || id === 'foxtrot' ? 4 : 10;
   const ID = /^[a-z0-9_.-]{1,64}$/;
   const ENTRY_ID = /^[a-z0-9_./-]{1,64}$/;
   const RESOURCE = /^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
@@ -175,8 +176,8 @@
     classes.forEach((cl, i) => {
       const p = 'loadouts.classes[' + i + ']';
       if (!fields(cl, ['id','displayName','enabled','squadLimit','slots','slotDefinitions'], p)) return;
-      id(cl.id, p + '.id'); str(cl.displayName, p + '.displayName', 80); bool(cl.enabled, p + '.enabled'); integer(cl.squadLimit, p + '.squadLimit', 1, 8);
-      if (cl.id === 'assault' && (cl.enabled !== true || cl.squadLimit !== 8)) err(p, '旧 assault 安全职业必须 enabled=true、squadLimit=8');
+      id(cl.id, p + '.id'); str(cl.displayName, p + '.displayName', 80); bool(cl.enabled, p + '.enabled'); integer(cl.squadLimit, p + '.squadLimit', 1, 10);
+      if (cl.id === 'assault' && (cl.enabled !== true || cl.squadLimit !== 10)) err(p, '旧 assault 安全职业必须 enabled=true、squadLimit=10');
       classById.set(cl.id, cl);
       const slots = arr(cl.slotDefinitions, p + '.slotDefinitions', 14);
       const entries = map(cl.slots, p + '.slots', 14);
@@ -224,7 +225,7 @@
       const p = 'formations.factions[' + fi + ']';
       if (!fields(f, ['id','displayName','description','battleSide','enabled','maxPlayers','formations'], p)) return;
       id(f.id, p + '.id'); str(f.displayName, p + '.displayName', 40, false, true); str(f.description, p + '.description', 512, true, true);
-      choice(f.battleSide, ['blue','red'], p + '.battleSide'); bool(f.enabled, p + '.enabled'); integer(f.maxPlayers, p + '.maxPlayers', 1, 40);
+      choice(f.battleSide, ['blue','red'], p + '.battleSide'); bool(f.enabled, p + '.enabled'); integer(f.maxPlayers, p + '.maxPlayers', 1, 48);
       const forms = arr(f.formations, p + '.formations', 32);
       unique(forms, 'id', p + '.formations');
       if (f.enabled && !forms.some(x => x && x.enabled)) err(p, '启用阵营至少需要一个已启用编制，否则游戏会禁用阵营');
@@ -232,9 +233,9 @@
         const fp = p + '.formations[' + index + ']';
         if (!fields(form, ['id','displayName','description','icon','category','enabled','capacity','capabilities','classes','squads','vehicles'], fp)) return;
         id(form.id, fp + '.id'); str(form.displayName, fp + '.displayName', 40, false, true); str(form.description, fp + '.description', 512, true, true);
-        resource(form.icon, fp + '.icon', 128, true); choice(form.category, CATEGORIES, fp + '.category'); bool(form.enabled, fp + '.enabled'); integer(form.capacity, fp + '.capacity', 1, Number.isInteger(f.maxPlayers) ? f.maxPlayers : 40);
+        resource(form.icon, fp + '.icon', 128, true); choice(form.category, CATEGORIES, fp + '.category'); bool(form.enabled, fp + '.enabled'); integer(form.capacity, fp + '.capacity', 1, Number.isInteger(f.maxPlayers) ? f.maxPlayers : 48);
         const rules = arr(form.classes, fp + '.classes', 64);
-        const squads = arr(form.squads, fp + '.squads', 5);
+        const squads = arr(form.squads, fp + '.squads', CALLSIGNS.length);
         const vehicles = arr(form.vehicles, fp + '.vehicles', 64);
         unique(rules, 'classId', fp + '.classes'); unique(squads, 'callsign', fp + '.squads'); unique(vehicles, 'id', fp + '.vehicles');
         if (form.enabled && (!rules.length || !squads.length)) err(fp, '启用编制必须有职业和小队');
@@ -242,7 +243,7 @@
         rules.forEach((rule, ri) => {
           const rp = fp + '.classes[' + ri + ']';
           if (!fields(rule, ['classId','displayName','squadLimit','allowedEntries'], rp)) return;
-          id(rule.classId, rp + '.classId'); str(rule.displayName, rp + '.displayName', 40, true, true); integer(rule.squadLimit, rp + '.squadLimit', 1, 8);
+          id(rule.classId, rp + '.classId'); str(rule.displayName, rp + '.displayName', 40, true, true); integer(rule.squadLimit, rp + '.squadLimit', 1, 10);
           const backing = classById.get(rule.classId);
           if (!backing) err(rp, '引用不存在的职业装备池：' + rule.classId);
           const owners = classOwners.get(rule.classId) || []; owners.push(f.id + '/' + form.id); classOwners.set(rule.classId, owners);
@@ -259,10 +260,10 @@
         squads.forEach((squad, si) => {
           const sp = fp + '.squads[' + si + ']';
           if (!fields(squad, ['callsign','displayName','capacity','classLimits', ...(object(squad) && own(squad,'restrictedClasses') ? ['restrictedClasses'] : [])], sp)) return;
-          choice(squad.callsign, CALLSIGNS, sp + '.callsign'); str(squad.displayName, sp + '.displayName', 40, false, true); integer(squad.capacity, sp + '.capacity', 1, 8);
+          choice(squad.callsign, CALLSIGNS, sp + '.callsign'); str(squad.displayName, sp + '.displayName', 40, false, true); integer(squad.capacity, sp + '.capacity', 1, squadCapacity(squad.callsign));
           Object.entries(map(squad.classLimits, sp + '.classLimits')).forEach(([classId, limit]) => {
             if (!ruleIds.has(classId)) err(sp + '.classLimits.' + classId, '配额引用不属于本编制的职业');
-            integer(limit, sp + '.classLimits.' + classId, 0, Number.isInteger(squad.capacity) ? squad.capacity : 8);
+            integer(limit, sp + '.classLimits.' + classId, 0, Number.isInteger(squad.capacity) ? squad.capacity : squadCapacity(squad.callsign));
           });
           if (own(squad, 'restrictedClasses') && squad.restrictedClasses !== true) err(sp + '.restrictedClasses', '名单模式应为 true；继承模式请省略该字段');
           const slots = rules.reduce((sum, r) => sum + (r ? (squad.classLimits?.[r.classId] ?? (squad.restrictedClasses ? 0 : r.squadLimit)) : 0), 0);
@@ -472,6 +473,16 @@
     return {catalog,conflicts};
   }
 
-  return Object.freeze({parse, clone, assertEditable, validate, cloneFormation, exportArchive, mergeCatalog,
+  function defaultSquads(classes) {
+    return CALLSIGNS.map(callsign => {
+      const capacity = squadCapacity(callsign);
+      const displayName = callsign[0].toUpperCase() + callsign.slice(1)
+        + (capacity === 4 ? ' 载具队' : ' 步兵队');
+      const classLimits = Object.fromEntries(classes.map(r => [r.classId, Math.min(capacity, r.squadLimit)]));
+      return {callsign, displayName, capacity, classLimits};
+    });
+  }
+
+  return Object.freeze({squadCapacity, defaultSquads, parse, clone, assertEditable, validate, cloneFormation, exportArchive, mergeCatalog,
     constants: Object.freeze({FORMAT, VERSION: 1, FORMATIONS_VERSION: 2, LOADOUTS_VERSION: 3, TARGETS, CATEGORIES, CALLSIGNS, VEHICLE_TYPES})});
 });

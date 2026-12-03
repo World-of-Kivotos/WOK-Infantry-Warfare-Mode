@@ -20,7 +20,7 @@ import java.util.function.ToIntFunction;
  * computed once per battle snapshot instead of every frame. Pure: names, translations and text
  * widths come in as functions, so the column rules are unit-tested.
  *
- * <p>Row: status dot, number 1–8 (the same numbers as the map), role tags, name, then one
+ * <p>Row: status dot, number 1–10 (the same numbers as the map), role tags, name, then one
  * status column: a healthy member gets a short health bar and the class, a member with a status
  * gets the status word ("倒地", "阵亡", "待部署", "离线") in its place. The bars form one aligned
  * column at least 3px clear of the names. A member without a trusted health ratio (body-health

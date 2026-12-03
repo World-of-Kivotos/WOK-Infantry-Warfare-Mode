@@ -33,7 +33,7 @@ public final class BattleGameTests {
 
     @GameTest(templateNamespace = WokInfantryMod.MOD_ID,
             template = "wok_empty", timeoutTicks = 200)
-    public static void fortyVsFortyCapacityAndExplicitSelection(GameTestHelper helper) {
+    public static void fortyEightVsFortyEightCapacityAndExplicitSelection(GameTestHelper helper) {
         BattleService service = isolatedService(helper);
         EnumMap<Faction, Integer> factionCounts = new EnumMap<>(Faction.class);
 
@@ -43,7 +43,7 @@ public final class BattleGameTests {
             Faction selectedFaction = index < BattleRules.FACTION_CAPACITY
                     ? Faction.BLUE : Faction.RED;
             ActionResult admission = assignDefaultFormation(service, player, selectedFaction);
-            helper.assertTrue(admission.success(), "前80名玩家都应成功选择阵营与编制："
+            helper.assertTrue(admission.success(), "前96名玩家都应成功选择阵营与编制："
                     + index + " / " + admission.code());
             Faction faction = service.factionOf(player.getUUID()).orElse(null);
             helper.assertTrue(faction != null, "已接纳玩家必须拥有阵营");
@@ -52,17 +52,17 @@ public final class BattleGameTests {
 
         helper.assertTrue(factionCounts.getOrDefault(Faction.BLUE, 0)
                         == BattleRules.FACTION_CAPACITY,
-                "蓝方必须恰好40人");
+                "蓝方必须恰好48人");
         helper.assertTrue(factionCounts.getOrDefault(Faction.RED, 0)
                         == BattleRules.FACTION_CAPACITY,
-                "红方必须恰好40人");
+                "红方必须恰好48人");
 
-        ServerPlayer overflowPlayer = player(helper, 80);
+        ServerPlayer overflowPlayer = player(helper, 96);
         helper.assertTrue(service.ensurePlayer(overflowPlayer).success(),
                 "满员时仍应允许创建未分配的玩家身份记录");
         ActionResult overflow = service.selectFormation(overflowPlayer, Faction.BLUE,
                 "default", BattleRules.FACTION_CAPACITY, BattleRules.FACTION_CAPACITY);
-        helper.assertFalse(overflow.success(), "蓝方第41名玩家必须被拒绝");
+        helper.assertFalse(overflow.success(), "蓝方第49名玩家必须被拒绝");
         helper.assertTrue(overflow.code() == ActionResult.Code.FACTION_FULL,
                 "阵营满员拒绝必须返回 FACTION_FULL，而不是其他失败");
         helper.succeed();
@@ -75,19 +75,19 @@ public final class BattleGameTests {
         List<ServerPlayer> bluePlayers = new ArrayList<>();
         List<ServerPlayer> redPlayers = new ArrayList<>();
 
-        // Explicitly select nine BLUE and eight RED records. Nine BLUE actors let us prove the
-        // 8+1 squad boundary without relying on the retired automatic assignment fixture.
-        for (int index = 0; index < 17; index++) {
+        // Explicitly select eleven BLUE and eight RED records to prove the
+        // 10+1 squad boundary without relying on the retired automatic assignment fixture.
+        for (int index = 0; index < 19; index++) {
             ServerPlayer player = player(helper, 100 + index);
-            Faction selectedFaction = index < 9 ? Faction.BLUE : Faction.RED;
+            Faction selectedFaction = index < 11 ? Faction.BLUE : Faction.RED;
             ActionResult admission = assignDefaultFormation(service, player, selectedFaction);
             helper.assertTrue(admission.success(),
                     "测试玩家阵营/编制选择失败：" + admission.code());
             Faction faction = service.factionOf(player.getUUID()).orElseThrow();
             (faction == Faction.BLUE ? bluePlayers : redPlayers).add(player);
         }
-        helper.assertTrue(bluePlayers.size() == 9 && redPlayers.size() == 8,
-                "测试夹具应显式分配为蓝9红8");
+        helper.assertTrue(bluePlayers.size() == 11 && redPlayers.size() == 8,
+                "测试夹具应显式分配为蓝11红8");
 
         ServerPlayer leader = bluePlayers.get(0);
         helper.assertTrue(service.createSquad(leader, SquadCallsign.ALPHA).success(),
@@ -98,14 +98,14 @@ public final class BattleGameTests {
             helper.assertTrue(joined.success(), "Alpha 第" + (index + 1)
                     + "名成员应能加入：" + joined.code());
         }
-        ActionResult ninthMember = service.joinSquad(bluePlayers.get(8),
+        ActionResult overflowMember = service.joinSquad(bluePlayers.get(10),
                 SquadCallsign.ALPHA);
-        helper.assertFalse(ninthMember.success(), "Alpha 第9名成员必须被拒绝");
-        helper.assertTrue(ninthMember.code() == ActionResult.Code.SQUAD_FULL,
-                "第9名成员必须返回 SQUAD_FULL");
+        helper.assertFalse(overflowMember.success(), "Alpha 第11名成员必须被拒绝");
+        helper.assertTrue(overflowMember.code() == ActionResult.Code.SQUAD_FULL,
+                "第11名成员必须返回 SQUAD_FULL");
         helper.assertTrue(service.squadSize(Faction.BLUE, SquadCallsign.ALPHA)
                         == BattleRules.SQUAD_CAPACITY,
-                "Alpha 必须稳定保持8人");
+                "Alpha 必须稳定保持10人");
 
         helper.assertTrue(service.assignClass(bluePlayers.get(1), "support", 2).success(),
                 "第一名支援兵应成功占位");
@@ -139,7 +139,7 @@ public final class BattleGameTests {
         }
 
         BattleSnapshot blueSnapshot = service.snapshotFor(leader, Map.of(
-                "assault", 8,
+                "assault", BattleRules.SQUAD_CAPACITY,
                 "support", 2,
                 "engineer", 2,
                 "recon", 1));
@@ -147,7 +147,7 @@ public final class BattleGameTests {
                 .filter(squad -> squad.callsign() == SquadCallsign.ALPHA)
                 .findFirst().orElseThrow();
         helper.assertTrue(alpha.members().size() == BattleRules.SQUAD_CAPACITY,
-                "蓝方快照必须显示 Alpha 全部8名成员");
+                "蓝方快照必须显示 Alpha 全部10名成员");
         helper.assertTrue(blueSnapshot.markers().stream()
                         .map(TacticalMarker::type).collect(java.util.stream.Collectors.toSet())
                         .equals(requiredTypes),
@@ -579,6 +579,46 @@ public final class BattleGameTests {
                 "解散后 Alpha 呼号必须可重新创建");
         helper.assertTrue(service.assignClass(recreatedLeader, "support", 1).success(),
                 "释放后的支援兵名额必须可再次占用");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = WokInfantryMod.MOD_ID, template = "wok_empty", timeoutTicks = 200)
+    public static void vehicleSlotsStopAtFour(GameTestHelper helper) {
+        BattleService service = new BattleService(helper.getLevel().getServer(), new BattleSavedData(),
+                (faction, formation, slot) -> 10);
+        int id = 1900;
+        for (SquadCallsign slot : List.of(SquadCallsign.ECHO, SquadCallsign.FOXTROT)) {
+            for (int index = 0; index < 5; index++) {
+                ServerPlayer member = player(helper, id++);
+                helper.assertTrue(assignDefaultFormation(service, member, Faction.BLUE).success(), "admission");
+                ActionResult result = index == 0 ? service.createSquad(member, slot)
+                        : service.joinSquad(member, slot);
+                helper.assertTrue(index < 4 ? result.success() : result.code() == ActionResult.Code.SQUAD_FULL,
+                        slot.id() + " member " + (index + 1) + " " + result.code());
+            }
+            helper.assertTrue(service.squadSize(Faction.BLUE, slot) == 4, "vehicle squad overflow");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = WokInfantryMod.MOD_ID, template = "wok_empty", timeoutTicks = 200)
+    public static void squadBudgetIsSharedAcrossFormations(GameTestHelper helper) {
+        BattleService service = new BattleService(helper.getLevel().getServer(), new BattleSavedData(),
+                (faction, formation, slot) -> slot.maxMembers());
+        int id = 1950;
+        for (SquadCallsign slot : SquadCallsign.values()) {
+            ServerPlayer leader = player(helper, id++);
+            helper.assertTrue(assignDefaultFormation(service, leader, Faction.BLUE).success(), "admission");
+            helper.assertTrue(service.createSquad(leader, slot).success(), slot.id());
+        }
+        ServerPlayer extra = player(helper, id);
+        service.ensurePlayer(extra);
+        helper.assertTrue(service.selectFormation(extra, Faction.BLUE, "other", 48, 48).success(),
+                "second formation");
+        for (SquadCallsign slot : List.of(SquadCallsign.ALPHA, SquadCallsign.ECHO)) {
+            helper.assertTrue(service.createSquad(extra, slot).code() == ActionResult.Code.SQUAD_FULL,
+                    "side limit for " + slot.id());
+        }
         helper.succeed();
     }
 

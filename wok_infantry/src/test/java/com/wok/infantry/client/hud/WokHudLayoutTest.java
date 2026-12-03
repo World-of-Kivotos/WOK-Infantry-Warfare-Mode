@@ -452,7 +452,7 @@ class WokHudLayoutTest {
         assertEquals(11 + 8 * 10 + 2, WokHudLayout.rosterHeight(8, true, false));
         assertEquals(13 + 8 * 12 + 2, WokHudLayout.rosterHeight(8, false, false));
         assertEquals(13, WokHudLayout.rosterHeight(8, false, true));
-        assertEquals(11 + 8 * 10 + 2, WokHudLayout.rosterHeight(20, true, false), "at most 8 rows");
+        assertEquals(11 + 10 * 10 + 2, WokHudLayout.rosterHeight(20, true, false), "at most 10 rows");
         assertEquals(116, WokHudLayout.rosterWidth(true));
         assertEquals(172, WokHudLayout.rosterWidth(false));
         assertTrue(WokHudLayout.isTight(480, 270), "480×270 is tight by height");
