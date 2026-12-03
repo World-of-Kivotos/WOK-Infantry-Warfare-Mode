@@ -4,8 +4,9 @@ import com.mojang.authlib.GameProfile;
 import com.wok.infantry.WokInfantryMod;
 import com.wok.infantry.battle.Faction;
 import com.wok.infantry.battle.SquadCallsign;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.wok.infantry.config.InfantryServerConfig;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,13 +24,79 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class StaminaGameTests {
     @GameTest(templateNamespace = WokInfantryMod.MOD_ID, template = "wok_empty", timeoutTicks = 100)
+    public static void manualWoodland(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var source = server.createCommandSourceStack().withLevel(level).withSuppressedOutput();
+        var commands = server.getCommands();
+        var areas = WoodlandAreas.get(level);
+        String name = "test_" + UUID.randomUUID();
+        BlockPos corner = new BlockPos(-20, 100, -20);
+        try {
+            commands.performPrefixedCommand(source, "woodland add " + name + " -10 110 -10 -20 100 -20");
+            helper.assertTrue(name.equals(areas.containing(corner)), "command and reversed corners");
+            helper.assertFalse(areas.add(name, corner, corner), "duplicate name");
+            var copy = WoodlandAreas.load(areas.save(new CompoundTag()));
+            helper.assertTrue(name.equals(copy.containing(corner.offset(10, 10, 10))), "saved inclusive upper bound");
+            helper.assertTrue(copy.containing(corner.below()) == null, "vertical boundary");
+            WoodlandAccess access = new WoodlandAccess();
+            helper.assertTrue(access.contains(level, corner), "manual region overrides terrain");
+            long revision = areas.revision();
+            commands.performPrefixedCommand(source, "woodland remove " + name);
+            helper.assertTrue(areas.containing(corner) == null && areas.revision() != revision, "remove invalidates cache");
+        } finally {
+            areas.remove(name);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = WokInfantryMod.MOD_ID, template = "wok_empty", timeoutTicks = 100)
+    public static void actualWoodland(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO).atY(level.getMaxBuildHeight() - 32);
+        var original = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        var leaves = Blocks.OAK_LEAVES.defaultBlockState();
+        var log = Blocks.OAK_LOG.defaultBlockState();
+        java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.state.BlockState> put = (pos, state) -> {
+            original.putIfAbsent(pos, level.getBlockState(pos));
+            level.setBlock(pos, state, 18);
+        };
+        try {
+            for (int i = 0; i < 79; i++) put.accept(origin.offset(i % 10 - 5, 2, i / 10 - 4), leaves);
+            for (int i = 0; i < 11; i++) put.accept(origin.above(i + 3), log);
+            put.accept(origin.offset(12, 0, 1), leaves);
+            put.accept(origin.above(26), log);
+            put.accept(origin.below(4), log);
+            var sparse = WoodlandScan.scan(level, origin);
+            helper.assertTrue(sparse.leaves() == 79 && sparse.logs() == 11, "exclude corners and vertical overflow");
+            BlockPos edge = origin.offset(12, -3, 0);
+            put.accept(edge, leaves);
+            helper.assertFalse(WoodlandScan.scan(level, origin).wooded(), "both thresholds required");
+            put.accept(origin.above(25), log);
+            helper.assertTrue(WoodlandScan.scan(level, origin).wooded(), "inclusive thresholds and cylinder edges");
+            put.accept(edge, Blocks.AIR.defaultBlockState());
+            helper.assertFalse(WoodlandScan.scan(level, origin).wooded(), "vegetation removal");
+            int scans = 0;
+            for (int i = 0; i < 100; i++) if (WoodlandAccess.tryScan(level, origin) != null) scans++;
+            helper.assertTrue(scans == 1, "one server-wide scan per tick");
+            // Keep every intersecting section non-empty without reaching the leaf threshold.
+            for (int x = -12; x <= 12; x++) {
+                if (x != -12 && ((origin.getX() + x) & 15) != 0) continue;
+                for (int z = -12; z <= 12; z++) {
+                    if (z != -12 && ((origin.getZ() + z) & 15) != 0) continue;
+                    for (int y : new int[]{-3, 0, 16}) put.accept(origin.offset(x, y, z), log);
+                }
+            }
+            helper.assertTrue(WoodlandScan.scan(level, origin).visited() == 441 * 29, "full cylinder bound");
+        } finally {
+            original.forEach((pos, state) -> level.setBlock(pos, state, 18));
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = WokInfantryMod.MOD_ID, template = "wok_empty", timeoutTicks = 100)
     public static void woodlandRangerBonuses(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
-        for (var key : java.util.List.of(Biomes.FOREST, Biomes.TAIGA, Biomes.JUNGLE)) {
-            helper.assertTrue(biomes.getHolderOrThrow(key).is(ForestRanger.WOODLAND), "woodland tag " + key);
-        }
-        helper.assertFalse(biomes.getHolderOrThrow(Biomes.PLAINS).is(ForestRanger.WOODLAND), "plains");
         helper.assertTrue(ForestRanger.isRanger(Faction.BLUE, "gehenna_jager", SquadCallsign.DELTA), "rangers");
         helper.assertFalse(ForestRanger.isRanger(Faction.BLUE, "gehenna_jager", SquadCallsign.ALPHA), "ordinary squad");
         helper.assertFalse(ForestRanger.isRanger(Faction.BLUE, "default", SquadCallsign.DELTA), "other formation");

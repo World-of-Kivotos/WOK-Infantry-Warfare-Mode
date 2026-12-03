@@ -29,7 +29,7 @@ public final class StaminaEvents {
                 new RuntimeState(player.level().getGameTime()));
         boolean movingHorizontally = runtime.movementTracker.sample(player.getX(), player.getZ());
         boolean enabled = isEnabled(player);
-        float recovery = runtime.ranger.tick(player, enabled && ForestRanger.active(player));
+        float recovery = runtime.ranger.tick(player, runtime.ranger.active(player, enabled));
         if (!enabled) {
             syncIfDue(player, runtime, StaminaState.load(player), false, false);
             return;

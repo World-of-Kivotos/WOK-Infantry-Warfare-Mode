@@ -76,6 +76,7 @@ public final class WokInfantryMod {
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
         LoadoutCommands.register(event.getDispatcher());
+        com.wok.infantry.stamina.WoodlandCommands.register(event.getDispatcher());
         VehicleRouteBlock.registerCommands(event.getDispatcher());
     }
 }

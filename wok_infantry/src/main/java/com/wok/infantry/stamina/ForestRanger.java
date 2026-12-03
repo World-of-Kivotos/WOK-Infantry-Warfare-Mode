@@ -6,20 +6,15 @@ import com.wok.infantry.battle.SquadCallsign;
 import com.wok.infantry.deployment.DeploymentService;
 import com.wok.infantry.integration.bodyhealth.BodyHealthServerBridge;
 import com.wok.infantry.integration.downed.DownedStateBridge;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.biome.Biome;
 
 import java.util.UUID;
 
 /** One runtime per player. Neither the speed modifier nor partial healing survives respawn. */
 public final class ForestRanger {
-    static final TagKey<Biome> WOODLAND = TagKey.create(Registries.BIOME,
-            ResourceLocation.fromNamespaceAndPath("wok_infantry", "ranger_woodland"));
+    private final WoodlandAccess woodland = new WoodlandAccess();
     private static final AttributeModifier SPEED = new AttributeModifier(
             UUID.fromString("9778945b-9b09-4175-bbb3-fb7a3fef294c"), "wok_infantry.ranger",
             0.12D, AttributeModifier.Operation.MULTIPLY_TOTAL);
@@ -29,7 +24,15 @@ public final class ForestRanger {
         return side == Faction.BLUE && "gehenna_jager".equals(formation) && squad == SquadCallsign.DELTA;
     }
 
-    static boolean active(ServerPlayer player) {
+    boolean active(ServerPlayer player, boolean enabled) {
+        if (!enabled || !eligible(player)) {
+            woodland.reset();
+            return false;
+        }
+        return woodland.contains(player.serverLevel(), player.blockPosition());
+    }
+
+    private static boolean eligible(ServerPlayer player) {
         UUID id = player.getUUID();
         BattleService battle = BattleService.get(player).orElse(null);
         if (battle == null) return false;
@@ -37,8 +40,7 @@ public final class ForestRanger {
         return squad == SquadCallsign.DELTA
                 && isRanger(battle.factionOf(id).orElse(null), battle.formationOf(id).orElse(null), squad)
                 && DeploymentService.get(player).filter(service -> service.isActive(id)).isPresent()
-                && !DownedStateBridge.isDowned(player)
-                && player.level().getBiome(player.blockPosition()).is(WOODLAND);
+                && !DownedStateBridge.isDowned(player);
     }
 
     float tick(ServerPlayer player, boolean active) {
