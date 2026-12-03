@@ -170,7 +170,7 @@ public final class AmmoSupplyService {
             return;
         }
         ResourceLocation ammoId = detectedAmmo.get();
-        int cost = AmmoPointCostPolicy.pointsPerRound(ammoId);
+        int cost = InfantryServerConfig.ammoPointCosts().cost(ammoId);
         int reserveLimit = ammoReserveLimit(gun);
         int deficit = AmmoSupplyPlanner.deficits(List.of(ammoId),
                 id -> countAmmo(player, id), reserveLimit)
@@ -297,7 +297,7 @@ public final class AmmoSupplyService {
             sendView(player, stationTarget, supply.capacity(), supply.remaining());
             return;
         }
-        int cost = AmmoPointCostPolicy.pointsPerRound(ammunition.classificationKey());
+        int cost = InfantryServerConfig.ammoPointCosts().cost(ammunition.itemId(), ammunition.classificationKey());
         VehicleAmmoSupplyMath.Plan plan = VehicleAmmoSupplyMath.plan(requestedRounds,
                 ammunition.roundsPerPackage(), cost, supply.remaining(),
                 ammunition.packageCapacity());
@@ -367,20 +367,22 @@ public final class AmmoSupplyService {
 
     private static void sendView(ServerPlayer player, AmmoSupplyView.Target target,
                                  int capacity, int remaining) {
+        AmmoPointCostPolicy prices = InfantryServerConfig.ammoPointCosts();
         List<AmmoSupplyView.GunOption> guns = new ArrayList<>();
         for (int slot = 0; slot <= LAST_MAIN_INVENTORY_SLOT; slot++) {
-            addGunOption(player, guns, slot, remaining);
+            addGunOption(player, guns, slot, remaining, prices);
         }
-        addGunOption(player, guns, 40, remaining);
+        addGunOption(player, guns, 40, remaining, prices);
         List<AmmoSupplyView.VehicleAmmoOption> vehicleAmmunition = target.isLarge()
-                ? nearbyVehicleAmmunition(player, target, remaining) : List.of();
+                ? nearbyVehicleAmmunition(player, target, remaining, prices) : List.of();
         BattleNetwork.sendToPlayer(player, new OpenAmmoSupplyPacket(new AmmoSupplyView(target,
                 capacity, remaining, guns,
                 vehicleAmmunition)));
     }
 
     private static List<AmmoSupplyView.VehicleAmmoOption> nearbyVehicleAmmunition(
-            ServerPlayer player, AmmoSupplyView.Target target, int remainingPoints) {
+            ServerPlayer player, AmmoSupplyView.Target target, int remainingPoints,
+            AmmoPointCostPolicy prices) {
         StationOrigin origin = stationOrigin(player, target);
         if (origin == null) {
             return List.of();
@@ -407,8 +409,7 @@ public final class AmmoSupplyService {
         for (Entity vehicle : vehicles) {
             for (SbwVehicleAmmoAdapter.AmmoTarget ammunition
                     : SbwVehicleAmmoAdapter.ammunition(vehicle)) {
-                int cost = AmmoPointCostPolicy.pointsPerRound(
-                        ammunition.classificationKey());
+                int cost = prices.cost(ammunition.itemId(), ammunition.classificationKey());
                 long pointsPerPackage = (long) cost * ammunition.roundsPerPackage();
                 int affordablePackages = pointsPerPackage > remainingPoints ? 0
                         : (int) Math.min(Integer.MAX_VALUE,
@@ -431,7 +432,7 @@ public final class AmmoSupplyService {
     }
 
     private static void addGunOption(ServerPlayer player, List<AmmoSupplyView.GunOption> guns,
-                                     int slot, int remaining) {
+                                     int slot, int remaining, AmmoPointCostPolicy prices) {
         ItemStack gun = player.getInventory().getItem(slot);
         Optional<ResourceLocation> ammoId = TaczAmmoAdapter.ammunitionForGun(gun);
         if (ammoId.isEmpty()) {
@@ -443,7 +444,7 @@ public final class AmmoSupplyService {
         }
         int current = countAmmo(player, ammoId.get());
         int reserveLimit = ammoReserveLimit(gun);
-        int cost = AmmoPointCostPolicy.pointsPerRound(ammoId.get());
+        int cost = prices.cost(ammoId.get());
         int receivable = Math.min(Math.max(0,
                 reserveLimit - current), remaining / cost);
         guns.add(new AmmoSupplyView.GunOption(slot, gun.getHoverName(), ammo.getHoverName(),

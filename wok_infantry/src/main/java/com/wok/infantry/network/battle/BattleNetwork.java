@@ -24,6 +24,7 @@ import com.wok.infantry.network.battle.packet.c2s.OpenWeaponTuningEditorPacket;
 import com.wok.infantry.network.battle.packet.c2s.SelectDeploymentPointPacket;
 import com.wok.infantry.network.battle.packet.c2s.SelectAmmoSupplyGunPacket;
 import com.wok.infantry.network.battle.packet.c2s.SupplyVehicleAmmoPacket;
+import com.wok.infantry.network.battle.packet.c2s.SupplyCatalogItemPacket;
 import com.wok.infantry.network.battle.packet.c2s.SquadActionPacket;
 import com.wok.infantry.network.battle.packet.c2s.ApplyWeaponTuningPacket;
 import com.wok.infantry.network.battle.packet.s2c.BattleClearPacket;
@@ -55,8 +56,9 @@ public final class BattleNetwork {
      * 19: squad members carry a {@code MemberState} and a trusted health ratio.
      * 20: each squad carries its class limits; the snapshot ends with the viewer context
      * (formation context, viewer class, kick cooldowns).
+     * 21: supply snapshots include the item catalog and clients can request an item.
      */
-    public static final String PROTOCOL_VERSION = "20";
+    public static final String PROTOCOL_VERSION = "21";
 
     public static final int C2S_OPEN_ID = 0;
     public static final int C2S_SNAPSHOT_REQUEST_ID = 1;
@@ -80,6 +82,8 @@ public final class BattleNetwork {
     public static final int C2S_APPLY_WEAPON_TUNING_ID = 20;
     public static final int S2C_OPEN_WEAPON_TUNING_ID = 21;
     public static final int C2S_OPEN_WEAPON_TUNING_ID = 22;
+
+    public static final int C2S_SUPPLY_CATALOG_ITEM_ID = 23;
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(CHANNEL_NAME)
@@ -182,6 +186,12 @@ public final class BattleNetwork {
                 .encoder(SelectAmmoSupplyGunPacket::encode)
                 .decoder(SelectAmmoSupplyGunPacket::decode)
                 .consumerMainThread(SelectAmmoSupplyGunPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(SupplyCatalogItemPacket.class, C2S_SUPPLY_CATALOG_ITEM_ID,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SupplyCatalogItemPacket::encode)
+                .decoder(SupplyCatalogItemPacket::decode)
+                .consumerMainThread(SupplyCatalogItemPacket::handle)
                 .add();
         CHANNEL.messageBuilder(SupplyVehicleAmmoPacket.class,
                         C2S_SUPPLY_VEHICLE_AMMO_ID, NetworkDirection.PLAY_TO_SERVER)

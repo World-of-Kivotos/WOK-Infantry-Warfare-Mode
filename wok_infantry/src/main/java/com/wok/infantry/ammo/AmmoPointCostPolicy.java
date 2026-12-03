@@ -2,8 +2,14 @@ package com.wok.infantry.ammo;
 
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Stable server-side point costs for TaCZ and SBW ammunition descriptors. */
 public final class AmmoPointCostPolicy {
@@ -11,7 +17,56 @@ public final class AmmoPointCostPolicy {
     public static final int FULL_POWER_ROUND_COST = 3;
     public static final int EXPLOSIVE_ROUND_COST = 50;
 
-    private AmmoPointCostPolicy() {
+    private static final Pattern PRICE_ENTRY = Pattern.compile(
+            "([a-z0-9_.-]+:[a-z0-9/._-]+)\\s*=\\s*([0-9]+)");
+    private final Map<ResourceLocation, Integer> overrides;
+
+    private AmmoPointCostPolicy(Map<ResourceLocation, Integer> overrides) {
+        this.overrides = overrides;
+    }
+
+    public static AmmoPointCostPolicy fromEntries(List<?> entries) {
+        return new AmmoPointCostPolicy(parsePrices(entries));
+    }
+
+    public static Map<ResourceLocation, Integer> parsePrices(List<?> entries) {
+        Map<ResourceLocation, Integer> overrides = new LinkedHashMap<>();
+        for (Object value : entries) {
+            var entry = parseEntry(value);
+            if (entry != null) {
+                overrides.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return Collections.unmodifiableMap(overrides);
+    }
+
+    public static boolean isValidEntry(Object value) {
+        return parseEntry(value) != null;
+    }
+
+    private static Map.Entry<ResourceLocation, Integer> parseEntry(Object value) {
+        if (!(value instanceof String text)) {
+            return null;
+        }
+        Matcher matcher = PRICE_ENTRY.matcher(text.trim());
+        if (!matcher.matches()) {
+            return null;
+        }
+        try {
+            int price = Integer.parseInt(matcher.group(2));
+            return price > 0 ? Map.entry(ResourceLocation.parse(matcher.group(1)), price) : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    public int cost(ResourceLocation ammoId) {
+        return cost(ammoId, ammoId.toString());
+    }
+
+    public int cost(ResourceLocation itemId, String classificationKey) {
+        Integer override = overrides.get(itemId);
+        return override != null ? override : pointsPerRound(classificationKey);
     }
 
     public static int pointsPerRound(ResourceLocation ammoId) {

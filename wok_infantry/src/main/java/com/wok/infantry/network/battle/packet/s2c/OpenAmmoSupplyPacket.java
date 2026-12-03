@@ -3,6 +3,7 @@ package com.wok.infantry.network.battle.packet.s2c;
 import com.wok.infantry.ammo.AmmoSupplyView;
 import com.wok.infantry.network.battle.client.AmmoSupplyClientPacketBridge;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
@@ -48,6 +49,11 @@ public record OpenAmmoSupplyPacket(AmmoSupplyView view) {
             buffer.writeVarInt(ammunition.roundStep());
             buffer.writeVarInt(ammunition.maxRounds());
         }
+        buffer.writeVarInt(view.items().size());
+        for (var item : view.items()) {
+            buffer.writeId(BuiltInRegistries.ITEM, item.item());
+            buffer.writeVarInt(item.price());
+        }
     }
 
     public static OpenAmmoSupplyPacket decode(FriendlyByteBuf buffer) {
@@ -67,7 +73,7 @@ public record OpenAmmoSupplyPacket(AmmoSupplyView view) {
             Component gunName = buffer.readComponent();
             Component ammoName = buffer.readComponent();
             String ammoId = buffer.readUtf(MAX_AMMO_ID_LENGTH);
-            int cost = readBounded(buffer, 1, 10_000, "round cost");
+            int cost = readBounded(buffer, 1, Integer.MAX_VALUE, "round cost");
             int current = readBounded(buffer, 0, 1_000_000, "current rounds");
             int reserveLimit = readBounded(buffer, 1, 4_096, "gun reserve limit");
             int receivable = readBounded(buffer, 0, 1_000_000, "receivable rounds");
@@ -86,7 +92,7 @@ public record OpenAmmoSupplyPacket(AmmoSupplyView view) {
             Component vehicleName = buffer.readComponent();
             Component weaponName = buffer.readComponent();
             Component ammunitionName = buffer.readComponent();
-            int cost = readBounded(buffer, 1, 10_000, "vehicle round cost");
+            int cost = readBounded(buffer, 1, Integer.MAX_VALUE, "vehicle round cost");
             int current = readBounded(buffer, 0, Integer.MAX_VALUE,
                     "vehicle current rounds");
             int roundStep = readBounded(buffer, 1, 10_000, "vehicle round step");
@@ -95,11 +101,17 @@ public record OpenAmmoSupplyPacket(AmmoSupplyView view) {
                     weaponKey, consumerIndex, vehicleName, weaponName, ammunitionName,
                     cost, current, roundStep, maxRounds));
         }
+        int itemCount = readBounded(buffer, 0, BuiltInRegistries.ITEM.size(), "catalog size");
+        List<AmmoSupplyView.ItemOption> items = new ArrayList<>(itemCount);
+        for (int i = 0; i < itemCount; i++) {
+            items.add(new AmmoSupplyView.ItemOption(buffer.readById(BuiltInRegistries.ITEM),
+                    readBounded(buffer, 1, Integer.MAX_VALUE, "item price")));
+        }
         if (buffer.readableBytes() != 0) {
             throw new IllegalArgumentException("Unexpected trailing ammo supply data");
         }
         return new OpenAmmoSupplyPacket(new AmmoSupplyView(target, capacity, remaining,
-                guns, vehicleAmmunition));
+                guns, vehicleAmmunition, items));
     }
 
     public static void handle(OpenAmmoSupplyPacket packet,

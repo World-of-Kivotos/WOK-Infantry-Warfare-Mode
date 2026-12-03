@@ -147,7 +147,7 @@ public final class SbwVehicleAmmoAdapter {
         String classificationKey = itemId + ":" + descriptor + ":" + weaponKey;
         long storedRounds = (long) storedPackages * roundsPerPackage;
         return new AmmoTarget(weaponKey, consumerIndex, weaponName,
-                template.getHoverName(), classificationKey, roundsPerPackage,
+                template.getHoverName(), itemId, classificationKey, roundsPerPackage,
                 (int) Math.min(Integer.MAX_VALUE, storedRounds), packageCapacity,
                 handler, template.copy());
     }
@@ -220,7 +220,7 @@ public final class SbwVehicleAmmoAdapter {
     }
 
     public record AmmoTarget(String weaponKey, int consumerIndex, Component weaponName,
-                             Component ammunitionName, String classificationKey,
+                             Component ammunitionName, ResourceLocation itemId, String classificationKey,
                              int roundsPerPackage, int storedRounds, int packageCapacity,
                              IItemHandler handler, ItemStack template) {
     }

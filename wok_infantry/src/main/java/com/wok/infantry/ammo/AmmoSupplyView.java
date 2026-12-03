@@ -9,8 +9,14 @@ import java.util.Objects;
 /** Server-authored UI snapshot; every selection is revalidated against live state. */
 public record AmmoSupplyView(Target target, int capacityPoints, int remainingPoints,
                              List<GunOption> guns,
-                             List<VehicleAmmoOption> vehicleAmmunition) {
+                             List<VehicleAmmoOption> vehicleAmmunition, List<ItemOption> items) {
+    public AmmoSupplyView(Target target, int capacityPoints, int remainingPoints,
+                          List<GunOption> guns, List<VehicleAmmoOption> vehicleAmmunition) {
+        this(target, capacityPoints, remainingPoints, guns, vehicleAmmunition, List.of());
+    }
+
     public AmmoSupplyView {
+        items = List.copyOf(items);
         Objects.requireNonNull(target, "target");
         capacityPoints = Math.max(0, capacityPoints);
         remainingPoints = Math.max(0, Math.min(capacityPoints, remainingPoints));
@@ -61,6 +67,15 @@ public record AmmoSupplyView(Target target, int capacityPoints, int remainingPoi
                 throw new IllegalStateException("Target is not a valid entity id");
             }
             return (int) value;
+        }
+    }
+
+    public record ItemOption(net.minecraft.world.item.Item item, int price) {
+        public ItemOption {
+            Objects.requireNonNull(item, "item");
+            if (price < 1) {
+                throw new IllegalArgumentException("Supply item price must be positive");
+            }
         }
     }
 

@@ -1,6 +1,6 @@
 # WOK步战核心
 
-Minecraft 1.20.1 / Forge 47.4.22 的独立步战大战场核心，modId 为 `wok_infantry`，当前版本为 `0.5.0-beta.5`（在 0.4.0-beta.1 新版界面档 1、0.4.0-beta.2 全服测试模式、0.4.0-beta.3 战术地图 Squad 式标点之上，0.5.0-beta.1 新版战斗终端：小队 / 兵种 / 部署三页按新版战术平板界面重做，战局协议升到 `20`，客户端与服务端必须同在 0.5.0 线；同版还把体力条改成快捷栏上方经验条那一行的战术凹槽（A4）；0.5.0-beta.2 把 `wok_capture_points` 的据点进度并入顶部战况条，协议不变；0.5.0-beta.3 把战斗终端与编制页换成实体按键平板外壳（D2）并按阵营整屏涂装（P3：学院军海军蓝、凯撒正红、未加入阵营中立浅钢灰），协议不变；0.5.0-beta.4 起 ` 键和 M 键当帧在本地打开界面并开始实装“掏出平板”动画（双手抬板，开发中），协议不变；0.5.0-beta.5 修复已部署玩家打开饰品栏等外部容器时清空配装并整服崩溃，协议不变；待游戏内验收）。战术地图可软联动 JourneyMap 6 或 Xaero's Minimap 24.2；两者都不是核心加载所需的硬依赖，专用服务端也不需安装地图 MOD。
+Minecraft 1.20.1 / Forge 47.4.22 的独立步战大战场核心，modId 为 `wok_infantry`，当前版本为 `0.6.0-beta.1`（在 0.4.0-beta.1 新版界面档 1、0.4.0-beta.2 全服测试模式、0.4.0-beta.3 战术地图 Squad 式标点之上，0.5.0-beta.1 新版战斗终端：小队 / 兵种 / 部署三页按新版战术平板界面重做，战局协议升到 `20`，客户端与服务端必须同在 0.5.0 线；同版还把体力条改成快捷栏上方经验条那一行的战术凹槽（A4）；0.5.0-beta.2 把 `wok_capture_points` 的据点进度并入顶部战况条，协议不变；0.5.0-beta.3 把战斗终端与编制页换成实体按键平板外壳（D2）并按阵营整屏涂装（P3：学院军海军蓝、凯撒正红、未加入阵营中立浅钢灰），协议不变；0.5.0-beta.4 起 ` 键和 M 键当帧在本地打开界面并开始实装“掏出平板”动画（双手抬板，开发中），协议不变；0.5.0-beta.5 修复已部署玩家打开饰品栏等外部容器时清空配装并整服崩溃，协议不变；待游戏内验收）。战术地图可软联动 JourneyMap 6 或 Xaero's Minimap 24.2；两者都不是核心加载所需的硬依赖，专用服务端也不需安装地图 MOD。
 阵营、小队、兵种名额、部署、配装发放和战术标记均由服务端裁决。
 
 本轮基地圈地、兵力值和机枪卧姿规则见[玩法调整说明](docs/GAMEPLAY_0.3.0.md)。
@@ -86,6 +86,18 @@ Minecraft 1.20.1 / Forge 47.4.22 的独立步战大战场核心，modId 为 `wok
 注意：测试模式是全服的——局域网里的其他玩家也会看到 Boss 条、部署不再等待；用完记得 `/battle admin test mode off`。与 `/battle admin test vehicle on|off|status [玩家]` 的载具测试模式（单人、不保存、切创造并暂停部署限制）互不影响，测试开局会拒绝处于载具测试模式的玩家。
 
 已部署且未倒地玩家进入己方圈定基地范围后，连续停留 15 秒自动补给，显示倒计时、中断和完成提示。离开范围须重新计时；补给只补缺额，保留生命发放批次、备用弹药、枪械状态和运输物资。按钮与命令同样走 15 秒流程，已取消旧的 60 秒冷却。
+
+#### 手动调整弹药补给价格
+
+服务器或单人世界首次加载后，编辑 `<世界目录>/serverconfig/wok_infantry-server.toml`，在已有的 `[ammoSupply]` 下修改 `pointCosts`。例如：
+
+```toml
+pointCosts = ["tacz:556x45=2", "superbwarfare:large_shell_he=75"]
+```
+
+等号右侧是每发消耗的补给点数，取正整数。TaCZ 使用枪包的弹药 ID（可查 `data/<命名空间>/index/ammo/`）；载具使用 SBW 或扩展包的弹药物品注册 ID。例中 100 点的小箱最多补 50 发 5.56 弹，载具弹药按整包发放，费用为每发单价乘以每包发数。
+
+同一 ID 以最后一条有效配置为准。未列出的弹药沿用分类单价 1、3、50 点。停服修改并重启世界后，下一次打开补给界面即可看到新价。首次部署和基地十五秒补给仍按原配装发放。
 
 大型与中型弹药补给可由指定载具运输。服务端配置 `world/serverconfig/wok_infantry-server.toml` 的 `supplyTransport.vehicles` 使用 `实体ID=large|medium=箱数`；默认包含 FMTV（`superbwarfare:truck=large=3`）、Ural（`fcp:ural=large=3`）、无装甲无武装 HMMWV（`fcp:hmmwv_unarmored_unarmed=medium=2`）和装甲无武装 HMMWV（`fcp:hmmwv_armored_unarmed=medium=1`）。旧式 `实体ID=箱数` 继续按大型补给解析。每个新出现的匹配载具只在第一次建立运输数据时按配置装满，补给规格及剩余数量保存在载具实体 NBT 中，区块卸载和服务端重启不会回满；降低容量会截断超额库存，提高容量也不会给旧车免费补箱，改变补给规格不会把旧库存转换成另一种箱子。已部署玩家在通过该编制载具的阵营/编制授权后，可空手潜行右键车辆逐箱取出对应补给并放到地上。取出的箱子属于当前生命，可在背包与快捷栏之间移动，但不能丢弃、转交或带到下一条生命；死亡、重新部署或战局会话失效都会使它随本批装备一起回收。只要身上还有至少一个大型箱，服务端就强制结束疾跑，并按 `supplyTransport.carrySpeedMultiplier` 降低移动速度，默认保留 25%；中型箱暂不套用大型箱负重减速。背包无空间、车辆已空、权限不符或对应补给物品不可用时均不会扣除车载库存。所有正式车辆配置统一维护在[车辆运输补给容量清单](docs/SUPPLY_TRANSPORT_CAPACITY_LIST.md)。
 
@@ -306,4 +318,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\run_network_test.ps1
 .\gradlew.bat runUiTestClient "-PuiJourneyMapJar=run/compat-cache/journeymap-forge-1.20.1-6.0.2.jar" -PuiExpectedTerrainProvider=journeymap -PuiExpectedJourneyMapLoaded=true --no-daemon --console=plain
 ```
 
-产物位于 `build/libs/wok_infantry-0.5.0-beta.5.jar`。
+产物位于 `build/libs/wok_infantry-0.6.0-beta.1.jar`。
