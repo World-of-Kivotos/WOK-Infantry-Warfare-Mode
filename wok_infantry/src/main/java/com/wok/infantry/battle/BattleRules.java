@@ -12,8 +12,7 @@ public final class BattleRules {
     public static final int VEHICLE_SQUAD_CAPACITY = 4;
     public static final int INFANTRY_SQUADS = 4;
     public static final int VEHICLE_SQUADS = 2;
-    public static final int FACTION_CAPACITY = INFANTRY_SQUADS * SQUAD_CAPACITY
-            + VEHICLE_SQUADS * VEHICLE_SQUAD_CAPACITY;
+    public static final int FACTION_CAPACITY = 50; // Includes players waiting for one of the 48 squad seats.
     public static final int ADMIN_PERMISSION_LEVEL = 2;
     /** A kick must remain authoritative long enough for the leader to manage the roster. */
     public static final long SQUAD_KICK_REJOIN_COOLDOWN_MILLIS = 60_000L;

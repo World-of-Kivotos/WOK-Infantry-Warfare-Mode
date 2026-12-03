@@ -40,7 +40,7 @@ class FormationConfigDataTest {
                 .orElseThrow();
         assertTrue(academyDefault.enabled());
         assertTrue(caesarDefault.enabled());
-        assertEquals(48, academyDefault.capacity());
+        assertEquals(50, academyDefault.capacity());
         assertEquals(FormationCategory.INFANTRY, academyDefault.category());
         assertFalse(academyDefault.capabilities().outpost().enabled());
         assertTrue(academyDefault.capabilities().rally().enabled());
@@ -97,7 +97,7 @@ class FormationConfigDataTest {
                 "millennium_seminar_cavalry_corps").orElseThrow();
         assertEquals("研讨会骑兵军团", cavalry.displayName());
         assertEquals(FormationCategory.ARMORED, cavalry.category());
-        assertEquals(48, cavalry.capacity());
+        assertEquals(50, cavalry.capacity());
         assertEquals(4, cavalry.vehicles().size());
         assertEquals(2, cavalry.vehicles().stream()
                 .filter(vehicle -> vehicle.entityId()
@@ -123,7 +123,7 @@ class FormationConfigDataTest {
                         + "便容易失去进攻节奏。",
                 caesar234.description());
         assertEquals(FormationCategory.MECHANIZED, caesar234.category());
-        assertEquals(48, caesar234.capacity());
+        assertEquals(50, caesar234.capacity());
         assertEquals(5, caesar234.vehicles().size());
         assertEquals(1, caesar234.vehicles().stream()
                 .filter(vehicle -> vehicle.entityId()

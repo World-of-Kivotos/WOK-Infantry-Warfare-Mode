@@ -210,7 +210,7 @@ test('restricted squads and formation prices survive archive export and clone wi
 
 test('six squad defaults and vehicle limits match the game', () => {
   const data=fixture(), faction=data.formations.factions[0], form=faction.formations[0];
-  faction.maxPlayers=form.capacity=48;
+  faction.maxPlayers=form.capacity=50;
   form.classes[0].squadLimit=data.loadouts.classes[0].squadLimit=10;
   form.squads=C.defaultSquads(form.classes);
   assert.deepEqual(form.squads.map(s=>s.capacity),[10,10,10,10,4,4]);

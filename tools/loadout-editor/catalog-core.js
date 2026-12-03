@@ -225,7 +225,7 @@
       const p = 'formations.factions[' + fi + ']';
       if (!fields(f, ['id','displayName','description','battleSide','enabled','maxPlayers','formations'], p)) return;
       id(f.id, p + '.id'); str(f.displayName, p + '.displayName', 40, false, true); str(f.description, p + '.description', 512, true, true);
-      choice(f.battleSide, ['blue','red'], p + '.battleSide'); bool(f.enabled, p + '.enabled'); integer(f.maxPlayers, p + '.maxPlayers', 1, 48);
+      choice(f.battleSide, ['blue','red'], p + '.battleSide'); bool(f.enabled, p + '.enabled'); integer(f.maxPlayers, p + '.maxPlayers', 1, 50);
       const forms = arr(f.formations, p + '.formations', 32);
       unique(forms, 'id', p + '.formations');
       if (f.enabled && !forms.some(x => x && x.enabled)) err(p, '启用阵营至少需要一个已启用编制，否则游戏会禁用阵营');
@@ -233,7 +233,7 @@
         const fp = p + '.formations[' + index + ']';
         if (!fields(form, ['id','displayName','description','icon','category','enabled','capacity','capabilities','classes','squads','vehicles'], fp)) return;
         id(form.id, fp + '.id'); str(form.displayName, fp + '.displayName', 40, false, true); str(form.description, fp + '.description', 512, true, true);
-        resource(form.icon, fp + '.icon', 128, true); choice(form.category, CATEGORIES, fp + '.category'); bool(form.enabled, fp + '.enabled'); integer(form.capacity, fp + '.capacity', 1, Number.isInteger(f.maxPlayers) ? f.maxPlayers : 48);
+        resource(form.icon, fp + '.icon', 128, true); choice(form.category, CATEGORIES, fp + '.category'); bool(form.enabled, fp + '.enabled'); integer(form.capacity, fp + '.capacity', 1, Number.isInteger(f.maxPlayers) ? f.maxPlayers : 50);
         const rules = arr(form.classes, fp + '.classes', 64);
         const squads = arr(form.squads, fp + '.squads', CALLSIGNS.length);
         const vehicles = arr(form.vehicles, fp + '.vehicles', 64);

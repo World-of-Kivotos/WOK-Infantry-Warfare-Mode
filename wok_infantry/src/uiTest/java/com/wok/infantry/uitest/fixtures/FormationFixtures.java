@@ -221,6 +221,10 @@ public final class FormationFixtures {
                     : copy(formation, formation.id(), formation.displayName(), formation.enabled(),
                     seats, formation.capabilities()));
         }
+        if ("gehenna_jager".equals(s.locked)) {
+            FormationDefinition base = faction.findFormation("default").orElseThrow();
+            formations.add(copy(base, s.locked, "格黑娜山地猎兵第九队", true, 50, base.capabilities()));
+        }
         FormationDefinition cavalry = faction.findFormation(CAVALRY_ID).orElse(null);
         if (s.reserve && cavalry != null) {
             formations.add(copy(cavalry, RESERVE_ID, MockData.RESERVE_NAME, false,

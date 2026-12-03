@@ -47,6 +47,30 @@ public final class BodyHealthServerBridge {
     private BodyHealthServerBridge() {
     }
 
+    /** Translate one displayed point into a normal Forge heal, including after config reloads. */
+    public static float oneHealthPoint() {
+        return HealingScale.VALUE.get();
+    }
+
+    private static final class HealingScale {
+        private static final Supplier<Float> VALUE = resolve();
+
+        private static Supplier<Float> resolve() {
+            if (!modLoaded()) return () -> 1.0F;
+            try {
+                Object field = Class.forName("com.wok.bodyhealth.config.BodyHealthConfig")
+                        .getField("HEAL_SCALE").get(null);
+                if (field instanceof net.minecraftforge.common.ForgeConfigSpec.DoubleValue scale) {
+                    return () -> 1.0F / scale.get().floatValue();
+                }
+            } catch (ReflectiveOperationException | LinkageError error) {
+                WokInfantryMod.LOGGER.warn("Cannot read body healing scale", error);
+            }
+            WokInfantryMod.LOGGER.warn("Ranger regeneration disabled for incompatible body health version");
+            return () -> 0.0F;
+        }
+    }
+
     /** A ratio in [0, 1], or {@link MemberView#UNKNOWN_HEALTH_RATIO}. */
     public static float ratio(LivingEntity entity) {
         return entity == null ? MemberView.UNKNOWN_HEALTH_RATIO : SOURCE.ratio(entity);

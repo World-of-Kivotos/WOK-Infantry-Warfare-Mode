@@ -12,9 +12,11 @@ def convert(data):
     classes = {c['id']: c for c in data['loadouts']['classes']}
     replaced = removed = 0
     for faction in data['formations']['factions']:
-        faction['maxPlayers'] = 48
+        faction['maxPlayers'] = 50
         for form in faction['formations']:
-            form['capacity'] = 48
+            form['capacity'] = 50
+            if faction['id'] == 'academy' and form['id'] == 'gehenna_jager':
+                form['description'] += ' 猎兵队在林地内耐力恢复加快25%，移动速度提高12%，每秒恢复1点生命值。'
             squads = form['squads']
             if [s['callsign'] for s in squads] != ['alpha', 'bravo', 'charlie', 'delta', 'echo']:
                 raise ValueError('Expected the original five squads')
@@ -51,6 +53,8 @@ def convert(data):
                     cap = 4 if vehicle else 10
                     squad.update(capacity=cap, displayName=squad['callsign'].title()
                                  + (' 载具队' if vehicle else ' 步兵队'))
+                    if (faction['id'], form['id'], squad['callsign']) == ('academy', 'gehenna_jager', 'delta'):
+                        squad['displayName'] = '猎兵队'
                     limits = squad['classLimits']
                     limits[cid] = cap if basic else min(cap, limits.get(cid, rule['squadLimit']))
     if replaced != 6:

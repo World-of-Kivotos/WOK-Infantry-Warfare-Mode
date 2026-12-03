@@ -60,6 +60,10 @@ public final class SquadCases {
                 .steps(viewSquad(SquadCallsign.BRAVO),
                         UiStep.until("the Bravo roster", context -> "other".equals(state(context))))
                 .build());
+        cases.add(squad("ranger", leader.asRangerFormation(), BattleTab.SQUADS, "other")
+                .steps(viewSquad(SquadCallsign.DELTA),
+                        UiStep.until("the Ranger roster", context -> "other".equals(state(context))))
+                .build());
         cases.add(squad("vehicle", leader, BattleTab.SQUADS, "other")
                 .steps(viewSquad(SquadCallsign.FOXTROT),
                         UiStep.until("the Foxtrot roster", context -> "other".equals(state(context))))

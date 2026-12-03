@@ -33,7 +33,7 @@ public final class BattleGameTests {
 
     @GameTest(templateNamespace = WokInfantryMod.MOD_ID,
             template = "wok_empty", timeoutTicks = 200)
-    public static void fortyEightVsFortyEightCapacityAndExplicitSelection(GameTestHelper helper) {
+    public static void fiftyVsFiftyCapacityAndExplicitSelection(GameTestHelper helper) {
         BattleService service = isolatedService(helper);
         EnumMap<Faction, Integer> factionCounts = new EnumMap<>(Faction.class);
 
@@ -43,7 +43,7 @@ public final class BattleGameTests {
             Faction selectedFaction = index < BattleRules.FACTION_CAPACITY
                     ? Faction.BLUE : Faction.RED;
             ActionResult admission = assignDefaultFormation(service, player, selectedFaction);
-            helper.assertTrue(admission.success(), "前96名玩家都应成功选择阵营与编制："
+            helper.assertTrue(admission.success(), "前100名玩家都应成功选择阵营与编制："
                     + index + " / " + admission.code());
             Faction faction = service.factionOf(player.getUUID()).orElse(null);
             helper.assertTrue(faction != null, "已接纳玩家必须拥有阵营");
@@ -52,17 +52,17 @@ public final class BattleGameTests {
 
         helper.assertTrue(factionCounts.getOrDefault(Faction.BLUE, 0)
                         == BattleRules.FACTION_CAPACITY,
-                "蓝方必须恰好48人");
+                "蓝方必须恰好50人");
         helper.assertTrue(factionCounts.getOrDefault(Faction.RED, 0)
                         == BattleRules.FACTION_CAPACITY,
-                "红方必须恰好48人");
+                "红方必须恰好50人");
 
-        ServerPlayer overflowPlayer = player(helper, 96);
+        ServerPlayer overflowPlayer = player(helper, 100);
         helper.assertTrue(service.ensurePlayer(overflowPlayer).success(),
                 "满员时仍应允许创建未分配的玩家身份记录");
         ActionResult overflow = service.selectFormation(overflowPlayer, Faction.BLUE,
                 "default", BattleRules.FACTION_CAPACITY, BattleRules.FACTION_CAPACITY);
-        helper.assertFalse(overflow.success(), "蓝方第49名玩家必须被拒绝");
+        helper.assertFalse(overflow.success(), "蓝方第51名玩家必须被拒绝");
         helper.assertTrue(overflow.code() == ActionResult.Code.FACTION_FULL,
                 "阵营满员拒绝必须返回 FACTION_FULL，而不是其他失败");
         helper.succeed();

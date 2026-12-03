@@ -90,7 +90,16 @@ public final class SquadFixtures {
      *                        the tablet livery
      */
     public record Scenario(Stage stage, Role role, DeploymentPhase phase, int points,
-                           int respawnSeconds, int resupplySeconds, MockData.Side side) {
+                           int respawnSeconds, int resupplySeconds, MockData.Side side, boolean ranger) {
+        public Scenario(Stage stage, Role role, DeploymentPhase phase, int points,
+                        int respawnSeconds, int resupplySeconds, MockData.Side side) {
+            this(stage, role, phase, points, respawnSeconds, resupplySeconds, side, false);
+        }
+
+        public Scenario asRangerFormation() {
+            return new Scenario(stage, role, phase, points, respawnSeconds, resupplySeconds, side, true);
+        }
+
         public Scenario {
             side = side == null ? MockData.Side.ACADEMY : side;
         }
@@ -148,7 +157,8 @@ public final class SquadFixtures {
             case VOTE_OPEN -> FormationFixtures.Scenario.joined(side, FormationVotePhase.OPEN)
                     .tally(withoutOwnVote(side)).build();
             default -> FormationFixtures.Scenario.joined(side, FormationVotePhase.LOCKED)
-                    .own(side.ownVote()).locked(side.lockedFormation()).build();
+                    .own(next.ranger() ? "gehenna_jager" : side.ownVote())
+                    .locked(next.ranger() ? "gehenna_jager" : side.lockedFormation()).build();
         };
         apply();
     }
@@ -238,8 +248,8 @@ public final class SquadFixtures {
         MockData.FactionData other = side.enemy();
         // Own and enemy faction as the viewer's side sees them (Caesar: swapped).
         FormationContextView context = new FormationContextView(
-                state.stage() == Stage.READY ? side.lockedFormation() : "",
-                state.stage() == Stage.READY ? side.formationName() : "",
+                state.ranger() ? "gehenna_jager" : state.stage() == Stage.READY ? side.lockedFormation() : "",
+                state.ranger() ? "格黑娜山地猎兵第九队" : state.stage() == Stage.READY ? side.formationName() : "",
                 state.stage() == Stage.READY ? MockData.VIEWER_CLASS : "",
                 own.id(), own.name(), own.capacity(), other.id(), other.name(),
                 other.capacity());
@@ -321,7 +331,7 @@ public final class SquadFixtures {
                 : new PermissionView(true, true, false, false, false, false, false);
         int members = squads.stream().mapToInt(squad -> squad.members().size()).sum();
         return new BattleSnapshot(VIEWER, faction, ownSquadCallsign, leader, false,
-                members + (leader ? 0 : 1), enemy, 48, 10, squads, List.of(), List.of(),
+                members + (leader ? 0 : 1), enemy, 50, 10, squads, List.of(), List.of(),
                 permissions, quotas, SupportView.unavailable(), deployment,
                 System.currentTimeMillis(), 0x5200L + side.ordinal() * 256L
                 + state.role().ordinal() * 16L + phase.ordinal(), context, MockData.VIEWER_CLASS,

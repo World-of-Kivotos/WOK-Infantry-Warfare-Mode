@@ -29,6 +29,7 @@ public final class StaminaEvents {
                 new RuntimeState(player.level().getGameTime()));
         boolean movingHorizontally = runtime.movementTracker.sample(player.getX(), player.getZ());
         boolean enabled = isEnabled(player);
+        float recovery = runtime.ranger.tick(player, enabled && ForestRanger.active(player));
         if (!enabled) {
             syncIfDue(player, runtime, StaminaState.load(player), false, false);
             return;
@@ -51,7 +52,7 @@ public final class StaminaEvents {
             runtime.lastArmExertionTick = gameTime;
         } else if (gameTime - runtime.lastArmExertionTick
                 > InfantryServerConfig.staminaRecoveryDelayTicks()) {
-            arms = StaminaMath.recover(arms, InfantryServerConfig.armRecoveryPerTick());
+            arms = StaminaMath.recover(arms, InfantryServerConfig.armRecoveryPerTick() * recovery);
         }
 
         if (legExertion) {
@@ -59,7 +60,7 @@ public final class StaminaEvents {
             runtime.lastLegExertionTick = gameTime;
         } else if (gameTime - runtime.lastLegExertionTick
                 > InfantryServerConfig.staminaRecoveryDelayTicks()) {
-            legs = StaminaMath.recover(legs, InfantryServerConfig.legRecoveryPerTick());
+            legs = StaminaMath.recover(legs, InfantryServerConfig.legRecoveryPerTick() * recovery);
         }
 
         sprintBlocked = StaminaMath.shouldBlockSprint(legs, sprintBlocked,
@@ -199,6 +200,7 @@ public final class StaminaEvents {
     }
 
     private static final class RuntimeState {
+        private final ForestRanger ranger = new ForestRanger();
         private long lastArmExertionTick;
         private long lastLegExertionTick;
         private long lastSyncTick = Long.MIN_VALUE / 2;

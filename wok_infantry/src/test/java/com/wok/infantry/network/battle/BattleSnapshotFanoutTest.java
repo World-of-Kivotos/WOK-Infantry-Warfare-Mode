@@ -39,7 +39,7 @@ class BattleSnapshotFanoutTest {
             new ClassQuotaView("support", "Support", 2, 2));
 
     @Test
-    void ninetySixViewerFullFactionFanoutRoundTripsWithoutEnemyUuidLeakage() {
+    void hundredViewerFullFactionFanoutRoundTripsWithoutEnemyUuidLeakage() {
         FactionFixture blue = fullFaction(Faction.BLUE);
         FactionFixture red = fullFaction(Faction.RED);
         List<ViewerScenario> scenarios = viewerScenarios(blue, red);
@@ -70,16 +70,16 @@ class BattleSnapshotFanoutTest {
     /**
      * Repeatable capacity workload for the full {@link BattleSnapshot} DTO through
      * {@link BattleSnapshotPacket#encode(BattleSnapshotPacket, FriendlyByteBuf)}. This does
-     * not exercise Forge SimpleChannel dispatch, sockets/TCP, or 96 real client connections.
+     * not exercise Forge SimpleChannel dispatch, sockets/TCP, or 100 real client connections.
      */
     @Test
-    void sixHundredHeartbeatRoundsEncodeNinetySixViewerDtosIntoFriendlyByteBufs() {
+    void sixHundredHeartbeatRoundsEncodeHundredViewerDtosIntoFriendlyByteBufs() {
         FactionFixture blue = fullFaction(Faction.BLUE);
         FactionFixture red = fullFaction(Faction.RED);
         List<ViewerScenario> scenarios = viewerScenarios(blue, red);
         int expectedViewerCount = BattleRules.FACTION_CAPACITY * Faction.values().length;
         long expectedPacketCount = (long) HEARTBEAT_ROUNDS * expectedViewerCount;
-        assertEquals(96, expectedViewerCount);
+        assertEquals(100, expectedViewerCount);
         assertEquals(expectedViewerCount, scenarios.size());
 
         long packetCount = 0L;
@@ -125,7 +125,7 @@ class BattleSnapshotFanoutTest {
                 expectedBytesPerHeartbeat = roundEncodedBytes;
             } else {
                 assertEquals(expectedBytesPerHeartbeat, roundEncodedBytes,
-                        "Full 96-viewer heartbeat byte count changed at round "
+                        "Full 100-viewer heartbeat byte count changed at round "
                                 + heartbeatRound);
             }
         }
@@ -209,7 +209,9 @@ class BattleSnapshotFanoutTest {
                 exposedUuids.add(member.playerId());
             }
         }
-        assertEquals(friendly.playerIds(), rosterIds, assertionContext);
+        assertEquals(48, rosterIds.size(), assertionContext);
+        assertEquals(Set.copyOf(friendly.members().stream().filter(m -> m.squad() != null)
+                .map(MemberView::playerId).toList()), rosterIds, assertionContext);
 
         Set<UUID> positionIds = new HashSet<>();
         for (MemberPosition position : decoded.alliedPositions()) {
@@ -265,6 +267,13 @@ class BattleSnapshotFanoutTest {
                     callsign.maxMembers()));
         }
 
+        while (playerIndex < BattleRules.FACTION_CAPACITY) {
+            UUID id = new UUID(playerNamespace, ++playerIndex);
+            allMembers.add(new MemberView(id, "waiting-" + playerIndex, true, true,
+                    20.0F, 20.0F, false, false, null, "assault"));
+            positions.add(new MemberPosition(id, OVERWORLD, playerIndex, 64, 0, 0));
+        }
+
         List<TacticalMarker> markers = new ArrayList<>();
         TacticalMarkerType[] markerTypes = TacticalMarkerType.values();
         for (int markerIndex = 0; markerIndex < BattleNetworkLimits.MAX_MARKERS;
@@ -274,7 +283,7 @@ class BattleSnapshotFanoutTest {
             double z = 2_000.0D + markerIndex * 6.0D;
             double endX = type == TacticalMarkerType.ATTACK_DIRECTION ? x + 32.0D : x;
             double endZ = z;
-            MemberView creator = allMembers.get(markerIndex % allMembers.size());
+            MemberView creator = allMembers.get(markerIndex % 48);
             long createdAt = 10_000L + markerIndex;
             markers.add(new TacticalMarker(
                     new UUID(1_000L + faction.ordinal(), markerIndex + 1L),

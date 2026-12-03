@@ -19,9 +19,9 @@ for(const [f,fm] of [[academy,mobile],[caesar,red]]){
 const ids=new Set(formations.factions.flatMap(f=>f.formations.flatMap(fm=>fm.classes.map(r=>r.classId))));
 loadouts.classes=loadouts.classes.filter(c=>ids.has(c.id));
 for(const f of formations.factions){
- f.maxPlayers=48;
+ f.maxPlayers=50;
  for(const fm of f.formations){
-  fm.capacity=48;
+  fm.capacity=50;
   for(const r of fm.classes) if(r.squadLimit===8){
    r.squadLimit=10;
    loadouts.classes.find(c=>c.id===r.classId).squadLimit=10;

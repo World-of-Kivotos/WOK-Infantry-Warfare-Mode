@@ -2,6 +2,11 @@ package com.wok.infantry.stamina;
 
 import com.mojang.authlib.GameProfile;
 import com.wok.infantry.WokInfantryMod;
+import com.wok.infantry.battle.Faction;
+import com.wok.infantry.battle.SquadCallsign;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.wok.infantry.config.InfantryServerConfig;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -17,6 +22,38 @@ import java.util.UUID;
 @GameTestHolder(WokInfantryMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class StaminaGameTests {
+    @GameTest(templateNamespace = WokInfantryMod.MOD_ID, template = "wok_empty", timeoutTicks = 100)
+    public static void woodlandRangerBonuses(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
+        for (var key : java.util.List.of(Biomes.FOREST, Biomes.TAIGA, Biomes.JUNGLE)) {
+            helper.assertTrue(biomes.getHolderOrThrow(key).is(ForestRanger.WOODLAND), "woodland tag " + key);
+        }
+        helper.assertFalse(biomes.getHolderOrThrow(Biomes.PLAINS).is(ForestRanger.WOODLAND), "plains");
+        helper.assertTrue(ForestRanger.isRanger(Faction.BLUE, "gehenna_jager", SquadCallsign.DELTA), "rangers");
+        helper.assertFalse(ForestRanger.isRanger(Faction.BLUE, "gehenna_jager", SquadCallsign.ALPHA), "ordinary squad");
+        helper.assertFalse(ForestRanger.isRanger(Faction.BLUE, "default", SquadCallsign.DELTA), "other formation");
+        helper.assertFalse(ForestRanger.isRanger(Faction.RED, "gehenna_jager", SquadCallsign.DELTA), "other side");
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "ranger-test"));
+        player.setHealth(10);
+        double base = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        ForestRanger effect = new ForestRanger();
+        for (int i = 0; i < 19; i++) {
+            helper.assertTrue(effect.tick(player, true) == 1.25F, "recovery multiplier");
+        }
+        helper.assertTrue(player.getHealth() == 10, "no early healing");
+        helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - base * 1.12) < 1e-7,
+                "speed must not stack");
+        helper.assertTrue(effect.tick(player, false) == 1 && player.getAttributeValue(Attributes.MOVEMENT_SPEED) == base,
+                "leave woodland");
+        effect.tick(player, true);
+        helper.assertTrue(player.getHealth() == 10, "exit resets healing progress");
+        for (int i = 1; i < 40; i++) effect.tick(player, true);
+        helper.assertTrue(player.getHealth() == 12, "one health point per second");
+        helper.succeed();
+    }
+
     private StaminaGameTests() {
     }
 

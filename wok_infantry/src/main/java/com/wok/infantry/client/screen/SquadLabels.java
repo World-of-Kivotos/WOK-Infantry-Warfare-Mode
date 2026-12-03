@@ -50,6 +50,13 @@ public final class SquadLabels {
     }
 
     public static String callsignKey(SquadCallsign callsign) {
+        if (callsign == SquadCallsign.DELTA) {
+            BattleSnapshot snapshot = com.wok.infantry.client.ClientBattleState.snapshot();
+            if (snapshot != null && com.wok.infantry.stamina.ForestRanger.isRanger(
+                    snapshot.faction(), snapshot.formationContext().formationId(), callsign)) {
+                return "squad.wok_infantry.gehenna_ranger";
+            }
+        }
         return "squad.wok_infantry." + (callsign == null ? SquadCallsign.ALPHA : callsign).id();
     }
 
