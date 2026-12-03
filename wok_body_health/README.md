@@ -2,7 +2,7 @@
 
 面向 Minecraft 1.20.1 / Forge 47.4.22 的七部位血量模组。
 
-当前版本 `0.1.0-beta.11`；产物为 `build/libs/wok_body_health-0.1.0-beta.11.jar`。适配 SBW 0.8.9.1 的子弹属性接口、射手来源及原生引爆时机，保留 0.8.9 兼容。
+当前版本 `0.1.0-beta.12`，产物为 `build/libs/wok_body_health-0.1.0-beta.12.jar`。在 Superb Warfare 载具中，部位击杀和创伤流血只结算到乘员。沿用 beta.11 对 SBW 0.8.9.1 和 0.8.9 的子弹兼容。
 
 - 头部 35、胸部 85、腹部 70
 - 左右手臂各 60、左右腿各 65
@@ -21,6 +21,8 @@
 - 可选接入 `wok_trauma`；医疗包一次只治疗选定部位，黄色 Propital 的恢复量由受伤部位共享并优先用于最重伤部位，绿色 eTG-change 的每次恢复脉冲仍同时治疗全部受伤部位，流血伤害分散到全身
 
 ## 伤害分类标签
+
+乘员的七种部位击杀和可选的创伤流血归入 `wok_body_health:passenger_finishing_damage`。该组追加到 Superb Warfare 的 `vehicle_not_absorb` 与 `vehicle_ignore`：前者阻止封闭座位将内部致死伤害转给车体，后者跳过开放座位的伤害分摊。原始攻击仍按座位防护规则结算。
 
 伤害怎样分到各部位由数据包标签决定，整合包可以用数据包增删条目。不在任何标签里的伤害按单个部位结算。
 
