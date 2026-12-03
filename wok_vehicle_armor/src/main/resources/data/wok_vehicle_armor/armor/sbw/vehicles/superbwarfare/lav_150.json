@@ -1,0 +1,32 @@
+{
+  "ammunition": {
+    "@RifleAmmo": {
+      "penetrationMm": 15.0,
+      "blastPenetrationMm": 0.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "ap"
+    },
+    "superbwarfare:small_shell_ap": {
+      "penetrationMm": 65.0,
+      "blastPenetrationMm": 5.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "ap"
+    },
+    "superbwarfare:small_shell_gs": {
+      "penetrationMm": 8.0,
+      "blastPenetrationMm": 0.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "ap"
+    },
+    "superbwarfare:small_shell_he": {
+      "penetrationMm": 15.0,
+      "blastPenetrationMm": 20.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "ap"
+    }
+  }
+}

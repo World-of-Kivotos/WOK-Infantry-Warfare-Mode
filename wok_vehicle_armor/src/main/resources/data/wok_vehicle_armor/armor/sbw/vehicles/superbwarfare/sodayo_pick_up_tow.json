@@ -1,0 +1,11 @@
+{
+  "ammunition": {
+    "superbwarfare:medium_anti_ground_missile": {
+      "penetrationMm": 650.0,
+      "blastPenetrationMm": 45.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "heat"
+    }
+  }
+}

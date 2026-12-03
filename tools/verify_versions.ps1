@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $workspace = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $moduleDirectories = @('.', 'wok_body_health', 'wok_infantry', 'wok_infantry_armor',
-    'wok_vehicle_health', 'wok_commander_support', 'wok_capture_points', 'wok_downed')
+    'wok_vehicle_armor', 'wok_commander_support', 'wok_capture_points', 'wok_downed')
 $selectedModules = @($Modules | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } |
     Where-Object { $_ -ne '' })
 # CHANGELOG markers, \u-escaped to keep this script ASCII-only: "in progress" and the six
@@ -38,7 +38,7 @@ $productNames = @{
     wok_body_health = [regex]::Unescape('WOK\u6b65\u6218\u9644\u5c5e-\u90e8\u4f4d\u8840\u91cf')
     wok_infantry = [regex]::Unescape('WOK\u6b65\u6218\u6838\u5fc3')
     wok_infantry_armor = [regex]::Unescape('WOK\u6b65\u6218\u9644\u5c5e-\u72ec\u7acb\u62a4\u7532')
-    wok_vehicle_health = [regex]::Unescape('WOK\u6b65\u6218\u9644\u5c5e-\u8f7d\u5177\u90e8\u4f4d\u8840\u91cf')
+    wok_vehicle_armor = [regex]::Unescape('WOK\u6b65\u6218\u9644\u5c5e-\u8f7d\u5177\u90e8\u4f4d\u8840\u91cf')
     wok_commander_support = [regex]::Unescape('WOK\u6b65\u6218\u9644\u5c5e-\u6307\u6325\u5b98\u652f\u63f4')
     wok_capture_points = [regex]::Unescape('WOK\u6b65\u6218\u9644\u5c5e-\u5360\u70b9')
     wok_downed = [regex]::Unescape('WOK\u6b65\u6218\u9644\u5c5e-\u5012\u5730\u6551\u63f4')
@@ -136,6 +136,9 @@ $modules = @(foreach ($directory in $moduleDirectories) {
         "$modId-$($properties['mc_version'])"
     } else { $modId }
     $jarName = "$baseName-$version.jar"
+    if ($modId -eq 'wok_vehicle_armor') {
+        $jarName = "wok-vehicle-armor-$version-mc$($properties['minecraft_version']).jar"
+    }
     $jarPath = Join-Path $moduleRoot "build/libs/$jarName"
     if (-not (Test-Path -LiteralPath $jarPath -PathType Leaf)) {
         throw "Build current version first: $jarPath"
@@ -153,8 +156,9 @@ $modules = @(foreach ($directory in $moduleDirectories) {
             throw "Version/identity mismatch: $jarName contains $jarModId $jarVersion"
         }
         $displayName = [regex]::Match($toml, '(?m)^\s*displayName\s*=\s*"([^"\r\n]+)"').Groups[1].Value
-        if ($displayName -cne $productNames[$modId]) {
-            throw "Display name mismatch: $jarName must contain '$($productNames[$modId])', got '$displayName'"
+        $expectedName = if ($modId -eq 'wok_vehicle_armor') { 'WOK Vehicle Armor' } else { $productNames[$modId] }
+        if ($displayName -cne $expectedName) {
+            throw "Display name mismatch: $jarName must contain '$expectedName', got '$displayName'"
         }
         $null = (Read-JarText $archive 'pack.mcmeta') | ConvertFrom-Json
     } finally { $archive.Dispose() }

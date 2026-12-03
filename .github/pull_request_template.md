@@ -4,7 +4,7 @@
 - [ ] 创伤治疗 `wok_trauma`
 - [ ] 部位血量 `wok_body_health`
 - [ ] 独立护甲 `wok_infantry_armor`
-- [ ] 载具部位血量 `wok_vehicle_health`
+- [ ] 载具部位血量 `wok_vehicle_armor`
 - [ ] 指挥官支援 `wok_commander_support`
 - [ ] 占点 `wok_capture_points`
 - [ ] 倒地救援 `wok_downed`

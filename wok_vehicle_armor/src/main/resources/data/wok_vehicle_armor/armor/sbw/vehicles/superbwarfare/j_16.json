@@ -1,0 +1,18 @@
+{
+  "ammunition": {
+    "superbwarfare:large_anti_ground_missile": {
+      "penetrationMm": 750.0,
+      "blastPenetrationMm": 80.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "heat"
+    },
+    "superbwarfare:small_shell_ap": {
+      "penetrationMm": 65.0,
+      "blastPenetrationMm": 5.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "ap"
+    }
+  }
+}

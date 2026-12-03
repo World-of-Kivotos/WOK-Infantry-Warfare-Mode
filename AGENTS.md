@@ -9,7 +9,7 @@
 - 从本体拆分、能够单独安装的纯护甲 MOD，正式称为 `WOK步战附属-独立护甲`，建议 modId 为 `wok_infantry_armor`，JAR 前缀为 `wok_infantry_armor-`。
 - `WOK步战附属-部位血量` 的 modId 为 `wok_body_health`。
 - `WOK步战附属-创伤治疗` 的 modId 为 `wok_trauma`。
-- `WOK步战附属-载具部位血量` 的 modId 为 `wok_vehicle_health`。
+- `WOK步战附属-载具部位血量` 的 modId 为 `wok_vehicle_armor`。
 - `WOK步战附属-指挥官支援` 的 modId 为 `wok_commander_support`。
 - `WOK步战附属-占点` 的 modId 为 `wok_capture_points`。
 - `WOK步战核心` 的 modId 为 `wok_infantry`。

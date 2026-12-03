@@ -1,0 +1,11 @@
+{
+  "component_break": {
+    "sounds": [
+      "wok_vehicle_armor:shell_impact_vehicle_exterior-001",
+      "wok_vehicle_armor:shell_impact_vehicle_exterior-002",
+      "wok_vehicle_armor:shell_impact_vehicle_exterior-003",
+      "wok_vehicle_armor:shell_impact_vehicle_exterior-004",
+      "wok_vehicle_armor:shell_impact_vehicle_exterior-005"
+    ]
+  }
+}

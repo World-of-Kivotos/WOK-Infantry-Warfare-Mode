@@ -1,0 +1,7 @@
+{
+  "penetrationMm": 500.0,
+  "blastPenetrationMm": 40.0,
+  "angleEffect": true,
+  "maxEffectiveMultiplier": 10.0,
+  "type": "heat"
+}

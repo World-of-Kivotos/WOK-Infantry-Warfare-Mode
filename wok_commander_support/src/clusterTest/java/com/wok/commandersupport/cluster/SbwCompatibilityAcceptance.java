@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 final class SbwCompatibilityAcceptance {
     static void run(ServerPlayer player, Consumer<String> log) {
         try {
-            for (String mod : new String[]{"wok_infantry", "wok_body_health", "wok_vehicle_health",
+            for (String mod : new String[]{"wok_infantry", "wok_body_health", "wok_vehicle_armor",
                     "wok_infantry_armor", "wok_trauma", "wok_downed", "wok_capture_points", "wok_commander_support"}) {
                 check(ModList.get().isLoaded(mod), "loaded " + mod, log);
             }

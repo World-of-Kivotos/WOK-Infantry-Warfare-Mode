@@ -11,7 +11,7 @@ $knownProducts = @(
     'wok_body_health',
     'wok_infantry',
     'wok_infantry_armor',
-    'wok_vehicle_health',
+    'wok_vehicle_armor',
     'wok_commander_support',
     'wok_capture_points',
     'wok_downed',
@@ -19,7 +19,7 @@ $knownProducts = @(
 )
 $allowedMandatoryByProduct = @{
     'wok_infantry_armor' = @('forge', 'minecraft', 'geckolib')
-    'wok_vehicle_health' = @('forge', 'minecraft', 'superbwarfare')
+    'wok_vehicle_armor' = @('forge', 'minecraft', 'superbwarfare', 'tacz')
     'wok_commander_support' = @('forge', 'minecraft', 'wok_infantry')
 }
 $failures = [System.Collections.Generic.List[string]]::new()
@@ -109,7 +109,7 @@ foreach ($requestedPath in $JarPath) {
                 'wok_body_health' { 'com/wok/bodyhealth/' }
                 'wok_infantry' { 'com/wok/infantry/' }
                 'wok_infantry_armor' { 'com/wok/infantryarmor/' }
-                'wok_vehicle_health' { 'com/wok/vehiclehealth/' }
+                'wok_vehicle_armor' { 'wok/armor/' }
                 'wok_commander_support' { 'com/wok/commandersupport/' }
                 'wok_capture_points' { 'com/wok/capturepoints/' }
                 'wok_downed' { 'com/wok/downed/' }

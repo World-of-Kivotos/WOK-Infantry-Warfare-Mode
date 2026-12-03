@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+[[mods]]
+modId="wok_vehicle_armor"
+version="1.3.3"
+displayName="WOK Vehicle Armor"
+authors="WOK"
+description="Datapack-configurable directional AP and HEAT armor, TaCZ/SBW penetration, and native vehicle component damage."
+[[dependencies.wok_vehicle_armor]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.22,48)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.wok_vehicle_armor]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.wok_vehicle_armor]]
+modId="superbwarfare"
+mandatory=true
+versionRange="[0.8.9.2]"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.wok_vehicle_armor]]
+modId="tacz"
+mandatory=true
+versionRange="[1.2.0]"
+ordering="AFTER"
+side="BOTH"

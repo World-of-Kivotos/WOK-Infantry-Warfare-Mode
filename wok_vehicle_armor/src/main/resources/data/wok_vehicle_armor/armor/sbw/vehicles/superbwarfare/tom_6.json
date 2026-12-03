@@ -1,0 +1,11 @@
+{
+  "ammunition": {
+    "minecraft:melon": {
+      "penetrationMm": 15.0,
+      "blastPenetrationMm": 0.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "ap"
+    }
+  }
+}

@@ -1,0 +1,76 @@
+import groovy.json.JsonSlurper
+
+plugins { id 'java' }
+
+group = 'wok.armor'
+version = mod_version
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// The supplied sources already use production SRG names. Compile against the
+// patched Forge client first, then vanilla SRG. Do not remap the output again.
+def id = "${minecraft_version}-Forge_${forge_version}"
+def home = file(findProperty('minecraftHome') ?: 'E:/MC针剂')
+def instance = file(findProperty('instanceDir') ?: new File(home, "versions/$id"))
+def libs = new File(home, 'libraries')
+def profile = new File(instance, "${instance.name}.json")
+def library = { path -> new File(libs, path) }
+def oneMod = { pattern ->
+    def matches = fileTree(new File(instance, 'mods')) { include pattern }.files
+    if (matches.size() != 1) throw new GradleException("Expected one $pattern in $instance/mods, found $matches")
+    matches.first()
+}
+def sbw = oneMod('superbwarfare-0.8.9.2-*.jar')
+def tacz = oneMod('tacz-forge-1.20.1-1.2.0.jar')
+def forge = "${minecraft_version}-${forge_version}"
+def mc = "${minecraft_version}-20230612.114412"
+def runtime = files(
+    library("net/minecraftforge/forge/$forge/forge-$forge-client.jar"),
+    library("net/minecraftforge/forge/$forge/forge-$forge-universal.jar"),
+    library("net/minecraft/client/$mc/client-$mc-srg.jar"),
+    library("net/minecraft/client/$mc/client-$mc-extra.jar"),
+    new JsonSlurper().parse(profile).libraries.collect { it.downloads?.artifact?.path }
+        .findAll().collect(library).findAll { it.isFile() },
+    ['fmlcore','javafmllanguage','lowcodelanguage','mclanguage'].collect {
+        library("net/minecraftforge/$it/$forge/$it-${forge}.jar")
+    },
+    sbw, tacz, oneMod('kotlinforforge-*-all.jar')
+)
+dependencies { implementation runtime }
+
+tasks.withType(JavaCompile).configureEach {
+    options.debugOptions.debugLevel = 'source,lines'
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-proc:none')
+}
+jar {
+    archiveFileName = "wok-vehicle-armor-${version}-mc${minecraft_version}.jar"
+    from 'LICENSE'
+    manifest.attributes('MixinConfigs': 'wok-vehicle-armor.mixins.json', 'Implementation-Version': project.version)
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+// Recreate the author's test fixtures in build/, never overwrite shipped data.
+def fixtures = layout.buildDirectory.dir('fixtures').get().asFile
+def seed = file('src/test/resources/default-armor.json')
+def catalog = new File(fixtures, 'catalog.json')
+def example = new File(fixtures, 'example.zip')
+def runSuite = { String name, List arguments ->
+    tasks.register(name.tokenize('.').last(), JavaExec) {
+        dependsOn testClasses
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = "wok.armor.$name"
+        args arguments
+        doFirst { fixtures.mkdirs() }
+    }
+}
+check.dependsOn runSuite('ArmorTests', ['.', sbw, tacz, sourceSets.main.output.classesDirs.singleFile])
+check.dependsOn runSuite('hud.RepairHudTests', [])
+def rounds = runSuite('MountedRoundCatalog', [sbw, catalog])
+def exportPack = runSuite('ArmorPackExport', [seed, catalog, new File(fixtures, 'generated'), example])
+exportPack.configure { dependsOn rounds }
+def configChecks = runSuite('ConfigFilesTests', [seed, catalog, fixtures])
+configChecks.configure { dependsOn rounds }
+def dataChecks = runSuite('ArmorDataTests', [sourceSets.main.output.resourcesDir, example])
+dataChecks.configure { dependsOn exportPack }
+def mixinChecks = runSuite('MixinSmoke', [new File(fixtures, 'transformed')])
+check.dependsOn configChecks, dataChecks, mixinChecks

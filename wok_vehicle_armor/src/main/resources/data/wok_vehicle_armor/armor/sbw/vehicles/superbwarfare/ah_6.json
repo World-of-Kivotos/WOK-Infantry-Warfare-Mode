@@ -1,0 +1,18 @@
+{
+  "ammunition": {
+    "superbwarfare:small_rocket": {
+      "penetrationMm": 100.0,
+      "blastPenetrationMm": 35.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "ap"
+    },
+    "superbwarfare:small_shell_he": {
+      "penetrationMm": 15.0,
+      "blastPenetrationMm": 20.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "ap"
+    }
+  }
+}

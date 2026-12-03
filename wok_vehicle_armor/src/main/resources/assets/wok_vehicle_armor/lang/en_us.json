@@ -1,0 +1,8 @@
+{
+  "hud.wok_vehicle_armor.repair.left_track": "Left track / wheel",
+  "hud.wok_vehicle_armor.repair.right_track": "Right track / wheel",
+  "hud.wok_vehicle_armor.repair.turret": "Turret",
+  "hud.wok_vehicle_armor.repair.main_engine": "Main engine",
+  "hud.wok_vehicle_armor.repair.sub_engine": "Secondary engine",
+  "debug.wok_vehicle_armor.hull_damage": "[WOK hull] After global reduction %s × %s coefficient %s → actual HP loss %s"
+}

@@ -1,0 +1,1776 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "debug": false,
+  "vehicles": {
+    "superbwarfare:a_10a": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:ac_130h": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:ah_6": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:air_sheep": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:annihilator": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:bl_132": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:bmp_2": {
+      "hull": {
+        "front": 35,
+        "left": 20,
+        "right": 20,
+        "rear": 15,
+        "roof": 10,
+        "bottom": 8
+      },
+      "turret": {
+        "front": 30,
+        "left": 20,
+        "right": 20,
+        "rear": 15,
+        "roof": 10,
+        "bottom": 8
+      },
+      "trackArmorMm": 10,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:bradley": {
+      "hull": {
+        "front": 35,
+        "left": 20,
+        "right": 20,
+        "rear": 15,
+        "roof": 10,
+        "bottom": 8
+      },
+      "turret": {
+        "front": 30,
+        "left": 20,
+        "right": 20,
+        "rear": 15,
+        "roof": 10,
+        "bottom": 8
+      },
+      "trackArmorMm": 10,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:drone": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:fh_77bw": {
+      "hull": {
+        "front": 80,
+        "left": 40,
+        "right": 40,
+        "rear": 25,
+        "roof": 15,
+        "bottom": 12
+      },
+      "turret": {
+        "front": 60,
+        "left": 30,
+        "right": 30,
+        "rear": 20,
+        "roof": 12,
+        "bottom": 10
+      },
+      "trackArmorMm": 10,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:happiest_ghast": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:hpj_11": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:j_16": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:ju_87": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:kirov": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:kv_16": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:laser_tower": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:lav_150": {
+      "hull": {
+        "front": 35,
+        "left": 20,
+        "right": 20,
+        "rear": 15,
+        "roof": 10,
+        "bottom": 8
+      },
+      "turret": {
+        "front": 30,
+        "left": 20,
+        "right": 20,
+        "rear": 15,
+        "roof": 10,
+        "bottom": 8
+      },
+      "trackArmorMm": 10,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:lav_25": {
+      "hull": {
+        "front": 35,
+        "left": 20,
+        "right": 20,
+        "rear": 15,
+        "roof": 10,
+        "bottom": 8
+      },
+      "turret": {
+        "front": 30,
+        "left": 20,
+        "right": 20,
+        "rear": 15,
+        "roof": 10,
+        "bottom": 8
+      },
+      "trackArmorMm": 10,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:lav_ad": {
+      "hull": {
+        "front": 35,
+        "left": 20,
+        "right": 20,
+        "rear": 15,
+        "roof": 10,
+        "bottom": 8
+      },
+      "turret": {
+        "front": 30,
+        "left": 20,
+        "right": 20,
+        "rear": 15,
+        "roof": 10,
+        "bottom": 8
+      },
+      "trackArmorMm": 10,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:m_1a_2": {
+      "hull": {
+        "front": 400,
+        "left": 100,
+        "right": 100,
+        "rear": 60,
+        "roof": 30,
+        "bottom": 20
+      },
+      "turret": {
+        "front": 500,
+        "left": 180,
+        "right": 180,
+        "rear": 90,
+        "roof": 40,
+        "bottom": 20
+      },
+      "trackArmorMm": 15,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:mi_28": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:mk_42": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:mle_1934": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:mortar": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:plz_05": {
+      "hull": {
+        "front": 80,
+        "left": 40,
+        "right": 40,
+        "rear": 25,
+        "roof": 15,
+        "bottom": 12
+      },
+      "turret": {
+        "front": 60,
+        "left": 30,
+        "right": 30,
+        "rear": 20,
+        "roof": 12,
+        "bottom": 10
+      },
+      "trackArmorMm": 10,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:prism_tank": {
+      "hull": {
+        "front": 400,
+        "left": 100,
+        "right": 100,
+        "rear": 60,
+        "roof": 30,
+        "bottom": 20
+      },
+      "turret": {
+        "front": 500,
+        "left": 180,
+        "right": 180,
+        "rear": 90,
+        "roof": 40,
+        "bottom": 20
+      },
+      "trackArmorMm": 15,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:sodayo_pick_up_hmg": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:sodayo_pick_up_rocket": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:sodayo_pick_up_tow": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:sodayo_pick_up": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:speedboat": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:t_90a": {
+      "hull": {
+        "front": 400,
+        "left": 100,
+        "right": 100,
+        "rear": 60,
+        "roof": 30,
+        "bottom": 20
+      },
+      "turret": {
+        "front": 500,
+        "left": 180,
+        "right": 180,
+        "rear": 90,
+        "roof": 40,
+        "bottom": 20
+      },
+      "trackArmorMm": 15,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:tiny_speedboat": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:tom_6": {
+      "hull": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "turret": {
+        "front": 5,
+        "left": 3,
+        "right": 3,
+        "rear": 3,
+        "roof": 2,
+        "bottom": 2
+      },
+      "trackArmorMm": 3,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:tow": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:truck": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:type_63": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:vehicle_assembling_table": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:waveforce_tower": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:wheel_chair": {
+      "hull": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "turret": {
+        "front": 8,
+        "left": 5,
+        "right": 5,
+        "rear": 4,
+        "roof": 3,
+        "bottom": 3
+      },
+      "trackArmorMm": 5,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:yx_100": {
+      "hull": {
+        "front": 400,
+        "left": 100,
+        "right": 100,
+        "rear": 60,
+        "roof": 30,
+        "bottom": 20
+      },
+      "turret": {
+        "front": 500,
+        "left": 180,
+        "right": 180,
+        "rear": 90,
+        "roof": 40,
+        "bottom": 20
+      },
+      "trackArmorMm": 15,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    },
+    "superbwarfare:ztz_99a": {
+      "hull": {
+        "front": 400,
+        "left": 100,
+        "right": 100,
+        "rear": 60,
+        "roof": 30,
+        "bottom": 20
+      },
+      "turret": {
+        "front": 500,
+        "left": 180,
+        "right": 180,
+        "rear": 90,
+        "roof": 40,
+        "bottom": 20
+      },
+      "trackArmorMm": 15,
+      "hullDamageMultiplier": 0.2,
+      "componentDamageMultiplier": 1,
+      "trackHullFraction": 0,
+      "partDamageMultipliers": {
+        "TURRET": 1,
+        "WHEEL_LEFT": 1,
+        "WHEEL_RIGHT": 1,
+        "MAIN_ENGINE": 1.5,
+        "SUB_ENGINE": 1.5
+      }
+    }
+  },
+  "ammunition": {
+    "tacz:default": {
+      "penetrationMm": 8,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:default": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:9mm": {
+      "penetrationMm": 8,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:45acp": {
+      "penetrationMm": 7,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:556x45": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:762x39": {
+      "penetrationMm": 18,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:308": {
+      "penetrationMm": 22,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:338": {
+      "penetrationMm": 28,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:50bmg": {
+      "penetrationMm": 40,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:12g": {
+      "penetrationMm": 4,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:22wmr": {
+      "penetrationMm": 5,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:30_06": {
+      "penetrationMm": 22,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:357mag": {
+      "penetrationMm": 10,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:57x28": {
+      "penetrationMm": 12,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:46x30": {
+      "penetrationMm": 12,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:792x57": {
+      "penetrationMm": 23,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:762x54": {
+      "penetrationMm": 23,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:762x25": {
+      "penetrationMm": 9,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:68x51fury": {
+      "penetrationMm": 24,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:58x42": {
+      "penetrationMm": 16,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:545x39": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:50ae": {
+      "penetrationMm": 12,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:500mag": {
+      "penetrationMm": 14,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:45_70": {
+      "penetrationMm": 18,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:300blk": {
+      "penetrationMm": 16,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:gun:tacz:rpg7": {
+      "penetrationMm": 600,
+      "blastPenetrationMm": 45,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:rpg_rocket": {
+      "penetrationMm": 500,
+      "blastPenetrationMm": 40,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "tacz:ammo:tacz:40mm": {
+      "penetrationMm": 60,
+      "blastPenetrationMm": 25,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:large_shell_ap": {
+      "penetrationMm": 550,
+      "blastPenetrationMm": 5,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:large_shell_he": {
+      "penetrationMm": 20,
+      "blastPenetrationMm": 35,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:large_shell_gs": {
+      "penetrationMm": 8,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:large_shell_wp": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 30,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:large_shell_cm": {
+      "penetrationMm": 20,
+      "blastPenetrationMm": 45,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:medium_shell_ap": {
+      "penetrationMm": 100,
+      "blastPenetrationMm": 5,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:medium_shell_he": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 25,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:medium_shell_aa": {
+      "penetrationMm": 30,
+      "blastPenetrationMm": 20,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:medium_shell_gs": {
+      "penetrationMm": 8,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:small_shell_ap": {
+      "penetrationMm": 65,
+      "blastPenetrationMm": 5,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:small_shell_he": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 20,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:small_shell_aa": {
+      "penetrationMm": 20,
+      "blastPenetrationMm": 15,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:small_shell_gs": {
+      "penetrationMm": 8,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:medium_rocket_ap": {
+      "penetrationMm": 200,
+      "blastPenetrationMm": 30,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:medium_rocket_he": {
+      "penetrationMm": 20,
+      "blastPenetrationMm": 40,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:medium_rocket_cm": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 45,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:rpg_rocket_standard": {
+      "penetrationMm": 600,
+      "blastPenetrationMm": 45,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:rpg_rocket_tbg": {
+      "penetrationMm": 20,
+      "blastPenetrationMm": 55,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:javelin_missile": {
+      "penetrationMm": 800,
+      "blastPenetrationMm": 60,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:small_aerial_bomb": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 60,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:medium_aerial_bomb": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 80,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "sbw:ammo:superbwarfare:large_aerial_bomb": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 100,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:projectile": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 0,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:small_cannon_shell": {
+      "penetrationMm": 65,
+      "blastPenetrationMm": 15,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:cannon_shell": {
+      "penetrationMm": 550,
+      "blastPenetrationMm": 35,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:rpg_rocket_standard": {
+      "penetrationMm": 600,
+      "blastPenetrationMm": 45,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:rpg_rocket_tbg": {
+      "penetrationMm": 20,
+      "blastPenetrationMm": 55,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:wire_guide_missile": {
+      "penetrationMm": 650,
+      "blastPenetrationMm": 45,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:javelin_missile": {
+      "penetrationMm": 800,
+      "blastPenetrationMm": 60,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:small_rocket": {
+      "penetrationMm": 100,
+      "blastPenetrationMm": 35,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:medium_rocket": {
+      "penetrationMm": 150,
+      "blastPenetrationMm": 50,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:agm_65": {
+      "penetrationMm": 750,
+      "blastPenetrationMm": 80,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:mortar_shell": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 40,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:mk_82": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 80,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:mk_84": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 100,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:sc_50": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 60,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    },
+    "entity:superbwarfare:sc_250": {
+      "penetrationMm": 15,
+      "blastPenetrationMm": 80,
+      "damageMultiplier": 1,
+      "blastDamageMultiplier": 0.25,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "hud.wok_vehicle_armor.repair.left_track": "左侧履带 / 车轮",
+  "hud.wok_vehicle_armor.repair.right_track": "右侧履带 / 车轮",
+  "hud.wok_vehicle_armor.repair.turret": "炮塔",
+  "hud.wok_vehicle_armor.repair.main_engine": "主引擎",
+  "hud.wok_vehicle_armor.repair.sub_engine": "副引擎",
+  "debug.wok_vehicle_armor.hull_damage": "[WOK 整车伤害] 全局减伤后 %s × %s 方位系数 %s → 实际扣血 %s"
+}

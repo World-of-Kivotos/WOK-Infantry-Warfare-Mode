@@ -84,4 +84,4 @@ powershell -ExecutionPolicy Bypass -File .\Import-WokMigration.ps1 `
 - Codex 桌面端，使用原账号登录
 - 第一次构建时允许 Gradle 重新下载可重建缓存
 
-如果新电脑的盘符不同，请检查 `wok_vehicle_health/gradle.properties` 内的 `superbwarfare_dev_jar_path`，以及文档中记录的测试路径。
+载具模块换盘后按 [构建说明](../../wok_vehicle_armor/README.md) 设置 `minecraftHome` 和 `instanceDir`。

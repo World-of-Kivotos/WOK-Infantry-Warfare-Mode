@@ -14,3 +14,7 @@ wok_infantry/src/test/resources/tablet_anim/vectors.json -text
 *.mtl -text
 # The tablet animation's sounds (0.5.0-beta.4) are binary Ogg Vorbis.
 *.ogg binary
+
+# Preserve supplied sources and packaged resources byte-for-byte.
+wok_vehicle_armor/src/** -text whitespace=cr-at-eol
+wok_vehicle_armor/LICENSE -text

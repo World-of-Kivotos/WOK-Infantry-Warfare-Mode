@@ -1,0 +1,40 @@
+{
+  "ap": {
+    "hull": {
+      "front": 8.0,
+      "left": 5.0,
+      "right": 5.0,
+      "rear": 4.0,
+      "roof": 3.0,
+      "bottom": 3.0
+    },
+    "turret": {
+      "front": 8.0,
+      "left": 5.0,
+      "right": 5.0,
+      "rear": 4.0,
+      "roof": 3.0,
+      "bottom": 3.0
+    },
+    "trackArmorMm": 5.0
+  },
+  "heat": {
+    "hull": {
+      "front": 8.0,
+      "left": 5.0,
+      "right": 5.0,
+      "rear": 4.0,
+      "roof": 3.0,
+      "bottom": 3.0
+    },
+    "turret": {
+      "front": 8.0,
+      "left": 5.0,
+      "right": 5.0,
+      "rear": 4.0,
+      "roof": 3.0,
+      "bottom": 3.0
+    },
+    "trackArmorMm": 5.0
+  }
+}

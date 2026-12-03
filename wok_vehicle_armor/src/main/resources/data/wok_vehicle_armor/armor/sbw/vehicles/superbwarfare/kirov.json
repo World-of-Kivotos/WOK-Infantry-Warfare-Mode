@@ -1,0 +1,11 @@
+{
+  "ammunition": {
+    "superbwarfare:large_aerial_bomb": {
+      "penetrationMm": 15.0,
+      "blastPenetrationMm": 100.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "ap"
+    }
+  }
+}

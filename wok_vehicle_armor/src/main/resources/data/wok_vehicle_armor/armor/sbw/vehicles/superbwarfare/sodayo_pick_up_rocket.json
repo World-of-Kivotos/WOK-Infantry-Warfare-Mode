@@ -1,0 +1,11 @@
+{
+  "ammunition": {
+    "superbwarfare:medium_rocket_ap": {
+      "penetrationMm": 200.0,
+      "blastPenetrationMm": 30.0,
+      "angleEffect": true,
+      "maxEffectiveMultiplier": 10.0,
+      "type": "ap"
+    }
+  }
+}

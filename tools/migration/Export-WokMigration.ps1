@@ -106,7 +106,7 @@ try {
             (Join-Path $workspaceRoot '.tmp_sheet_optimize'),
             (Join-Path $workspaceRoot '.tmp_vehicle_validation')
         )
-        foreach ($module in @('wok_body_health', 'wok_infantry', 'wok_infantry_armor', 'wok_vehicle_health')) {
+        foreach ($module in @('wok_body_health', 'wok_infantry', 'wok_infantry_armor', 'wok_vehicle_armor')) {
             $moduleRoot = Join-Path $workspaceRoot $module
             $excludeDirectories += @(
                 (Join-Path $moduleRoot '.gradle'),

@@ -133,4 +133,4 @@ if ($RestoreWokMainWorkspacePath) {
 
 Write-Host "`n恢复完成：$DestinationRoot"
 Write-Host '请使用同一 ChatGPT/Codex 账号登录，并在 Codex 中将此目录添加为项目。'
-Write-Host '如果测试实例的盘符改变，请同步更新 wok_vehicle_health/gradle.properties 中的 superbwarfare_dev_jar_path。'
+Write-Host '载具模块换盘后按 wok_vehicle_armor/README.md 设置 minecraftHome 和 instanceDir。'
