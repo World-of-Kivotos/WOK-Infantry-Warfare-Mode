@@ -25,6 +25,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /** Structured catalog detail of formation protocol 5 (player-09: public names, not IDs). */
 class FormationServiceDetailViewTest {
     @Test
+    void publicDetailsOnlyListRegisteredAssignmentsInFormationOrder() {
+        var policy = new FormationSupportPolicy(FormationSupportPolicy.Mode.ALLOW_LIST,
+                List.of("test:b", "test:missing", "wok_infantry:vehicle_reinforcement", "test:a"));
+        var formation = new FormationDefinition("test", "Test", "", FormationCategory.INFANTRY,
+                true, 40, new FormationCapabilityProfile(null, null, null, policy),
+                List.of(), List.of(), List.of());
+        var detail = FormationService.detailView(formation, List.of("test:a", "test:b", "test:c"));
+        assertEquals(List.of("test:b", "test:a"), detail.supportIds());
+        assertEquals(policy.allowList(), formation.capabilities().support().allowList());
+    }
+
+    @Test
     void detailShowsProfessionNamesAndGroupsVehicles() {
         FormationDefinition formation = new FormationDefinition("mobile", "机动部队", "",
                 FormationCategory.MECHANIZED, true, 40,

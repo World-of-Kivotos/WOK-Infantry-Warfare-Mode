@@ -75,14 +75,14 @@ class BattleStripModelTest {
     }
 
     @Test
-    void numbersSitAtTheEdgesAndBarsMeetAtTheCentre() {
+    void totalsMeetAtTheCentreWithEqualTracks() {
         BattleStripModel.Geometry geometry = BattleStripModel.geometry(
                 UiRect.of(123, 2, 318, 19), 18, 18);
-        assertEquals(127, geometry.blueTextX());
-        assertEquals(318 - 4 - 18, geometry.redTextX());
+        assertEquals(196, geometry.blueTextX());
+        assertEquals(226, geometry.redTextX());
         assertEquals(7, geometry.textY(), "first text row 5px under the top edge");
-        assertEquals(UiRect.of(147, 9, 218, 12), geometry.blueTrack());
-        assertEquals(UiRect.of(222, 9, 294, 12), geometry.redTrack());
+        assertEquals(UiRect.of(127, 10, 192, 12), geometry.blueTrack());
+        assertEquals(UiRect.of(248, 10, 313, 12), geometry.redTrack());
         BattleStripModel.Geometry cramped = BattleStripModel.geometry(UiRect.of(0, 0, 30, 17),
                 30, 30);
         assertTrue(cramped.blueTrack().isEmpty() && cramped.redTrack().isEmpty(),

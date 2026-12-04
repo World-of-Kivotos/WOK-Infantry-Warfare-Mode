@@ -76,7 +76,7 @@ public final class FormationSquadDefinition {
     }
 
     boolean normalize(String path, Set<String> knownClasses,
-                      List<FormationConfigDiagnostic> diagnostics) {
+                      List<FormationConfigDiagnostic> diagnostics, boolean legacyFive) {
         String normalizedCallsign = FormationValidation.callsign(callsign);
         if (normalizedCallsign == null) {
             FormationValidation.add(diagnostics,
@@ -91,8 +91,9 @@ public final class FormationSquadDefinition {
         callsign = normalizedCallsign;
         displayName = FormationValidation.displayName(displayName, callsign,
                 path + ".displayName", diagnostics);
+        SquadCallsign slot = SquadCallsign.byId(callsign).orElseThrow();
         capacity = FormationValidation.clamp(capacity, 1,
-                SquadCallsign.byId(callsign).orElseThrow().maxMembers(), path + ".capacity", diagnostics);
+                legacyFive ? slot.storageLimit() : slot.maxMembers(), path + ".capacity", diagnostics);
 
         LinkedHashMap<String, Integer> normalizedLimits = new LinkedHashMap<>();
         if (classLimits != null) {

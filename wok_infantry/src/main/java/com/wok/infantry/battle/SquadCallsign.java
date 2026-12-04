@@ -16,6 +16,16 @@ public enum SquadCallsign {
         return this == ECHO || this == FOXTROT;
     }
 
+    public boolean rallyEligible(String formationId) {
+        return !"millennium_seminar_mobile".equals(formationId) || !vehicleSquad();
+    }
+
+    // Old five-squad catalogs used Echo as an eight-person infantry slot.
+    // Persistence and the wire codec run before the formation-specific cap is known.
+    public int storageLimit() {
+        return this == ECHO ? 8 : maxMembers();
+    }
+
     public int maxMembers() {
         return vehicleSquad() ? BattleRules.VEHICLE_SQUAD_CAPACITY : BattleRules.SQUAD_CAPACITY;
     }

@@ -153,28 +153,31 @@ public final class BattleStripModel {
                 tickets.ratio(tickets.blue()), tickets.ratio(tickets.red()));
     }
 
-    /**
-     * Strip geometry: numbers 4px in from each edge on the first text row, the blue track from
-     * 2px after the blue number to 2px before the centre line, the red track mirrored.
-     */
     public static Geometry geometry(UiRect strip, int blueTextWidth, int redTextWidth) {
         return geometry(strip, blueTextWidth, redTextWidth, null);
     }
 
-    /**
-     * {@link #geometry(UiRect, int, int)} with the objective tile on the centre line: the tracks
-     * then end {@value #TILE_MARGIN}px short of the tile instead of 2px short of the centre.
-     */
+    /** Keep totals together between battles for a point. A pinned objective occupies the centre. */
     public static Geometry geometry(UiRect strip, int blueTextWidth, int redTextWidth,
                                     UiRect tile) {
         int y = strip.top() + TEXT_TOP;
         int centre = (strip.left() + strip.right()) / 2;
+        if (tile == null) {
+            int blueX = centre - 6 - blueTextWidth;
+            int redX = centre + 6;
+            // Equal tracks keep equal reserves visually equal even across a digit boundary.
+            int reach = Math.max(blueTextWidth, redTextWidth) + 10;
+            int edge = Math.max(reach, strip.width() / 2 - TEXT_INSET);
+            return new Geometry(blueX, redX, y,
+                    UiRect.of(centre - edge, y + 3, centre - reach, y + 5),
+                    UiRect.of(centre + reach, y + 3, centre + edge, y + 5));
+        }
         int blueX = strip.left() + TEXT_INSET;
         int redX = strip.right() - TEXT_INSET - redTextWidth;
         int blueTrackLeft = blueX + blueTextWidth + BAR_GAP;
         int redTrackRight = redX - BAR_GAP;
-        int blueEnd = tile == null ? centre - BAR_GAP : tile.left() - TILE_MARGIN;
-        int redStart = tile == null ? centre + BAR_GAP : tile.right() + TILE_MARGIN;
+        int blueEnd = tile.left() - TILE_MARGIN;
+        int redStart = tile.right() + TILE_MARGIN;
         UiRect blueTrack = UiRect.of(blueTrackLeft, y + 2,
                 Math.max(blueTrackLeft, blueEnd), y + 5);
         UiRect redTrack = UiRect.of(Math.min(redStart, redTrackRight), y + 2,

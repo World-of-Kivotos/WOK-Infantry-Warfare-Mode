@@ -331,6 +331,7 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
                 SbwVehicleAmmoAdapter.provisionForDeployment(entity);
                 VehicleOwnership ownership = ownership(request, prepared.plan());
                 VehiclePersistentData.stamp(entity, ownership);
+                applyJagerFinish(entity, ownership);
                 if (!level.addFreshEntity(entity)) {
                     return rollbackFailure(spawned, entity,
                             "服务端拒绝加入载具实体: " + prepared.plan().entityId());
@@ -537,9 +538,9 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
         return ActionResult.ok("已恢复编制载具 allocation 台账");
     }
 
-    /** EntityLeaveLevelEvent bridge; chunk unload does not release quota. */
+    /** Only confirmed destruction consumes a cooldown. Ordinary removal just frees the slot. */
     @Override
-    public synchronized VehicleRemovalObservation observeRemovedVehicle(Entity entity) {
+    public synchronized VehicleRemovalObservation observeVehicleExit(Entity entity, boolean destroyed) {
         if (!isSuperbWarfareEntity(entity)) {
             return VehicleRemovalObservation.success(
                     "实体不是已支持的卓越前线生态载具，不应用编制载具台账");
@@ -576,17 +577,18 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
                     ActionResult.Code.INVALID_TARGET,
                     "移除的载具 UUID 与 allocation 台账不一致"));
         }
-        Entity.RemovalReason reason = entity.getRemovalReason();
-        if (reason != null && reason.shouldDestroy()) {
+        var exit = VehicleRemovalObservation.classify(destroyed, administrative, entity.getRemovalReason());
+        if (exit != VehicleRemovalObservation.Exit.KEEP_SLOT) {
             allocations.remove(key);
             pendingRetirements.remove(key);
             ActionResult persisted = persistLedger();
             if (!persisted.success()) {
                 return VehicleRemovalObservation.failure(persisted);
             }
-            return administrative
-                    ? VehicleRemovalObservation.success("已完成编制载具管理清理")
-                    : VehicleRemovalObservation.destroyed(ownership);
+            if (destroyed) VehiclePersistentData.clearOwnership(entity.getPersistentData());
+            return exit == VehicleRemovalObservation.Exit.LOSS
+                    ? VehicleRemovalObservation.destroyed(ownership)
+                    : VehicleRemovalObservation.success("已释放载具槽位，不计战损");
         }
         return VehicleRemovalObservation.success(
                 "载具仅卸载区块，保留 allocation 台账");
@@ -1131,6 +1133,38 @@ public final class SuperbWarfareVehicleService implements FormationVehicleProvid
     private static boolean chunkLoaded(ServerLevel level, BlockPos position) {
         return level.hasChunk(SectionPos.blockToSectionCoord(position.getX()),
                 SectionPos.blockToSectionCoord(position.getZ()));
+    }
+
+    // The optional SBW skin setter synchronizes and persists the chosen finish.
+    // Both initial deployment and replacement allocations pass through this path.
+    private static void applyJagerFinish(Entity entity, VehicleOwnership owner) {
+        if (!"academy".equals(owner.factionId()) || !"gehenna_jager".equals(owner.formationId())) return;
+        switch (owner.entityTypeId().toString()) {
+            case "dragonrise_reforge:leopard2a4", "wok_vehicles:marder_1a3",
+                    "fcp:hmmwv_unarmored_unarmed", "fcp:hmmwv_armored_m2", "fcp:man_hx58" -> {
+                var id = owner.entityTypeId();
+                var skinFile = ResourceLocation.fromNamespaceAndPath(id.getNamespace(),
+                        "sbw/vehicle_skins/" + id.getPath() + ".json");
+                try {
+                    var resource = entity.level().getServer().getResourceManager().getResource(skinFile);
+                    if (resource.isEmpty()) return;
+                    try (var reader = resource.get().openAsReader()) {
+                        var skins = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("Skins");
+                        if (skins == null) return;
+                        for (var skin : skins) {
+                            var key = skin.getAsJsonObject().get("Id");
+                            if (key != null && "wok_jager_green".equals(key.getAsString())) {
+                                entity.getClass().getMethod("setSkinId", String.class).invoke(entity, "wok_jager_green");
+                                return;
+                            }
+                        }
+                    }
+                } catch (ReflectiveOperationException | java.io.IOException | RuntimeException ex) {
+                    WokInfantryMod.LOGGER.warn("Could not apply Jager skin to {}", id, ex);
+                }
+            }
+            default -> { }
+        }
     }
 
     private static VehicleAllocationKey allocationKey(VehicleDeploymentRequest request,

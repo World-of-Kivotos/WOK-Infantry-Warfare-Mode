@@ -37,7 +37,12 @@ public interface FormationVehicleProvider {
 
     ActionResult observeLoadedVehicle(Entity entity);
 
-    VehicleRemovalObservation observeRemovedVehicle(Entity entity);
+    VehicleRemovalObservation observeVehicleExit(Entity entity, boolean destroyed);
+
+    /** Implemented by the optional SBW mixin so old saved wrecks can be recognized on load. */
+    interface WreckState {
+        boolean isWreck();
+    }
 
     ActionResult authorizeMount(Entity vehicle, UUID activeSession, String actorFactionId,
                                 String actorFormationId);

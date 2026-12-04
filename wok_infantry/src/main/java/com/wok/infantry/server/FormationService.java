@@ -37,6 +37,7 @@ import com.wok.infantry.formation.selection.FormationSelectionView;
 import com.wok.infantry.formation.selection.FormationSupportLabel;
 import com.wok.infantry.network.formation.FormationSelectionCodec;
 import com.wok.infantry.support.SupportDefinition;
+import com.wok.infantry.support.FormationSupports;
 import com.wok.infantry.support.SupportService;
 import com.wok.infantry.formation.vehicle.FormationVehicleProvider;
 import com.wok.infantry.formation.vehicle.SuperbWarfareVehicleGate;
@@ -928,7 +929,7 @@ public final class FormationService {
             return false;
         }
         FormationDefinition formation = selectedFormation(playerId).orElse(null);
-        return formation != null
+        return FormationSupports.eligible(formation, supportId.toString())
                 && formation.capabilities().support().allows(supportId.toString());
     }
 
@@ -1421,11 +1422,21 @@ public final class FormationService {
     }
 
     public ActionResult observeLoadedVehicle(Entity entity) {
-        return vehicleProvider.observeLoadedVehicle(entity);
+        ActionResult loaded = vehicleProvider.observeLoadedVehicle(entity);
+        if (loaded.success() && !entity.isRemoved() && VehiclePersistentData.hasVehicleMarker(entity)
+                && entity instanceof FormationVehicleProvider.WreckState state && state.isWreck()) {
+            // Pre-upgrade wrecks have no destruction timestamp. Count once from first load.
+            return observeDestroyedVehicle(entity);
+        }
+        return loaded;
     }
 
     public ActionResult observeRemovedVehicle(Entity entity) {
-        VehicleRemovalObservation observation = vehicleProvider.observeRemovedVehicle(entity);
+        return vehicleProvider.observeVehicleExit(entity, false).result();
+    }
+
+    public ActionResult observeDestroyedVehicle(Entity entity) {
+        VehicleRemovalObservation observation = vehicleProvider.observeVehicleExit(entity, true);
         if (!observation.result().success()) {
             return observation.result();
         }
@@ -1498,19 +1509,8 @@ public final class FormationService {
         if (vehicle == null || !ownership.entityTypeId().equals(configuredType)) {
             return ActionResult.ok("载具槽位已从当前编制移除，不安排补充");
         }
-        int cooldownSeconds = vehicle.replenishmentCooldownSeconds();
-        long readyAt = cooldownSeconds < 0
-                ? VehicleReplenishmentSavedData.NEVER_REPLENISH
-                : saturatingAdd(server.overworld().getGameTime(), cooldownSeconds * 20L);
-        return replenishmentData.recordLoss(ownership.allocationKey(),
-                ownership.entityTypeId(), readyAt);
-    }
-
-    private static long saturatingAdd(long left, long right) {
-        if (right > 0L && left > Long.MAX_VALUE - right) {
-            return Long.MAX_VALUE;
-        }
-        return left + right;
+        return replenishmentData.recordDestruction(ownership.allocationKey(), ownership.entityTypeId(),
+                server.overworld().getGameTime(), vehicle.replenishmentCooldownSeconds());
     }
 
     /** Unmanaged vehicles pass through; managed vehicles require current session and faction. */
@@ -1619,12 +1619,13 @@ public final class FormationService {
         List<String> squads = formation.squads().stream()
                 .map(squad -> squad.displayName() + " (" + squad.effectiveCapacity() + ")").toList();
         List<String> vehicles = vehicleSummaries(formation);
-        List<String> capabilities = capabilitySummaries(formation);
+        var detail = detailView(formation, registeredSupports);
+        List<String> capabilities = capabilitySummaries(formation, detail.supportIds());
         return new FormationSelectionView(formation.id(), formation.displayName(),
                 formation.description(), formation.icon(), formation.category().id(),
                 formation.category().displayName(), population, formation.capacity(),
                 availability.available(), availability.reason(), classes, squads, vehicles,
-                capabilities, detailView(formation, registeredSupports));
+                capabilities, detail);
     }
 
     /**
@@ -1676,17 +1677,7 @@ public final class FormationService {
                 .limit(FormationSelectionCodec.MAX_DETAIL_ENTRIES)
                 .toList();
         FormationSupportPolicy support = capabilities.support();
-        List<String> supportIds = switch (support.mode()) {
-            case ALL -> {
-                var ids = new ArrayList<>(registeredSupports);
-                if (VehicleReinforcements.offered(formation)) {
-                    ids.add(VehicleReinforcements.ID.toString());
-                }
-                yield ids;
-            }
-            case NONE -> List.of();
-            case ALLOW_LIST -> support.allowList();
-        };
+        List<String> supportIds = FormationSupports.resolve(formation, registeredSupports).ids();
         return new FormationDetailView(classes, vehicles.stream()
                 .limit(FormationSelectionCodec.MAX_DETAIL_ENTRIES).toList(), squads, outposts,
                 rally, respawn, mobile, support.mode(), supportIds.stream()
@@ -1704,10 +1695,7 @@ public final class FormationService {
         }
     }
 
-    /**
-     * Names of every support the catalog's details mention: registered definitions first, then
-     * unknown allow-list IDs (named by their ID), at most the codec's table size.
-     */
+    /** Only registered supports and eligible vehicle reinforcements need public labels. */
     private List<FormationSupportLabel> supportLabels(FormationConfigData active,
                                                       List<String> registeredSupports) {
         LinkedHashMap<String, FormationSupportLabel> labels = new LinkedHashMap<>();
@@ -1735,12 +1723,6 @@ public final class FormationService {
                     String id = VehicleReinforcements.ID.toString();
                     labels.put(id, new FormationSupportLabel(id, "support.wok_infantry.vehicle_reinforcement", "载具增援"));
                 }
-                for (String id : formation.capabilities().support().allowList()) {
-                    if (labels.size() >= FormationSelectionCodec.MAX_SUPPORT_LABELS) {
-                        return List.copyOf(labels.values());
-                    }
-                    labels.putIfAbsent(id, new FormationSupportLabel(id, "", id));
-                }
             }
         }
         return List.copyOf(labels.values());
@@ -1765,7 +1747,7 @@ public final class FormationService {
         return List.copyOf(summaries);
     }
 
-    static List<String> capabilitySummaries(FormationDefinition formation) {
+    static List<String> capabilitySummaries(FormationDefinition formation, List<String> supportIds) {
         FormationCapabilityProfile capabilities = formation.capabilities();
         List<String> summaries = new ArrayList<>();
         if (capabilities.outpost().enabled()) {
@@ -1774,7 +1756,9 @@ public final class FormationService {
             summaries.add("无兵站");
         }
         if (capabilities.rally().enabled()) {
-            summaries.add("队包上限/小队 " + capabilities.rally().maxActive());
+            summaries.add("millennium_seminar_mobile".equals(formation.id())
+                    ? "仅步兵队可用队包，每队 1 个"
+                    : "队包上限/小队 " + capabilities.rally().maxActive());
         }
         if (!capabilities.respawn().inheritsGlobalDelay()) {
             summaries.add("重生等待 " + capabilities.respawn().delaySeconds() + " 秒");
@@ -1783,11 +1767,12 @@ public final class FormationService {
             addIdSummaries(summaries, "移动重生载具 ",
                     capabilities.respawn().mobileSpawnVehicleIds());
         }
-        switch (capabilities.support().mode()) {
-            case ALL -> summaries.add("支援：全部已注册项目");
-            case NONE -> summaries.add("支援：无");
-            case ALLOW_LIST -> addIdSummaries(summaries, "支援：白名单 ",
-                    capabilities.support().allowList());
+        if (supportIds.isEmpty()) {
+            summaries.add("支援：无");
+        } else if (capabilities.support().mode() == FormationSupportPolicy.Mode.ALL) {
+            summaries.add("支援：全部已注册项目");
+        } else {
+            addIdSummaries(summaries, "支援：白名单 ", supportIds);
         }
         return List.copyOf(summaries);
     }

@@ -67,9 +67,7 @@ class FormationConfigDataTest {
         FormationDefinition millennium = data.findFormation("academy",
                 "millennium_seminar_mobile").orElseThrow();
         assertEquals("千禧年研讨会机动部队", millennium.displayName());
-        assertEquals("由千禧年研讨会统一组建的先头力量，承担快速部署与快速反应任务。"
-                        + "她们以多型斯特赖克（Stryker）轮式战车为核心，在航空兵支援下可于战斗初期"
-                        + "投入大量轻型装甲载具；但后劲不足、单兵装备较为平庸，不擅长长时间消耗战。",
+        assertEquals("千禧年研讨会统一组建的机动部队，单兵装备优良，火力强、携弹少。开局配发大量轻型装甲载具，龙骑兵和 MGS 损毁后不再补充。全员下车后获得 30 秒游骑兵增益，可呼叫专属 F15EX 支援。前线仅使用步兵队包。",
                 millennium.description());
         assertEquals("wok_infantry:textures/gui/formations/"
                 + "millennium_seminar_mobile.png", millennium.icon());
@@ -79,12 +77,12 @@ class FormationConfigDataTest {
                         "wok_commander_support:millennium_f15ex_jdam_1000lb",
                         "wok_commander_support:f16c_gbu12_paveway_500lb"),
                 millennium.capabilities().support().allowList());
-        assertEquals(8, millennium.vehicles().size());
-        assertEquals(3, millennium.vehicles().stream()
-                .filter(vehicle -> vehicle.entityId().equals("fcp:stryker_dragoon"))
+        assertEquals(9, millennium.vehicles().size());
+        assertEquals(4, millennium.vehicles().stream()
+                .filter(vehicle -> vehicle.entityId().equals("dragonrise_reforge:m1296"))
                 .filter(vehicle -> vehicle.replenishmentCooldownSeconds() == -1).count());
         assertEquals(2, millennium.vehicles().stream()
-                .filter(vehicle -> vehicle.entityId().equals("fcp:stryker_mgs"))
+                .filter(vehicle -> vehicle.entityId().equals("dragonrise_reforge:m1128"))
                 .filter(vehicle -> vehicle.replenishmentCooldownSeconds() == -1).count());
         assertEquals(2, millennium.vehicles().stream()
                 .filter(vehicle -> vehicle.entityId().equals("fcp:hmmwv_armored_m2"))
@@ -330,6 +328,19 @@ class FormationConfigDataTest {
         decoded.normalize();
         assertEquals(FormationCategory.MECHANIZED,
                 decoded.findFormation("academy", "mechanized_test").orElseThrow().category());
+    }
+
+    @Test
+    void legacyFiveSquadEchoRetainsEightSeats() {
+        var squads = List.of("alpha","bravo","charlie","delta","echo").stream()
+                .map(id -> new FormationSquadDefinition(id, id, 8, Map.of("assault", 8))).toList();
+        var form = new FormationDefinition("default","Default","",true,40,
+                List.of(new FormationClassRule("assault",8,Map.of())), squads,List.of());
+        var data = new FormationConfigData(List.of(new FactionDefinition(
+                "academy","Academy","",Faction.BLUE,true,40,List.of(form))));
+        data.normalize();
+        assertEquals(8, data.findFormation("academy","default").orElseThrow()
+                .findSquad("echo").orElseThrow().capacity());
     }
 
     @Test

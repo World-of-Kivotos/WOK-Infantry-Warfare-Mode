@@ -26,6 +26,9 @@ class SupplyTransportRulesTest {
                                 "superbwarfare", "truck"),
                         new SupplyTransportProfile(SupplyCargoType.LARGE, 3),
                         ResourceLocation.fromNamespaceAndPath(
+                                "fcp", "man_hx58"),
+                        new SupplyTransportProfile(SupplyCargoType.LARGE, 3),
+                        ResourceLocation.fromNamespaceAndPath(
                                 "fcp", "ural"),
                         new SupplyTransportProfile(SupplyCargoType.LARGE, 3),
                         ResourceLocation.fromNamespaceAndPath(
@@ -33,9 +36,24 @@ class SupplyTransportRulesTest {
                         new SupplyTransportProfile(SupplyCargoType.MEDIUM, 2),
                         ResourceLocation.fromNamespaceAndPath(
                                 "fcp", "hmmwv_armored_unarmed"),
+                        new SupplyTransportProfile(SupplyCargoType.MEDIUM, 1),
+                        ResourceLocation.fromNamespaceAndPath(
+                                "dragonrise_reforge", "m1296"),
+                        new SupplyTransportProfile(SupplyCargoType.MEDIUM, 1),
+                        ResourceLocation.fromNamespaceAndPath("wok_vehicles", "marder_1a3"),
                         new SupplyTransportProfile(SupplyCargoType.MEDIUM, 1)),
                 SupplyTransportRules.parse(
                         InfantryServerConfig.DEFAULT_SUPPLY_TRANSPORT_VEHICLES));
+    }
+
+    @Test
+    void armedVariantsDoNotIssueCargo() {
+        var profiles = SupplyTransportRules.parse(InfantryServerConfig.DEFAULT_SUPPLY_TRANSPORT_VEHICLES);
+        assertFalse(profiles.containsKey(ResourceLocation.parse("fcp:man_hx58_mg3")));
+        assertFalse(profiles.containsKey(ResourceLocation.parse("fcp:man_hx60")));
+        assertFalse(profiles.keySet().stream().anyMatch(id ->
+                id.getNamespace().equals("fcp") && id.getPath().startsWith("hmmwv_")
+                        && id.getPath().contains("_m2")));
     }
 
     @Test

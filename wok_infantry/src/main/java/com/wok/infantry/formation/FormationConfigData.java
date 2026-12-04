@@ -169,15 +169,17 @@ public final class FormationConfigData {
     private static FormationDefinition millenniumMobileFormation() {
         List<FormationVehicleDefinition> vehicles = List.of(
                 new FormationVehicleDefinition("m1296_dragoon_1", "M1296 龙骑兵",
-                        "fcp:stryker_dragoon", -10.0D, 0.0D, 6.0D, 0.0F, -1),
+                        "dragonrise_reforge:m1296", -10.0D, 0.0D, 6.0D, 0.0F, -1),
                 new FormationVehicleDefinition("m1296_dragoon_2", "M1296 龙骑兵",
-                        "fcp:stryker_dragoon", -5.0D, 0.0D, 6.0D, 0.0F, -1),
+                        "dragonrise_reforge:m1296", -5.0D, 0.0D, 6.0D, 0.0F, -1),
                 new FormationVehicleDefinition("m1296_dragoon_3", "M1296 龙骑兵",
-                        "fcp:stryker_dragoon", 0.0D, 0.0D, 6.0D, 0.0F, -1),
+                        "dragonrise_reforge:m1296", 0.0D, 0.0D, 6.0D, 0.0F, -1),
+                new FormationVehicleDefinition("m1296_dragoon_4", "M1296 龙骑兵",
+                        "dragonrise_reforge:m1296", -15.0D, 0.0D, 6.0D, 0.0F, -1),
                 new FormationVehicleDefinition("m1128_mgs_1", "M1128 MGS",
-                        "fcp:stryker_mgs", 5.0D, 0.0D, 6.0D, 0.0F, -1),
+                        "dragonrise_reforge:m1128", 5.0D, 0.0D, 6.0D, 0.0F, -1),
                 new FormationVehicleDefinition("m1128_mgs_2", "M1128 MGS",
-                        "fcp:stryker_mgs", 10.0D, 0.0D, 6.0D, 0.0F, -1),
+                        "dragonrise_reforge:m1128", 10.0D, 0.0D, 6.0D, 0.0F, -1),
                 new FormationVehicleDefinition("hmmwv_m2_1", "悍马 M2",
                         "fcp:hmmwv_armored_m2", -4.0D, 0.0D, 13.0D, 0.0F, 300),
                 new FormationVehicleDefinition("hmmwv_m2_2", "悍马 M2",
@@ -186,9 +188,7 @@ public final class FormationConfigData {
                         "fcp:littlebird_armed", 0.0D, 0.0D, 23.0D, 0.0F, 600));
         return new FormationDefinition("millennium_seminar_mobile",
                 "千禧年研讨会机动部队",
-                "由千禧年研讨会统一组建的先头力量，承担快速部署与快速反应任务。"
-                        + "她们以多型斯特赖克（Stryker）轮式战车为核心，在航空兵支援下可于战斗初期"
-                        + "投入大量轻型装甲载具；但后劲不足、单兵装备较为平庸，不擅长长时间消耗战。",
+                "千禧年研讨会统一组建的机动部队，单兵装备优良，火力强、携弹少。开局配发大量轻型装甲载具，龙骑兵和 MGS 损毁后不再补充。全员下车后获得 30 秒游骑兵增益，可呼叫专属 F15EX 支援。前线仅使用步兵队包。",
                 "wok_infantry:textures/gui/formations/millennium_seminar_mobile.png",
                 FormationCategory.MECHANIZED, true, FormationValidation.MAX_PLAYERS,
                 millenniumCapabilities(), defaultClasses(), defaultSquads(), vehicles);

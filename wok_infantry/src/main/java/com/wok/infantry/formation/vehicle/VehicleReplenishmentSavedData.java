@@ -110,6 +110,14 @@ public final class VehicleReplenishmentSavedData extends SavedData {
         return List.copyOf(entries.values());
     }
 
+    public ActionResult recordDestruction(VehicleAllocationKey key, ResourceLocation type,
+                                          long destroyedAtTick, int cooldownSeconds) {
+        long delay = cooldownSeconds * 20L;
+        long readyAt = cooldownSeconds < 0 ? NEVER_REPLENISH
+                : destroyedAtTick > Long.MAX_VALUE - delay ? Long.MAX_VALUE : destroyedAtTick + delay;
+        return recordLoss(key, type, readyAt);
+    }
+
     /** Records a combat loss without ever shortening an already consumed cooldown. */
     public ActionResult recordLoss(VehicleAllocationKey key, ResourceLocation entityTypeId,
                                    long readyAtTick) {

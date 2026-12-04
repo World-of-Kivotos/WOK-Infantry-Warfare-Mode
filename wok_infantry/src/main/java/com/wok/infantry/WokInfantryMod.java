@@ -41,6 +41,7 @@ public final class WokInfantryMod {
         context.registerConfig(ModConfig.Type.SERVER, InfantryServerConfig.SPEC);
         context.registerConfig(ModConfig.Type.SERVER,
                 com.wok.infantry.config.BattleGameplayConfig.SPEC, "wok_infantry-gameplay.toml");
+        com.wok.infantry.stamina.MobileRanger.EFFECTS.register(modBus);
         InfantryBlocks.register(modBus);
         InfantryBlockEntities.register(modBus);
         InfantryItems.register(modBus);

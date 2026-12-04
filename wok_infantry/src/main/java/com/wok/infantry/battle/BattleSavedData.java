@@ -555,15 +555,15 @@ final class BattleSavedData extends SavedData {
             members.sort(Comparator.comparingLong((StoredPlayer player) -> player.squadJoinedAtMillis)
                     .thenComparingLong(player -> player.firstJoinedAtMillis)
                     .thenComparing(player -> player.playerId));
-            for (int i = key.squad().maxMembers(); i < members.size(); i++) {
+            for (int i = key.squad().storageLimit(); i < members.size(); i++) {
                 StoredPlayer overflow = members.get(i);
                 overflow.squad = null;
                 overflow.squadJoinedAtMillis = 0L;
                 overflow.assignedClassId = BattleRules.DEFAULT_CLASS_ID;
                 changed = true;
             }
-            if (members.size() > key.squad().maxMembers()) {
-                members = members.subList(0, key.squad().maxMembers());
+            if (members.size() > key.squad().storageLimit()) {
+                members = members.subList(0, key.squad().storageLimit());
             }
             UUID currentLeader = leader(key.faction(), key.formationId(), key.squad());
             boolean leaderValid = currentLeader != null && members.stream()

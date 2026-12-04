@@ -25,7 +25,6 @@ import com.wok.infantry.client.map.TacticalMapTerrainRegistry;
 import com.wok.infantry.client.map.TacticalMapTerrainRequest;
 import com.wok.infantry.client.map.TacticalSupportMapPresentation;
 import com.wok.infantry.client.map.TacticalSupportMapPresentationRegistry;
-import com.wok.infantry.client.tablet.TabletSurface;
 import com.wok.infantry.config.InfantryClientConfig;
 import com.wok.infantry.deployment.DeploymentPoint;
 import com.wok.infantry.deployment.DeploymentPointKind;
@@ -66,7 +65,7 @@ import java.lang.ref.WeakReference;
  * screen with the old full-screen frame (the tablet animation zooms until the device's display
  * fills the screen; only Esc closes it).
  */
-public final class TacticalMapScreen extends Screen implements TabletSurface {
+public final class TacticalMapScreen extends TacticalScreen implements BattleTerminalNav.Terminal {
     static final int COMPASS_TOP_OFFSET = 36;
     static final int MARKER_DELETE_HEIGHT = 20;
     /** Physical pixels a marker-tool icon keeps clear above and below it inside its key. */
@@ -149,6 +148,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
     private int sidebarLeft;
     private boolean compactTools;
     private boolean richBoard;
+    private List<Component> identities = List.of();
     private int topBarControlsRight;
     private TacticalMapLayout.Layout boardLayout;
 
@@ -200,7 +200,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
 
     public TacticalMapScreen(Screen previous) {
         super(Component.translatable("screen.wok_infantry.tactical_map"));
-        this.previous = previous;
+        this.previous = BattleTerminalNav.returnScreenFor(previous);
         this.intelMarkerScale = clampIntelMarkerScale(
                 InfantryClientConfig.markerScale());
     }
@@ -212,7 +212,23 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
     }
 
     @Override
-    protected void init() {
+    public Screen terminalReturnScreen() {
+        return previous;
+    }
+
+    @Override
+    protected TacticalLivery.Scope paletteScope() {
+        return TacticalLivery.Scope.MAP;
+    }
+
+    @Override
+    protected boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
+        return keyCode == GLFW.GLFW_KEY_R && pressBezelRefresh()
+                || super.onKeyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    protected void initTactical() {
         terrainScreenActive = true;
         markerToolIconSlots.clear();
         supportButtons.clear();
@@ -223,7 +239,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
             BattleClientActions.requestSnapshot();
         }
 
-        boardLayout = TacticalMapLayout.compute(width, height);
+        boardLayout = TacticalMapLayout.forTablet(width, height);
         TacticalMapLayout.Rect viewport = boardLayout.mapViewport();
         mapLeft = viewport.left();
         mapTop = viewport.top();
@@ -252,36 +268,25 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
             initSupportTools(snapshot);
         }
         initMarkerDelete(snapshot);
+        setBezelKeys(TacticalBoardChrome.KeyHint.back(),
+                TacticalBoardChrome.KeyHint.literal("R", SquadBoardText.t(SquadBoardText.HINT_REFRESH)),
+                BattleClientActions::requestSnapshot);
+        SquadBoardModel model = SquadBoardModel.of(SquadBoardModel.Input.of(snapshot));
+        identities = model.identityCandidates();
+        TacticalTabStrip strip = BattleTab.strip(BattleTab.MAP,
+                tab -> tab == BattleTab.MAP ? null : model.tabDisabledReason(tab),
+                tab -> BattleTerminalNav.navigate(this, tab));
+        addRenderableWidget(strip);
+        setTabStrip(strip);
+        TacticalBoardChrome.placeBezel(font, shellLayout(), strip, bezelHints());
         initializeCenter(snapshot);
     }
 
     private void initTopBar() {
         int y = boardLayout.topBarY();
         int buttonHeight = richBoard ? 22 : 20;
-        int tabWidth = width < 420 ? 62 : richBoard ? 104 : 84;
         int centerButtonWidth = width < 420 ? 54 : richBoard ? 88 : 74;
         int x = boardLayout.header().left() + 4;
-        Component squadsLabel = fittedButtonLabel("screen.wok_infantry.tab.squads",
-                "screen.wok_infantry.tab.squads_short", tabWidth);
-        TacticalBoardButton squadsButton = boardButton(x, y, tabWidth, buttonHeight,
-                squadsLabel, ignored -> {
-                    Screen target = previous instanceof SquadScreen ? previous : new SquadScreen(this);
-                    Minecraft.getInstance().setScreen(target);
-                }, TacticalBoardButton.Kind.NAVIGATION, false, TacticalBoardTheme.FRIENDLY);
-        squadsButton.setTooltip(Tooltip.create(
-                Component.translatable("screen.wok_infantry.tab.squads")));
-        addRenderableWidget(squadsButton);
-        x += tabWidth + 3;
-        Component mapLabel = fittedButtonLabel("screen.wok_infantry.tab.map",
-                "screen.wok_infantry.tab.map_short", tabWidth);
-        TacticalBoardButton active = boardButton(x, y, tabWidth, buttonHeight, mapLabel,
-                ignored -> {
-                }, TacticalBoardButton.Kind.NAVIGATION, true,
-                TacticalBoardTheme.SELECTED);
-        active.setTooltip(Tooltip.create(Component.translatable("screen.wok_infantry.tab.map")));
-        active.active = false;
-        addRenderableWidget(active);
-        x += tabWidth + 6;
         addRenderableWidget(boardButton(x, y, 22, buttonHeight, Component.literal("−"),
                 ignored -> zoomAtCenter(1.0D / 1.25D),
                 TacticalBoardButton.Kind.CONTROL, false, TacticalBoardTheme.ACCENT));
@@ -300,13 +305,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
         centerButton.setTooltip(Tooltip.create(
                 Component.translatable("gui.wok_infantry.map.center")));
         addRenderableWidget(centerButton);
-        x += centerButtonWidth + 3;
-        TacticalBoardButton refresh = boardButton(x, y, 22, buttonHeight,
-                Component.literal("R"), ignored -> BattleClientActions.requestSnapshot(),
-                TacticalBoardButton.Kind.CONTROL, false, TacticalBoardTheme.ACCENT);
-        refresh.setTooltip(Tooltip.create(Component.translatable("gui.wok_infantry.refresh")));
-        addRenderableWidget(refresh);
-        topBarControlsRight = x + 22;
+        topBarControlsRight = x + centerButtonWidth;
     }
 
     private static TacticalBoardButton boardButton(int x, int y, int width, int height,
@@ -326,7 +325,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
         int availableWidth = sidebar.right() - x - 6;
         int gap = richBoard ? 4 : 0;
         int buttonWidth = richBoard ? (availableWidth - gap) / 2 : availableWidth;
-        int buttonHeight = richBoard ? 24 : 20;
+        int buttonHeight = richBoard ? 24 : compactTools ? 17 : 20;
         int rowGap = richBoard ? 4 : 3;
         int y = boardLayout.layerButtonsTop();
         addRenderableWidget(layerButton("screen.wok_infantry.map.layer.players", showPlayers,
@@ -359,9 +358,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
         if (bounds.width() == 0) {
             return;
         }
-        Component label = richBoard
-                ? Component.translatable("screen.wok_infantry.map.icon_scale")
-                : Component.empty();
+        Component label = Component.translatable("screen.wok_infantry.map.icon_scale");
         TacticalBoardSlider slider = new TacticalBoardSlider(
                 bounds.left(), bounds.top(), bounds.width(), bounds.height(), label,
                 MIN_INTEL_MARKER_SCALE, MAX_INTEL_MARKER_SCALE,
@@ -458,25 +455,14 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
                 }
                 rebuildWidgets();
             };
-            Button button;
-            if (compactTools) {
-                button = boardButton(x, y, buttonWidth, buttonHeight, Component.empty(),
-                        onPress, TacticalBoardButton.Kind.TOOL, selectedTool == tool,
-                        markerColor(markerType(tool)));
-                button.setTooltip(Tooltip.create(fullName));
-            } else {
-                Component label = richBoard
-                        ? Component.literal("   ").append(fullName) : fullName;
-                button = boardButton(x, y, buttonWidth, buttonHeight, label, onPress,
-                        TacticalBoardButton.Kind.TOOL, selectedTool == tool,
-                        markerColor(markerType(tool)));
-                button.setTooltip(Tooltip.create(fullName));
-            }
+            boolean icons = compactTools || richBoard;
+            Button button = boardButton(x, y, buttonWidth, buttonHeight,
+                    icons ? Component.empty() : fullName, onPress,
+                    TacticalBoardButton.Kind.TOOL, selectedTool == tool, markerColor(markerType(tool)));
+            button.setTooltip(Tooltip.create(fullName));
             addRenderableWidget(button);
-            if (compactTools || richBoard) {
-                markerToolIconSlots.add(new MarkerToolIconSlot(tool,
-                        compactTools ? x + buttonWidth / 2 : x + 14,
-                        y + buttonHeight / 2, buttonHeight));
+            if (icons) {
+                markerToolIconSlots.add(new MarkerToolIconSlot(tool, button, fullName));
             }
             index++;
         }
@@ -750,7 +736,8 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
 
     private boolean selectionReplacesSidebar() {
         return selectedMarker() != null && !richBoard
-                && (compactTools || mapBottom - markerToolsBottom() < 96);
+                && (compactTools || sidebarToolMode == SidebarToolMode.SUPPORT
+                || mapBottom - markerToolsBottom() < 96);
     }
 
     private int markerToolsBottom() {
@@ -798,16 +785,30 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderTerminalShell(graphics);
+    protected void renderTactical(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         BattleSnapshot snapshot = ClientBattleState.snapshot();
-        renderBoardHeader(graphics, snapshot);
+        Component title = SquadBoardText.t(shellLayout().tight()
+                ? SquadBoardText.TITLE_SHORT : SquadBoardText.TITLE);
+        TacticalBoardChrome.ShellSpec spec = TacticalBoardChrome.ShellSpec.of(title)
+                .withTabs(tabStrip()).withLink(tabletLink())
+                .withFeedback(TacticalBoardChrome.Feedback.fromBattle());
+        int room = TacticalBoardChrome.planStatus(font, shellLayout(), spec).identityRoom();
+        drawShell(graphics, spec.withIdentity(SquadScreen.pickIdentity(identities, room, font::width)));
+        TacticalMapLayout.Rect bar = boardLayout.header();
+        TacticalBoardTheme.raisedPanel(graphics, bar.left(), bar.top(), bar.right(), bar.bottom(),
+                TacticalBoardTheme.BOARD_ALT);
+        int scaleLeft = TacticalMapLayout.iconScaleSlider(boardLayout, topBarControlsRight).left();
+        if (scaleLeft - topBarControlsRight >= 42) {
+            graphics.drawString(font, String.format(java.util.Locale.ROOT, "%.2f×", zoom / DEFAULT_ZOOM),
+                    topBarControlsRight + 6, bar.top() + (bar.height() - 8) / 2,
+                    TacticalBoardTheme.TEXT, false);
+        }
 
         if (snapshot == null) {
             BattleUiTheme.drawCenteredText(graphics, font,
                     Component.translatable("screen.wok_infantry.waiting_snapshot"),
                     width / 2, height / 2, TacticalBoardTheme.MUTED_TEXT);
-            super.render(graphics, mouseX, mouseY, partialTick);
+            renderWidgets(graphics, mouseX, mouseY, partialTick);
             return;
         }
 
@@ -819,75 +820,14 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
         }
         renderSidebar(graphics, snapshot);
         renderFooter(graphics, snapshot, mouseX, mouseY);
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderCompactMarkerToolIcons(graphics);
-        TacticalMapLayout.Rect footer = boardLayout.footer();
-        BattleUiTheme.feedback(graphics, font, footer.left(), footer.right(),
-                footer.top() + 5);
-    }
-
-    private void renderTerminalShell(GuiGraphics graphics) {
-        graphics.fill(0, 0, width, height, TacticalBoardTheme.WORLD_SHADE);
-        graphics.fill(2, 3, width, height, TacticalBoardTheme.DEVICE_SHADOW);
-        graphics.fill(0, 0, width, height, TacticalBoardTheme.DEVICE_FRAME);
-        BattleUiTheme.outline(graphics, 1, 1, width - 1, height - 1,
-                TacticalBoardTheme.DEVICE_EDGE);
-        graphics.fill(4, 4, width - 4, height - 4, TacticalBoardTheme.DEVICE_MID);
-        TacticalMapLayout.Rect header = boardLayout.header();
-        TacticalMapLayout.Rect footer = boardLayout.footer();
-        graphics.fill(header.left(), header.top(), footer.right(), footer.bottom(),
-                TacticalBoardTheme.BOARD);
-        TacticalBoardTheme.raisedPanel(graphics, header.left(), header.top(),
-                header.right(), header.bottom(), TacticalBoardTheme.DEVICE_FRAME);
-        TacticalBoardTheme.raisedPanel(graphics, footer.left(), footer.top(),
-                footer.right(), footer.bottom(), TacticalBoardTheme.BOARD_ALT);
-        TacticalBoardTheme.rivet(graphics, 6, 6);
-        TacticalBoardTheme.rivet(graphics, width - 7, 6);
-        TacticalBoardTheme.rivet(graphics, 6, height - 7);
-        TacticalBoardTheme.rivet(graphics, width - 7, height - 7);
-    }
-
-    private void renderBoardHeader(GuiGraphics graphics, BattleSnapshot snapshot) {
-        TacticalMapLayout.Rect header = boardLayout.header();
-        Component headerTitle = Component.translatable("screen.wok_infantry.map.board_title");
-        Component identity = snapshot == null
-                ? Component.translatable("screen.wok_infantry.map.link_connecting")
-                : boardIdentity(snapshot);
-        int identityWidth = Math.min(header.width() / 2, font.width(identity));
-        int titleWidth = Math.max(32, header.width() - identityWidth - 32);
-        int titleY = header.top() + 4;
-        graphics.fill(header.left() + 5, titleY + 1,
-                header.left() + 8, titleY + 8,
-                snapshot == null ? TacticalBoardTheme.ACCENT : TacticalBoardTheme.SUCCESS);
-        graphics.drawString(font, fittedText(headerTitle, titleWidth),
-                header.left() + 12, titleY, TacticalBoardTheme.LIGHT_TEXT, false);
-        graphics.drawString(font, fittedText(identity, header.width() / 2),
-                header.right() - identityWidth - 8, titleY,
-                snapshot == null ? TacticalBoardTheme.ACCENT : 0xFF9DD8F4, false);
-    }
-
-    private Component boardIdentity(BattleSnapshot snapshot) {
-        Component faction = snapshot.faction() == null
-                ? Component.translatable("faction.wok_infantry.unassigned")
-                : Component.translatable("faction.wok_infantry." + snapshot.faction().id());
-        MutableComponent identity = faction.copy();
-        if (snapshot.ownSquad() != null) {
-            identity.append(" · ").append(SquadScreen.callsign(snapshot.ownSquad()));
-        }
-        if (snapshot.commander()) {
-            identity.append(" · ").append(Component.translatable(
-                    "screen.wok_infantry.map.authority.commander"));
-        } else if (snapshot.squadLeader()) {
-            identity.append(" · ").append(Component.translatable(
-                    "screen.wok_infantry.map.authority.squad_leader"));
-        }
-        return identity;
+        renderWidgets(graphics, mouseX, mouseY, partialTick);
+        renderMarkerToolIcons(graphics);
     }
 
     private void renderMap(GuiGraphics graphics, BattleSnapshot snapshot, int mouseX, int mouseY) {
         TacticalMapLayout.Rect frame = boardLayout.mapFrame();
         TacticalBoardTheme.insetPanel(graphics, frame.left(), frame.top(),
-                frame.right(), frame.bottom(), TacticalBoardTheme.INSET);
+                frame.right(), frame.bottom(), TacticalBoardTheme.WELL);
         graphics.fill(mapLeft, mapTop, mapRight, mapBottom, 0xFF8D9996);
         // Pose-aware: the tablet animation draws this screen moved into the rising device.
         UiScale.enableScissor(graphics, mapLeft, mapTop, mapRight, mapBottom);
@@ -1496,16 +1436,28 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
      * Marker-tool keys show their marker's map icon: 2 physical pixels per art pixel, as on the
      * map, when the key keeps {@link #TOOL_ICON_MARGIN_PHYSICAL} above and below the plate, else 1.
      */
-    private void renderCompactMarkerToolIcons(GuiGraphics graphics) {
+    private void renderMarkerToolIcons(GuiGraphics graphics) {
         if (markerToolIconSlots.isEmpty()) {
             return;
         }
         double scale = mapGuiScale();
         for (MarkerToolIconSlot slot : markerToolIconSlots) {
-            TacticalMapIcons.draw(graphics,
-                    TacticalMapIcons.MapIcon.of(markerType(slot.tool())),
-                    slot.centerX(), slot.centerY(), toolIconArtPx(slot.keyHeight(), scale),
-                    TacticalMapIcons.IconState.NORMAL);
+            Button key = slot.button();
+            int cy = key.getY() + key.getHeight() / 2;
+            int cx = key.getX() + key.getWidth() / 2;
+            int art = toolIconArtPx(key.getHeight(), scale);
+            int iconWidth = mapPhysicalToLogical(TacticalMapIcons.Plate.CIRCLE.height() * art);
+            int room = key.getWidth() - iconWidth - 16;
+            if (room >= 36) {
+                int labelWidth = Math.min(room, font.width(slot.label()));
+                cx -= (labelWidth + 4) / 2;
+                TextFit.draw(graphics, font, slot.label(), cx + (iconWidth + 1) / 2 + 4,
+                        cy - 4, labelWidth, selectedTool == slot.tool()
+                                ? TacticalBoardTheme.ON_SELECT : TacticalBoardTheme.TEXT,
+                        TextFit.Align.LEFT);
+            }
+            TacticalMapIcons.draw(graphics, TacticalMapIcons.MapIcon.of(markerType(slot.tool())),
+                    cx, cy, art, TacticalMapIcons.IconState.NORMAL);
         }
     }
 
@@ -2028,7 +1980,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
         if (richBoard) {
             TacticalBoardTheme.sectionHeader(graphics, font,
                     Component.translatable("screen.wok_infantry.map.operation_status").getString(),
-                    innerLeft, mapTop, innerRight, TacticalBoardTheme.FRIENDLY);
+                    innerLeft, mapTop, innerRight, TacticalBoardTheme.ACCENT);
             renderOperationSummary(graphics, snapshot, innerLeft, innerRight,
                     mapTop + 17, boardLayout.layerTitleY() - 6);
         }
@@ -2036,19 +1988,13 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
         TacticalBoardTheme.sectionHeader(graphics, font,
                 Component.translatable("screen.wok_infantry.map.layers").getString(),
                 innerLeft, boardLayout.layerTitleY(), innerRight,
-                TacticalBoardTheme.SELECTED);
+                TacticalBoardTheme.ACCENT);
         if (richBoard && snapshot.permissions().canCreateMarkers()) {
             TacticalBoardTheme.sectionHeader(graphics, font,
                     Component.translatable(
                             "screen.wok_infantry.map.marker_tools").getString(),
                     innerLeft, boardLayout.markerTitleY(), innerRight,
                     TacticalBoardTheme.ACCENT);
-            if (compactTools) {
-                drawSidebarHint(graphics,
-                        Component.translatable("screen.wok_infantry.map.tools_below"),
-                        boardLayout.markerTitleY() + 17,
-                        TacticalBoardTheme.MUTED_TEXT);
-            }
         } else if (richBoard) {
             drawSidebarHint(graphics,
                     Component.translatable("screen.wok_infantry.map.read_only"),
@@ -2056,6 +2002,16 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
                     TacticalBoardTheme.MUTED_TEXT);
         }
 
+        if (compactTools) {
+            int top = TacticalMapLayout.sidebarModeSwitcher(boardLayout).bottom() + 5;
+            int bottom = sidebar.bottom() - 5;
+            if (bottom - top >= 69) {
+                TacticalBoardTheme.sectionHeader(graphics, font,
+                        Component.translatable("screen.wok_infantry.map.operation_status"),
+                        innerLeft, top, innerRight, TacticalBoardTheme.ACCENT);
+                renderOperationSummary(graphics, snapshot, innerLeft, innerRight, top + 17, bottom);
+            }
+        }
         if (richBoard) {
             TacticalMapLayout.Rect target = TacticalMapLayout.selectedTargetRegion(boardLayout);
             renderSelectedMarkerCard(graphics, selected, target.left(), target.right(),
@@ -2199,7 +2155,9 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
         if (serviceAvailable) {
             heading = Component.translatable(
                     "screen.wok_infantry.map.support.framework_ready");
-            detail = Component.translatable("screen.wok_infantry.map.support.empty");
+            String reason = snapshot.support().serviceMessage();
+            detail = Component.translatable(reason.startsWith("screen.wok_infantry.map.support.")
+                    ? reason : "screen.wok_infantry.map.support.empty");
             hint = Component.translatable("screen.wok_infantry.map.support.empty_hint");
             headingColor = TacticalBoardTheme.ACCENT;
         } else {
@@ -2247,7 +2205,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
     private void renderOperationSummary(GuiGraphics graphics, BattleSnapshot snapshot,
                                         int left, int right, int top, int bottom) {
         TacticalBoardTheme.insetPanel(graphics, left, top, right, bottom,
-                TacticalBoardTheme.CARD);
+                TacticalBoardTheme.WELL);
         SquadView ownSquad = snapshot.ownSquad() == null ? null
                 : snapshot.squads().stream()
                 .filter(squad -> squad.callsign() == snapshot.ownSquad())
@@ -2256,7 +2214,8 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
                 + " / " + snapshot.factionCapacity());
         Component squadValue = ownSquad == null
                 ? Component.translatable("screen.wok_infantry.status.none")
-                : SquadScreen.callsign(ownSquad.callsign()).copy().append("  ")
+                : (richBoard ? SquadLabels.callsign(ownSquad.callsign())
+                        : SquadLabels.callsignShort(ownSquad.callsign())).append(" ")
                 .append(Component.literal(ownSquad.members().size() + "/" + ownSquad.capacity()));
         Component authorityValue = Component.translatable(snapshot.commander()
                 ? "screen.wok_infantry.map.authority.commander"
@@ -2275,7 +2234,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
         drawBoardStatRow(graphics,
                 Component.translatable("screen.wok_infantry.map.authority"),
                 authorityValue, left + 6, right - 6, y);
-        if (y + 15 < bottom - 2) {
+        if (y + 27 < bottom - 1) {
             drawBoardStatRow(graphics,
                     Component.translatable("screen.wok_infantry.map.active_markers"),
                     Component.literal(Integer.toString(ClientBattleState.activeMarkers().size())),
@@ -2285,13 +2244,13 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
 
     private void drawBoardStatRow(GuiGraphics graphics, Component label, Component value,
                                   int left, int right, int y) {
-        graphics.drawString(font, fittedText(label, Math.max(20, (right - left) / 2)),
-                left, y, TacticalBoardTheme.MUTED_TEXT, false);
-        String visibleValue = fittedText(value, Math.max(20, (right - left) / 2));
+        String visibleLabel = fittedText(label, (right - left) / 2);
+        graphics.drawString(font, visibleLabel, left, y, TacticalBoardTheme.LIGHT_MUTED, false);
+        String visibleValue = fittedText(value, right - left - font.width(visibleLabel) - 4);
         graphics.drawString(font, visibleValue,
                 Math.max(left, right - font.width(visibleValue)), y,
-                TacticalBoardTheme.TEXT, false);
-        graphics.fill(left, y + 11, right, y + 12, 0x4052605E);
+                TacticalBoardTheme.LIGHT, false);
+        graphics.fill(left, y + 11, right, y + 12, TacticalBoardTheme.WELL_EDGE);
     }
 
     private void renderSelectedMarkerCard(GuiGraphics graphics, TacticalMarker selected,
@@ -2415,6 +2374,8 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
             footerColor = TacticalBoardTheme.ACCENT;
         }
         TacticalMapLayout.Rect footerBounds = boardLayout.footer();
+        TacticalBoardTheme.raisedPanel(graphics, footerBounds.left(), footerBounds.top(),
+                footerBounds.right(), footerBounds.bottom(), TacticalBoardTheme.BOARD_ALT);
         Component dimension = Component.literal(currentDimension().toString());
         int dimensionReserve = richBoard ? Math.min(footerBounds.width() / 3,
                 font.width(dimension) + 18) : 0;
@@ -2453,7 +2414,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
     }
 
     private void drawSidebarHint(GuiGraphics graphics, Component text, int y, int color) {
-        int maxWidth = Math.max(1, width - sidebarLeft - 14);
+        int maxWidth = Math.max(1, boardLayout.sidebar().width() - 14);
         int maxLines = Math.max(1, (mapBottom - y - 4) / 10);
         List<FormattedCharSequence> lines = font.split(text, maxWidth);
         for (int index = 0; index < Math.min(maxLines, lines.size()); index++) {
@@ -2463,7 +2424,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    protected boolean onMouseClicked(double mouseX, double mouseY, int button) {
         panningMap = false;
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT
                 && (selectedTool != null || attackStart != null
@@ -2568,7 +2529,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button,
+    protected boolean onMouseDragged(double mouseX, double mouseY, int button,
                                 double dragX, double dragY) {
         if (panningMap) {
             centerWorldX -= dragX / zoom;
@@ -2580,14 +2541,14 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    protected boolean onMouseReleased(double mouseX, double mouseY, int button) {
         boolean wasPanning = panningMap;
         panningMap = false;
         return super.mouseReleased(mouseX, mouseY, button) || wasPanning;
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    protected boolean onMouseScrolled(double mouseX, double mouseY, double delta) {
         BattleSnapshot snapshot = ClientBattleState.snapshot();
         boolean supportPanelVisible = !selectionReplacesSidebar()
                 && (richBoard || sidebarToolMode == SidebarToolMode.SUPPORT);
@@ -3147,7 +3108,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
             return rounded;
         }
         double precise = (horizontal ? minecraft.mouseHandler.xpos()
-                : minecraft.mouseHandler.ypos()) * scaled / screen;
+                : minecraft.mouseHandler.ypos()) * scaled / screen / uiScale();
         return Math.floor(precise) == rounded ? precise : rounded;
     }
 
@@ -3344,8 +3305,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
     }
 
     private double mapGuiScale() {
-        double guiScale = minecraft == null || minecraft.getWindow() == null
-                ? 1.0D : minecraft.getWindow().getGuiScale();
+        double guiScale = effectiveGuiScale();
         return Double.isFinite(guiScale) && guiScale >= 1.0D ? guiScale : 1.0D;
     }
 
@@ -3752,7 +3712,7 @@ public final class TacticalMapScreen extends Screen implements TabletSurface {
     }
 
     private record MarkerToolIconSlot(BattleClientActions.MarkerTool tool,
-                                      int centerX, int centerY, int keyHeight) {
+                                      Button button, Component label) {
     }
 
     private record SupportUiStatus(Component label, Component shortLabel) {

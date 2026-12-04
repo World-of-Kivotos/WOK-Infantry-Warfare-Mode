@@ -69,6 +69,7 @@ public final class SupportService {
     private final MinecraftServer server;
     private final SupportSavedData savedData;
     private final SupportRegistry registry;
+    private final List<String> registeredIds;
     // Keyed by the server-generated call id; client request ids only key receipts.
     private final LinkedHashMap<UUID, ActiveMission> activeMissions = new LinkedHashMap<>();
     private final LinkedHashMap<UUID, RequestReceipt> requestReceipts = new LinkedHashMap<>();
@@ -82,6 +83,7 @@ public final class SupportService {
         this.server = Objects.requireNonNull(server, "server");
         this.savedData = Objects.requireNonNull(savedData, "savedData");
         this.registry = Objects.requireNonNull(registry, "registry");
+        this.registeredIds = registry.definitions().stream().map(d -> d.id().toString()).toList();
     }
 
     public static void start(MinecraftServer server) {
@@ -230,7 +232,12 @@ public final class SupportService {
         }
 
         long executeAt = saturatingAdd(now, definition.inboundTicks());
-        long nextReadyAt = saturatingAdd(now, definition.cooldownTicks());
+        long cooldown = FormationService.get(server)
+                .flatMap(service -> service.selectedFormation(actor.getUUID()))
+                .map(formation -> formation.capabilities().support()
+                        .cooldownTicks(supportId.toString(), definition.cooldownTicks()))
+                .orElse(definition.cooldownTicks());
+        long nextReadyAt = saturatingAdd(now, cooldown);
         // This is the only mutation boundary: persisted cooldown and mission insertion happen
         // while holding the same service monitor, after every fallible validation completed.
         try {
@@ -286,18 +293,17 @@ public final class SupportService {
         List<SupportOptionView> callableOptions =
                 new ArrayList<>(registry.definitions().size());
         FormationService formations = FormationService.get(server).orElse(null);
-        if (formations != null && formations.selectedFormation(viewer.getUUID())
-                .filter(VehicleReinforcements::offered).isPresent()) {
-            callableOptions.add(new SupportOptionView(VehicleReinforcements.ID,
-                    "support.wok_infantry.vehicle_reinforcement", "载具增援", "增援",
-                    SupportTargetMode.POINT, 0, true, "", 0, false));
-        }
-        for (SupportDefinition definition : registry.definitions()) {
-            ResourceLocation supportId = definition.id();
-            if (formations == null
-                    || !formations.allowsSupport(viewer.getUUID(), supportId)) {
+        var formation = formations == null ? null : formations.selectedFormation(viewer.getUUID()).orElse(null);
+        var catalog = FormationSupports.resolve(formation, registeredIds);
+        for (String id : catalog.ids()) {
+            ResourceLocation supportId = ResourceLocation.parse(id);
+            if (VehicleReinforcements.ID.equals(supportId)) {
+                callableOptions.add(new SupportOptionView(supportId,
+                        "support.wok_infantry.vehicle_reinforcement", "载具增援", "增援",
+                        SupportTargetMode.POINT, 0, true, "", 0, false));
                 continue;
             }
+            SupportDefinition definition = registry.definition(supportId).orElseThrow();
             SupportProvider provider = registry.provider(supportId).orElse(null);
             ProviderAvailability availability = provider == null
                     ? ProviderAvailability.unavailable("未实现该支援适配器")
@@ -314,7 +320,7 @@ public final class SupportService {
                 .map(mission -> new InFlightMission(mission.definition(), mission.view(),
                         visibleReadyAt(faction, mission.supportId(), now)))
                 .toList();
-        return mergeMissionOptions(now, callableOptions, missions);
+        return mergeMissionOptions(now, callableOptions, missions, catalog.emptyMessage());
     }
 
     private long visibleReadyAt(Faction faction, ResourceLocation supportId, long now) {
@@ -337,6 +343,11 @@ public final class SupportService {
      */
     static SupportView mergeMissionOptions(long now, List<SupportOptionView> callableOptions,
                                           List<InFlightMission> factionMissions) {
+        return mergeMissionOptions(now, callableOptions, factionMissions, SupportView.EMPTY_KEY);
+    }
+
+    static SupportView mergeMissionOptions(long now, List<SupportOptionView> callableOptions,
+                                           List<InFlightMission> factionMissions, String emptyMessage) {
         List<SupportMissionView> missions = new ArrayList<>(factionMissions.size());
         LinkedHashMap<ResourceLocation, InFlightMission> missionBySupport =
                 new LinkedHashMap<>();
@@ -365,8 +376,8 @@ public final class SupportService {
                         FORMATION_CLOSED_REASON, mission.visibleReadyAt(), true)));
         List<SupportOptionView> merged = List.copyOf(options.values());
         if (merged.isEmpty()) {
-            return SupportView.empty(now,
-                    visibleRevision(merged, missions, true, "尚未注册支援能力"));
+            return new SupportView(merged, missions, now,
+                    visibleRevision(merged, missions, true, emptyMessage), true, emptyMessage);
         }
         return new SupportView(merged, missions, now,
                 visibleRevision(merged, missions, true, ""), true, "");

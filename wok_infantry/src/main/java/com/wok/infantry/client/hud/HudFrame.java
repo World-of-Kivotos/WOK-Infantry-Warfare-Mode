@@ -343,7 +343,7 @@ public record HudFrame(long frameId, int guiWidth, int guiHeight, int factor, bo
         return new HudFrame(frameCounter, guiWidth, guiHeight, factor, hidden, terminalOpen,
                 chatOpen, debugScreen, playerListHeld, spectator, creative, presence, roster, tickets,
                 strip, objective, notices, vote, stamina, staminaShown,
-                WokHudLayout.compute(input));
+                WokHudLayout.compute(input, objective != null));
     }
 
     /**
@@ -404,9 +404,8 @@ public record HudFrame(long frameId, int guiWidth, int guiHeight, int factor, bo
         }
         SquadRosterModel.Roster roster = squad == null || squad.members().isEmpty() ? null
                 : SquadRosterModel.build(squad, snapshot.viewerId(), narrow,
-                SquadLabels.callsign(squad.callsign()).getString(),
                 member -> SquadLabels.className(snapshot, member.classId()).getString(),
-                SquadRosterModel.Labels.translated(), minecraft.font::width);
+                minecraft.font::width);
         rosterSnapshot = snapshot;
         rosterNarrow = narrow;
         rosterLanguage = language;

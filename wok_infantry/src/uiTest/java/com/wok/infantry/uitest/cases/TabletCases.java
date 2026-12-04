@@ -33,7 +33,9 @@ import com.wok.infantry.uitest.fixtures.ServerFixtures;
 import com.wok.infantry.uitest.fixtures.SquadFixtures;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
@@ -80,7 +82,7 @@ import java.util.Map;
  * did not run, on the pixel samples of the glass (black bands closed at READ, lit by the end of
  * the wake, bands on the C1 close, dark below B's scan line), and on the hand-over: the shown
  * state and the frozen p = 1 frame must equal the animation-off picture inside the page (the
- * glass opening S, the whole window for the map). Outside it the live world keeps moving between
+ * glass opening S). Outside it the live world keeps moving between
  * captures, and the frozen opening frame does not draw the held item the static picture shows.
  */
 public final class TabletCases {
@@ -102,11 +104,7 @@ public final class TabletCases {
 
     /** What the tablet opens into. */
     enum Kind {
-        SQUAD, JOIN, MAP;
-
-        boolean terminal() {
-            return this != MAP;
-        }
+        SQUAD, JOIN, MAP
     }
 
     /** One screen in one livery. */
@@ -521,7 +519,7 @@ public final class TabletCases {
         if (shot.path() == TabletPath.A3D && shot.mode() != Mode.SHOWN) {
             context.require(snap.handPass(), "the hand pass never reached the animation");
             context.require(a != null, "no scheme-A frame");
-            if (shot.mode() == Mode.OPEN && shot.target().kind.terminal() && shot.p() >= 0.61D
+            if (shot.mode() == Mode.OPEN && shot.p() >= 0.61D
                     && shot.p() < 1.0D) {
                 boolean smooth = smoothTier(tier);
                 context.require(a.ui().smooth() == smooth, "the page is drawn "
@@ -537,6 +535,31 @@ public final class TabletCases {
         }
         samplePixels(context, shot, snap);
         recordHandOver(context, shot, snap);
+        if (shot.mode() == Mode.OFF && expected instanceof TacticalMapScreen map) {
+            checkMapControls(context, map);
+        }
+    }
+
+    /** Exercise real scaled mouse dispatch and the widget rebuild after a layer toggle. */
+    private static void checkMapControls(UiCaseContext context, TacticalMapScreen map) {
+        String players = Component.translatable("screen.wok_infantry.map.layer.players").getString();
+        for (int click = 0; click <= 2; click++) {
+            var strip = map.tabStrip();
+            context.require(strip != null && strip.current() == strip.indexOf(BattleTab.MAP.id()),
+                    "map tab missing after " + click + " clicks");
+            Button layer = map.children().stream().filter(Button.class::isInstance)
+                    .map(Button.class::cast).filter(b -> b.getMessage().getString().startsWith(players))
+                    .findFirst().orElseThrow();
+            String state = Component.translatable(click == 1
+                    ? "gui.wok_infantry.layer.off" : "gui.wok_infantry.layer.on").getString();
+            context.require(layer.getMessage().getString().endsWith(state), "layer toggle " + click);
+            if (click < 2) {
+                double x = (layer.getX() + layer.getWidth() / 2.0D) * map.uiScale();
+                double y = (layer.getY() + layer.getHeight() / 2.0D) * map.uiScale();
+                context.require(map.mouseClicked(x, y, 0), "layer click missed");
+                map.mouseReleased(x, y, 0);
+            }
+        }
     }
 
     private static boolean kindMatches(Target target, Screen screen) {
@@ -561,9 +584,6 @@ public final class TabletCases {
      */
     private static void samplePixels(UiCaseContext context, Shot shot,
                                      TabletAnimationController.DebugSnapshot snap) {
-        if (!shot.target().kind.terminal()) {
-            return;
-        }
         List<int[]> wantGlass = new ArrayList<>();
         List<int[]> wantLit = new ArrayList<>();
         TabletFrame a = snap.a();
@@ -670,12 +690,12 @@ public final class TabletCases {
             // dimmed backdrop and keeps moving between the two captures.
             HAND_OVERS.add(new HandOver(key, file, Mode.SHOWN, GLASS.get(key)));
         } else if (shot.mode() == Mode.OPEN && near(shot.p(), 1.0D)) {
-            // The frozen last opening frame: the page (the glass opening, or the whole map) must
+            // The frozen last opening frame: the page (the glass opening) must
             // be the static picture; around it the held item is not drawn while the animation
             // runs (TabletHandPass), but is in the static picture.
             int[] rect = null;
             TabletFrame a = snap.a();
-            if (shot.target().kind.terminal() && a != null && a.glassPx() != null) {
+            if (a != null && a.glassPx() != null) {
                 TabletPose3D.RectPx g = a.glassPx();
                 rect = new int[]{(int) Math.ceil(g.x()), (int) Math.ceil(g.y()),
                         (int) Math.floor(g.x() + g.w()), (int) Math.floor(g.y() + g.h())};
@@ -691,8 +711,7 @@ public final class TabletCases {
     /**
      * The hand-over (IMPL_PLAN 4.5 check 2): once every screenshot of the run is written, each
      * frozen p = 1 frame and each shown state is compared with the animation-off picture of the
-     * same target and tier. Inside the page — the glass opening S of the terminal, the whole
-     * window for the map — they must be identical (the map up to {@link #MAP_LIVE_SHARE}).
+     * same target and tier. Inside the page — the glass opening S of the terminal — they must be identical (the map up to {@link #MAP_LIVE_SHARE}).
      * Differences outside it (the live world around the device, the held item the frozen opening
      * frame does not draw) are reported with their bounding box.
      */

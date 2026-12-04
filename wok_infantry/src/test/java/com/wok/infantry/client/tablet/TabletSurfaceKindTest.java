@@ -43,14 +43,14 @@ class TabletSurfaceKindTest {
     }
 
     @Test
-    void theMapAndTheLoadoutPageAreFullScreenTabletPages() {
-        for (Class<?> page : new Class<?>[]{TacticalMapScreen.class, PlayerLoadoutScreen.class}) {
-            assertTrue(TabletSurface.class.isAssignableFrom(page), page.getSimpleName());
-            assertFalse(TacticalScreen.class.isAssignableFrom(page), page.getSimpleName()
-                    + " has no device hooks: Render.Pre/Post animates it");
-            assertThrows(NoSuchMethodException.class, () -> page.getDeclaredMethod("tabletKind"),
-                    page.getSimpleName() + " keeps the default FULLSCREEN");
-        }
+    void mapUsesTerminalHooksWhileLoadoutStillUsesFullScreenAnimation() throws Exception {
+        assertTrue(TacticalScreen.class.isAssignableFrom(TacticalMapScreen.class));
+        assertEquals(TacticalScreen.class,
+                TacticalMapScreen.class.getMethod("tabletKind").getDeclaringClass());
+        assertTrue(TabletSurface.class.isAssignableFrom(PlayerLoadoutScreen.class));
+        assertFalse(TacticalScreen.class.isAssignableFrom(PlayerLoadoutScreen.class));
+        assertThrows(NoSuchMethodException.class,
+                () -> PlayerLoadoutScreen.class.getDeclaredMethod("tabletKind"));
         assertFalse(TabletScreenKind.FULLSCREEN.isTerminal());
     }
 

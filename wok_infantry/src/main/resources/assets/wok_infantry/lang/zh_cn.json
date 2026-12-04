@@ -1,4 +1,5 @@
 {
+  "effect.wok_infantry.mobile_ranger": "游骑兵",
   "screen.wok_infantry.ammo_supply.pools": "设施 %s · 编制 %s",
   "message.wok_infantry.ammo_supply.quantity": "已补给 %s × %s，消耗 %s 点",
   "screen.wok_infantry.ammo_supply.quantity_detail": "%s · %s点/件 · %s/%s · 可补%s",
@@ -416,7 +417,10 @@
   "screen.wok_infantry.map.support.select_hint": "选择已注册支援后在地图上指定目标",
   "screen.wok_infantry.map.support.framework_ready": "支援框架已就绪",
   "screen.wok_infantry.map.support.empty": "暂无已注册支援",
-  "screen.wok_infantry.map.support.empty_hint": "通过服务端扩展注册 API 添加支援能力",
+  "screen.wok_infantry.map.support.unassigned": "尚未确定编制",
+  "screen.wok_infantry.map.support.not_assigned": "本编制未分配支援",
+  "screen.wok_infantry.map.support.missing_assignment": "本编制的支援暂不可用",
+  "screen.wok_infantry.map.support.empty_hint": "支援由编制固定分配",
   "screen.wok_infantry.map.support.status.ready": "READY",
   "screen.wok_infantry.map.support.status.ready_short": "READY",
   "screen.wok_infantry.map.support.status.locked": "LOCKED",

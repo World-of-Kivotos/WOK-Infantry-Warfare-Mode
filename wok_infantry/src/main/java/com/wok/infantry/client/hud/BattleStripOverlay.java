@@ -101,8 +101,23 @@ public final class BattleStripOverlay {
     private static void drawStripContent(GuiGraphics graphics, Font font, UiRect rect,
                                          BattleStripModel.Sides sides,
                                          BattleStripModel.Objective objective) {
-        TacticalHud.plate(graphics, rect.left(), rect.top(), rect.right(), rect.bottom(),
-                TacticalHud.Edge.TOP, TacticalBoardTheme.SECTION_B, false);
+        if (objective == null) {
+            // Keep the layout slot stable when a capture starts, but leave more sky visible.
+            int half = Math.min(88, rect.width() / 2);
+            int centre = rect.centerX();
+            rect = UiRect.of(centre - half, rect.top(), centre + half, rect.bottom());
+            graphics.fill(rect.left() + 2, rect.top(), rect.right() - 2, rect.bottom(),
+                    TacticalBoardTheme.HUD_PLATE_SOLID);
+            graphics.fill(rect.left(), rect.top() + 2, rect.left() + 2, rect.bottom() - 2,
+                    TacticalBoardTheme.HUD_PLATE_SOLID);
+            graphics.fill(rect.right() - 2, rect.top() + 2, rect.right(), rect.bottom() - 2,
+                    TacticalBoardTheme.HUD_PLATE_SOLID);
+            graphics.fill(centre, rect.top() + 5, centre + 1, rect.top() + 12,
+                    TacticalBoardTheme.HUD_EDGE);
+        } else {
+            graphics.fill(rect.left(), rect.top(), rect.right(), rect.bottom(),
+                    TacticalBoardTheme.HUD_PLATE_SOLID);
+        }
         int blueWidth = sides == null ? 0 : font.width(sides.blueText());
         int redWidth = sides == null ? 0 : font.width(sides.redText());
         BattleStripModel.Tile tile = objective == null ? null

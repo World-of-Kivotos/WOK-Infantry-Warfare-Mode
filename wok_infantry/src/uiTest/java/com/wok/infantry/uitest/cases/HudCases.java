@@ -381,6 +381,9 @@ public final class HudCases {
         UiLayoutFrame.Box strip = frame.box(BattleStripOverlay.PROBE_BOX);
         UiLayoutFrame.Box tile = frame.box(BattleStripOverlay.OBJECTIVE_PROBE_BOX);
         context.require(strip != null && tile != null, "the objective tile was not drawn");
+        float centre = (tile.rect().left() + tile.rect().right()) / 2.0F;
+        context.require(Math.abs(centre - capture.guiWidth() / 2.0F) <= capture.baseScale(),
+                "objective is off the screen centre: " + tile.rect());
         context.require(tile.rect().within(strip.rect(), 0.01F),
                 "objective tile " + tile.rect() + " leaves the strip " + strip.rect());
         boolean tight = hud.layout().tight();
@@ -765,7 +768,7 @@ public final class HudCases {
         boolean collapsed = hud.rosterPresence() == WokHudLayout.RosterPresence.COLLAPSED;
         if (mode == HudFixtures.Mode.CHAT && context.tight()) {
             context.require(collapsed, "with the chat open on a tight screen the roster must"
-                    + " shrink to its title row");
+                    + " shrink to the viewer row");
         }
         if (context.tier() == UiTier.T320 && !collapsed) {
             context.require(layoutBottom <= ROSTER_BOTTOM_320 + 0.01F,

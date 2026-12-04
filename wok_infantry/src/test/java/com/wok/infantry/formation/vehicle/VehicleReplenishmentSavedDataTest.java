@@ -24,6 +24,46 @@ class VehicleReplenishmentSavedDataTest {
             ResourceLocation.fromNamespaceAndPath("fcp", "hmmwv_armored_m2");
 
     @Test
+    void onlyConfirmedDestructionConsumesCooldown() {
+        var unload = net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK;
+        var discard = net.minecraft.world.entity.Entity.RemovalReason.DISCARDED;
+        assertEquals(VehicleRemovalObservation.Exit.KEEP_SLOT, VehicleRemovalObservation.classify(false, false, unload));
+        assertEquals(VehicleRemovalObservation.Exit.RELEASE, VehicleRemovalObservation.classify(false, false, discard));
+        assertEquals(VehicleRemovalObservation.Exit.RELEASE, VehicleRemovalObservation.classify(true, true, discard));
+        assertEquals(VehicleRemovalObservation.Exit.LOSS, VehicleRemovalObservation.classify(true, false, null));
+        assertEquals(VehicleRemovalObservation.Exit.LOSS, VehicleRemovalObservation.classify(true, false, discard));
+    }
+
+    @Test
+    void fullDelayStartsAtDestructionEvenAfterLongDeployment() {
+        var data = new VehicleReplenishmentSavedData();
+        var slot = key("tank");
+        assertTrue(data.ready(100_000, 8).isEmpty());
+        assertTrue(data.recordDestruction(slot, DRAGOON, 100_000, 300).success());
+        var loaded = VehicleReplenishmentSavedData.load(data.save(new CompoundTag()));
+        assertTrue(loaded.ready(105_999, 8).isEmpty());
+        assertEquals(slot, loaded.ready(106_000, 8).get(0).key());
+        assertTrue(loaded.recordDestruction(key("instant"), HUMVEE, 106_000, 0).success());
+        assertEquals(106_000, loaded.entry(key("instant")).readyAtTick());
+        assertTrue(loaded.recordDestruction(key("once"), HUMVEE, 106_000, -1).success());
+        assertEquals(-1, loaded.entry(key("once")).readyAtTick());
+    }
+
+    @Test
+    void wreckCannotReclaimSlotAndKeepsUnrelatedData() {
+        var persistent = new CompoundTag();
+        var root = new CompoundTag();
+        persistent.put(VehiclePersistentData.ROOT_TAG, root);
+        root.putInt(VehiclePersistentData.VERSION_TAG, 1);
+        root.putUUID(VehiclePersistentData.SESSION_TAG, SESSION);
+        root.putString(VehiclePersistentData.ALLOCATION_TAG, "tank");
+        root.putString("Other", "keep");
+        VehiclePersistentData.clearOwnership(persistent);
+        VehiclePersistentData.clearOwnership(persistent);
+        assertEquals(java.util.Set.of("Other"), persistent.getCompound(VehiclePersistentData.ROOT_TAG).getAllKeys());
+    }
+
+    @Test
     void roundTripKeepsPermanentLossAndTimedCooldownSemantics() {
         VehicleReplenishmentSavedData data = new VehicleReplenishmentSavedData();
         VehicleAllocationKey permanent = key("m1296_dragoon_1");

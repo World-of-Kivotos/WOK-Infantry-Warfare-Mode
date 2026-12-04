@@ -2,11 +2,13 @@ package com.wok.infantry.formation;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 
-/** Data-only support visibility policy; concrete support execution remains in SupportService. */
+/** Data-only support visibility and cooldown policy; concrete support execution remains in SupportService. */
 public final class FormationSupportPolicy {
     public enum Mode {
         ALL("all"),
@@ -42,6 +44,15 @@ public final class FormationSupportPolicy {
     private String mode = Mode.NONE.id();
     private List<String> allowList = new ArrayList<>();
 
+    // Keep absent for legacy archives so their serialized form stays unchanged.
+    private Map<String, Integer> cooldownSeconds;
+
+    public long cooldownTicks(String id, long fallback) {
+        if (cooldownSeconds == null) return fallback;
+        Integer seconds = cooldownSeconds.get(FormationValidation.entityId(id));
+        return seconds == null || seconds < 0 ? fallback : seconds * 20L;
+    }
+
     public FormationSupportPolicy() {
     }
 
@@ -69,7 +80,13 @@ public final class FormationSupportPolicy {
     }
 
     public FormationSupportPolicy copy() {
-        return new FormationSupportPolicy(mode(), allowList);
+        return withModeAndList(mode(), allowList);
+    }
+
+    FormationSupportPolicy withModeAndList(Mode nextMode, List<String> ids) {
+        var result = new FormationSupportPolicy(nextMode, ids);
+        if (cooldownSeconds != null) result.cooldownSeconds = new LinkedHashMap<>(cooldownSeconds);
+        return result;
     }
 
     void normalize(String path, List<FormationConfigDiagnostic> diagnostics) {
@@ -112,5 +129,19 @@ public final class FormationSupportPolicy {
             }
         }
         allowList = normalized;
+        if (cooldownSeconds != null) {
+            Map<String, Integer> valid = new LinkedHashMap<>();
+            cooldownSeconds.forEach((key, seconds) -> {
+                String id = FormationValidation.entityId(key);
+                if (id == null || seconds == null || seconds < 0 || !allows(id)
+                        || valid.size() >= MAX_SUPPORT_IDS || valid.containsKey(id)) {
+                    FormationValidation.add(diagnostics, FormationConfigDiagnostic.Kind.NORMALIZED,
+                            path + ".cooldownSeconds", "invalid or unavailable support override removed: " + key);
+                } else {
+                    valid.put(id, seconds);
+                }
+            });
+            cooldownSeconds = valid.isEmpty() ? null : valid;
+        }
     }
 }

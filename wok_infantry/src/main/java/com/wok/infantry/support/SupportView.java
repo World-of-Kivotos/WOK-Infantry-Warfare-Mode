@@ -15,6 +15,7 @@ public record SupportView(
         boolean serviceAvailable,
         String serviceMessage
 ) {
+    static final String EMPTY_KEY = "screen.wok_infantry.map.support.empty";
     public static final int MAX_SERVICE_MESSAGE_LENGTH = 160;
 
     public SupportView {
@@ -58,7 +59,7 @@ public record SupportView(
 
     public static SupportView empty(long serverGameTick, long structuralRevision) {
         return new SupportView(List.of(), List.of(), serverGameTick, structuralRevision,
-                true, "尚未注册支援能力");
+                true, EMPTY_KEY);
     }
 
     public static String sanitizeServiceMessage(String message) {

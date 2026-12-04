@@ -92,7 +92,7 @@ public final class WokHudLayout {
     public static final int EFFECT_ICON_SIZE = 24;
     public static final int EFFECT_BENEFICIAL_TOP = 1;
     public static final int EFFECT_HARMFUL_TOP = 27;
-    /** First boss bar title row. */
+    /** First boss bar viewer row. */
     public static final int BOSS_TITLE_TOP = 3;
     /** Boss bars span width / 2 ± 91 (BossHealthOverlay). */
     public static final int BOSS_BAR_HALF_WIDTH = 91;
@@ -108,7 +108,7 @@ public final class WokHudLayout {
     /** How much of the squad roster to draw this frame. */
     public enum RosterPresence {
         HIDDEN,
-        /** Title row only (squad name and member count). */
+        /** Title row only (viewer only). */
         COLLAPSED,
         FULL
     }
@@ -120,7 +120,7 @@ public final class WokHudLayout {
      * @param guiHeight         GUI-scaled screen height
      * @param factor            core HUD scale factor (1, or 2 at GUI scale 1)
      * @param rosterRows        roster member rows (0 = no roster); capped at {@link #MAX_ROSTER_ROWS}
-     * @param rosterCollapsed   roster shows its title row only
+     * @param rosterCollapsed   roster shows its viewer row only
      * @param strip             battle strip shown (manpower, the capture objective tile, or both);
      *                          while the ballot is shown only the objective strip is, under it
      * @param toastTextWidths   text widths (layout pixels) of the notices under the strip, top first
@@ -143,7 +143,7 @@ public final class WokHudLayout {
      *                          bottom left, WOK步战附属-倒地's panel while the viewer is down. A
      *                          roster that would reach into one it shares columns with (the
      *                          capture panel pushes it down on low screens) drops its last member
-     *                          rows, then all but its title row (see {@link Layout#rosterRows})
+     *                          rows, then all but its viewer row (see {@link Layout#rosterRows})
      * @param centerLowInUse    an add-on draws in the centre-low slot this frame; the roster ends
      *                          above that slot as well
      * @param stripWide         the strip takes its {@value #STRIP_HEIGHT_WIDE}px wide form (a
@@ -323,7 +323,7 @@ public final class WokHudLayout {
      * @param bossShiftX      GUI pixels the vanilla boss bars move right (0 = none) so they clear
      *                        the squad roster beside them on narrow screens (see
      *                        {@link #bossShiftX})
-     * @param rosterRows      member rows the roster plate holds, top first (0 = title row only):
+     * @param rosterRows      member rows the roster plate holds, top first (0 = viewer row only):
      *                        the input's rows, or fewer when the full roster would reach into an
      *                        add-on panel under it ({@link Input#addonPanels})
      */
@@ -383,7 +383,7 @@ public final class WokHudLayout {
 
     /**
      * Roster presence: spectators and {@link HudRosterMode#HIDDEN} hide it; in
-     * {@link HudRosterMode#AUTO} it shrinks to its title row on a tight screen with the chat
+     * {@link HudRosterMode#AUTO} it shrinks to its viewer row on a tight screen with the chat
      * open, while the F3 screen is shown, or while vanilla draws the player list
      * ({@code playerListHeld}, see {@link #vanillaPlayerListShown}), so the vanilla overlays
      * drawn above the core HUD stay readable.
@@ -403,14 +403,14 @@ public final class WokHudLayout {
         };
     }
 
-    /** Roster plate height for {@code rows} members (title row only when collapsed). */
+    /** Roster plate height for {@code rows} members (viewer row only when collapsed). */
     public static int rosterHeight(int rows, boolean tight, boolean collapsed) {
         int header = tight ? HEADER_HEIGHT_TIGHT : HEADER_HEIGHT;
         if (collapsed) {
             return header;
         }
         int safeRows = Math.max(0, Math.min(MAX_ROSTER_ROWS, rows));
-        return header + safeRows * (tight ? ROW_HEIGHT_TIGHT : ROW_HEIGHT) + 2;
+        return safeRows * (tight ? ROW_HEIGHT_TIGHT : ROW_HEIGHT) + 2;
     }
 
     public static int rosterWidth(boolean narrow) {
@@ -418,6 +418,11 @@ public final class WokHudLayout {
     }
 
     public static Layout compute(Input in) {
+        return compute(in, in.stripWide());
+    }
+
+    // A narrow objective has the same height as ordinary tickets but still needs the screen centre.
+    static Layout compute(Input in, boolean objective) {
         int factor = in.factor();
         int width = Math.max(1, in.guiWidth() / factor);
         int height = Math.max(1, in.guiHeight() / factor);
@@ -443,23 +448,7 @@ public final class WokHudLayout {
                     rosterHeight(in.rosterRows(), tight, in.rosterCollapsed()));
             roster = belowCapture(roster, capture, gap);
             rosterRows = in.rosterCollapsed() ? 0 : in.rosterRows();
-            // Add-on panels drawn above the core HUD (body-health figure, downed panel): the
-            // roster gives up its last rows rather than cover them.
-            List<UiRect> under = new ArrayList<>(in.addonPanels().size() + 1);
-            for (UiRect panel : in.addonPanels()) {
-                under.add(toLayout(panel, factor));
-            }
-            if (in.centerLowInUse()) {
-                under.add(centerLow);
-            }
-            int floor = floorAbove(roster, under, gap);
-            if (roster.bottom() > floor) {
-                rosterRows = rosterRowsAbove(roster.top(), floor, rosterRows, tight,
-                        in.rosterCollapsed());
-                roster = rosterRows < 0 ? null : UiRect.ofSize(roster.left(), roster.top(),
-                        rosterWidth, rosterHeight(rosterRows, tight, rosterRows == 0));
-                rosterRows = Math.max(0, rosterRows);
-            }
+
         }
 
         // Top centre: centre the strip unless that runs into the roster, then dock it right of
@@ -482,6 +471,15 @@ public final class WokHudLayout {
         UiRect band = place(UiRect.ofSize(bandLeft, edge, bandWidth, stripHeight), null,
                 effects, gap, bandMinLeft, stripMinWidth);
 
+        // Keep the objective on the crosshair axis even when the notices dock to the right.
+        // A narrow screen stacks the roster below it. Effect icons can push it down, never sideways.
+        int beside = width - 2 * dockLeft;
+        int objectiveWidth = Math.min(maxStrip, beside >= 160 ? beside : width - 2 * edge);
+        UiRect centred = UiRect.ofSize(width / 2 - objectiveWidth / 2, edge, objectiveWidth, stripHeight);
+        List<UiRect> blockers = new ArrayList<>(effects);
+        if (capture != null && !capture.isEmpty()) {
+            blockers.add(capture);
+        }
         boolean voteShown = in.voteContentWidth() > 0;
         UiRect strip = null;
         List<UiRect> toasts = new ArrayList<>();
@@ -504,13 +502,15 @@ public final class WokHudLayout {
                     gap, minLeft, Math.min(voteWidth, minCentred));
             if (in.strip()) {
                 // Only a capture objective has a strip during the ballot: it goes under it.
-                strip = place(UiRect.ofSize(band.left(), vote.bottom() + toastGap, band.width(),
+                strip = objective ? belowEffects(centred.offset(0, vote.bottom() + toastGap - edge), blockers, gap)
+                        : place(UiRect.ofSize(band.left(), vote.bottom() + toastGap, band.width(),
                         stripHeight), capture, effects, gap, bandMinLeft, stripMinWidth);
             }
         } else {
             int cursor = edge;
             if (in.strip()) {
-                strip = place(band, capture, effects, gap, bandMinLeft, stripMinWidth);
+                strip = objective ? belowEffects(centred, blockers, gap)
+                        : place(band, capture, effects, gap, bandMinLeft, stripMinWidth);
                 cursor = strip.bottom() + toastGap;
             }
             for (int textWidth : in.toastTextWidths()) {
@@ -522,6 +522,28 @@ public final class WokHudLayout {
                         Math.min(toastWidth, TOAST_MIN_WIDTH));
                 toasts.add(toast);
                 cursor = toast.bottom() + toastGap;
+            }
+        }
+
+        if (roster != null) {
+            roster = belowCapture(roster, strip, gap);
+            roster = belowCapture(roster, capture, gap);
+            // Add-on panels drawn above the core HUD (body-health figure, downed panel): the
+            // roster gives up its last rows rather than cover them.
+            List<UiRect> under = new ArrayList<>(in.addonPanels().size() + 1);
+            for (UiRect panel : in.addonPanels()) {
+                under.add(toLayout(panel, factor));
+            }
+            if (in.centerLowInUse()) {
+                under.add(centerLow);
+            }
+            int floor = floorAbove(roster, under, gap);
+            if (roster.bottom() > floor) {
+                rosterRows = rosterRowsAbove(roster.top(), floor, rosterRows, tight,
+                        in.rosterCollapsed());
+                roster = rosterRows < 0 ? null : UiRect.ofSize(roster.left(), roster.top(),
+                        rosterWidth, rosterHeight(rosterRows, tight, rosterRows == 0));
+                rosterRows = Math.max(0, rosterRows);
             }
         }
 
@@ -592,8 +614,8 @@ public final class WokHudLayout {
 
     /**
      * Member rows of a roster plate starting at {@code top} that still ends at or above
-     * {@code floor}: {@code rows} when all fit, otherwise as many as fit, 0 for the title row
-     * alone (also when {@code collapsed}), or −1 when not even the title row fits.
+     * {@code floor}: {@code rows} when all fit, otherwise as many as fit, 0 for the viewer row
+     * alone (also when {@code collapsed}), or −1 when not even the viewer row fits.
      */
     static int rosterRowsAbove(int top, int floor, int rows, boolean tight, boolean collapsed) {
         int header = tight ? HEADER_HEIGHT_TIGHT : HEADER_HEIGHT;
@@ -603,7 +625,7 @@ public final class WokHudLayout {
         if (collapsed || rows <= 0) {
             return 0;
         }
-        int room = floor - top - header - 2;
+        int room = floor - top - 2;
         if (room < (tight ? ROW_HEIGHT_TIGHT : ROW_HEIGHT)) {
             return 0;
         }
@@ -612,7 +634,7 @@ public final class WokHudLayout {
 
     /**
      * Region the vanilla boss bars may cover (GUI pixels) after moving down {@code bossShiftY}:
-     * the bar column (width / 2 ± 91) from the first title row to the last bar vanilla still
+     * the bar column (width / 2 ± 91) from the first viewer row to the last bar vanilla still
      * draws (it stops once the next row would start at height / 3 or lower).
      */
     public static UiRect bossBarRegion(int guiWidth, int guiHeight, int bossShiftY) {
@@ -659,7 +681,7 @@ public final class WokHudLayout {
     }
 
     /**
-     * GUI pixels the vanilla boss bars move down so the first title row lands 4px under the
+     * GUI pixels the vanilla boss bars move down so the first viewer row lands 4px under the
      * core's top-centre plates ({@code topCenterBottomGui}, 0 = none shown: no shift). While the
      * capture panel (GUI pixels, drawn above all) spans the boss bar column, the bars also clear
      * it. Without core plates they keep their place when that already clears the panel's top

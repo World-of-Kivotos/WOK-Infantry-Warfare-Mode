@@ -27,7 +27,7 @@ class FormationServiceCatalogSummaryTest {
     void supportAllowListIsSentOneIdPerSummary() {
         List<String> summaries = FormationService.capabilitySummaries(formation(
                 new FormationSupportPolicy(FormationSupportPolicy.Mode.ALLOW_LIST,
-                        LONG_ALLOW_LIST)));
+                        LONG_ALLOW_LIST)), LONG_ALLOW_LIST);
 
         assertTrue(summaries.stream()
                 .allMatch(summary -> summary.length() <= FormationSelectionCodec.MAX_SUMMARY));
@@ -43,9 +43,9 @@ class FormationServiceCatalogSummaryTest {
     @Test
     void fixedSupportModesStaySingleSummaries() {
         assertEquals("支援：无", last(FormationService.capabilitySummaries(formation(
-                new FormationSupportPolicy(FormationSupportPolicy.Mode.NONE, List.of())))));
+                new FormationSupportPolicy(FormationSupportPolicy.Mode.NONE, List.of())), List.of())));
         assertEquals("支援：全部已注册项目", last(FormationService.capabilitySummaries(formation(
-                new FormationSupportPolicy(FormationSupportPolicy.Mode.ALL, List.of())))));
+                new FormationSupportPolicy(FormationSupportPolicy.Mode.ALL, List.of())), LONG_ALLOW_LIST)));
     }
 
     private static String last(List<String> values) {

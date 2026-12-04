@@ -143,7 +143,7 @@ public final class FormationDefinition {
                     throw new IllegalArgumentException("支援白名单已满");
                 }
                 allowed.add(supportId);
-                capabilities.updateSupport(new FormationSupportPolicy(FormationSupportPolicy.Mode.ALLOW_LIST, allowed));
+                capabilities.updateSupport(support.withModeAndList(FormationSupportPolicy.Mode.ALLOW_LIST, allowed));
             }
         }
         vehicles = list;
@@ -270,6 +270,10 @@ public final class FormationDefinition {
         List<FormationSquadDefinition> normalizedSquads = new ArrayList<>();
         Set<String> squadIds = new LinkedHashSet<>();
         if (squads != null) {
+            boolean legacyFive = squads.size() == 5 && squads.stream()
+                    .filter(java.util.Objects::nonNull).map(FormationSquadDefinition::callsign)
+                    .map(FormationValidation::callsign).collect(java.util.stream.Collectors.toSet())
+                    .equals(java.util.Set.of("alpha", "bravo", "charlie", "delta", "echo"));
             for (int index = 0; index < squads.size(); index++) {
                 if (normalizedSquads.size() >= MAX_SQUADS) {
                     FormationValidation.add(diagnostics,
@@ -279,7 +283,7 @@ public final class FormationDefinition {
                 }
                 FormationSquadDefinition squad = squads.get(index);
                 String childPath = path + ".squads[" + index + "]";
-                if (squad == null || !squad.normalize(childPath, classIds, diagnostics)) {
+                if (squad == null || !squad.normalize(childPath, classIds, diagnostics, legacyFive)) {
                     continue;
                 }
                 if (!squadIds.add(squad.callsign())) {

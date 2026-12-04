@@ -3,20 +3,21 @@ package com.wok.infantry.client.screen;
 /** Pure responsive geometry for the tactical board. */
 final class TacticalMapLayout {
     private static final int SUPPORT_PANEL_TOP_OFFSET = 94;
-    private static final int RICH_MIN_HEIGHT = 620;
+    private static final int RICH_MIN_BODY_HEIGHT = 552;
     private static final int SUPPORT_VERTICAL_MIN_HEIGHT = 100;
     private static final int SUPPORT_BOTTOM_CONTENT_HEIGHT = 58;
 
     private TacticalMapLayout() {
     }
 
+    // Full-screen consumers (loadout, supply and catalog) still position their own chrome.
     static Layout compute(int screenWidth, int screenHeight) {
         int width = Math.max(240, screenWidth);
         int height = Math.max(200, screenHeight);
         boolean compact = width < 420 || height < 350;
         // The rich board reserves a fixed operation card above the support module. Below this
         // height the support body collapses, so retain the standard full-height sidebar instead.
-        boolean rich = width >= 700 && height >= RICH_MIN_HEIGHT;
+        boolean rich = width >= 700 && height >= 620;
         int outerMargin = rich ? 10 : 4;
         int mapLeft = rich ? 16 : 8;
         int mapTop = rich ? 58 : 48;
@@ -57,11 +58,47 @@ final class TacticalMapLayout {
                 markerTitleY, markerButtonsTop, detailTop);
     }
 
+    static Layout forTablet(int screenWidth, int screenHeight) {
+        TacticalShellLayout shell = TacticalShellLayout.compute(screenWidth, screenHeight);
+        UiRect body = shell.body();
+        int gap = shell.metrics().gap();
+        boolean rich = body.width() >= 620 && body.height() >= RICH_MIN_BODY_HEIGHT;
+        // Six stacked tools need 130 px below the layer switches. Move them to a
+        // horizontal tray whenever the usable display cannot fit the whole stack.
+        boolean compact = body.width() < 380 || body.height() < 335;
+        int sidebarWidth = rich ? clamp(Math.round(body.width() * .30F), 220, 720)
+                : clamp(body.width() / 5, 120, 164);
+        int topBarY = body.top() + 2;
+        Rect header = new Rect(body.left(), body.top(), body.right(), topBarY + (rich ? 24 : 22));
+        Rect footer = new Rect(body.left(), body.bottom() - 16, body.right(), body.bottom());
+        Rect sidebar = new Rect(body.right() - sidebarWidth, header.bottom() + gap,
+                body.right(), footer.top() - gap);
+        int frameRight = sidebar.left() - gap;
+        Rect compactDrawer = compact
+                ? new Rect(body.left(), sidebar.bottom() - 24, frameRight, sidebar.bottom())
+                : Rect.EMPTY;
+        Rect mapFrame = new Rect(body.left(), sidebar.top(), frameRight,
+                compact ? compactDrawer.top() - gap : sidebar.bottom());
+        int rim = shell.tight() ? 2 : 4;
+        Rect mapViewport = new Rect(mapFrame.left() + rim, mapFrame.top() + rim,
+                mapFrame.right() - rim, mapFrame.bottom() - rim);
+        int mapTop = sidebar.top() + 4;
+        int layerTitleY = rich ? mapTop + 99 : mapTop;
+        int layerButtonsTop = layerTitleY + 17;
+        int markerTitleY = rich ? mapTop + 176 : layerButtonsTop + (compact ? 80 : 92);
+        int markerButtonsTop = compact ? compactDrawer.top() + 2
+                : rich ? mapTop + 193 : markerTitleY + 23;
+        int detailTop = rich ? mapTop + 280 : mapTop + 32;
+        return new Layout(compact, rich, header, mapFrame, mapViewport, sidebar,
+                compactDrawer, footer, topBarY, layerTitleY, layerButtonsTop,
+                markerTitleY, markerButtonsTop, detailTop);
+    }
+
     static Rect iconScaleSlider(Layout layout, int controlsRight) {
         int right = layout.header().right() - 4;
         int freeWidth = right - controlsRight;
         int gap = freeWidth >= 45 ? 3 : 0;
-        int desiredWidth = layout.compact() ? 42 : layout.rich() ? 190 : 120;
+        int desiredWidth = layout.rich() ? 190 : 140;
         int width = Math.min(desiredWidth, freeWidth - gap);
         if (width < 36) {
             return Rect.EMPTY;

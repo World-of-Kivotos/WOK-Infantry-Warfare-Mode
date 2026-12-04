@@ -1,4 +1,5 @@
 {
+  "effect.wok_infantry.mobile_ranger": "Ranger",
   "screen.wok_infantry.ammo_supply.pools": "Stock %s · Unit %s",
   "message.wok_infantry.ammo_supply.quantity": "Resupplied %s × %s for %s points",
   "screen.wok_infantry.ammo_supply.quantity_detail": "%s | %s pt/item | %s/%s | +%s",
@@ -416,7 +417,10 @@
   "screen.wok_infantry.map.support.select_hint": "Select a registered support option, then designate a map target",
   "screen.wok_infantry.map.support.framework_ready": "SUPPORT FRAMEWORK READY",
   "screen.wok_infantry.map.support.empty": "NO SUPPORT REGISTERED",
-  "screen.wok_infantry.map.support.empty_hint": "Add support capabilities through the server extension registration API",
+  "screen.wok_infantry.map.support.unassigned": "No formation assigned yet",
+  "screen.wok_infantry.map.support.not_assigned": "No support assigned to this formation",
+  "screen.wok_infantry.map.support.missing_assignment": "Assigned support unavailable",
+  "screen.wok_infantry.map.support.empty_hint": "Support is assigned by formation",
   "screen.wok_infantry.map.support.status.ready": "READY",
   "screen.wok_infantry.map.support.status.ready_short": "READY",
   "screen.wok_infantry.map.support.status.locked": "LOCKED",

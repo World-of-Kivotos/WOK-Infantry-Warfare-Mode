@@ -21,7 +21,10 @@ public final class InfantryServerConfig {
     public static final List<String> DEFAULT_SUPPLY_TRANSPORT_VEHICLES =
             List.of("superbwarfare:truck=large=3", "fcp:ural=large=3",
                     "fcp:hmmwv_unarmored_unarmed=medium=2",
-                    "fcp:hmmwv_armored_unarmed=medium=1");
+                    "fcp:hmmwv_armored_unarmed=medium=1",
+                    "wok_vehicles:marder_1a3=medium=1",
+                    "dragonrise_reforge:m1296=medium=1",
+                    "fcp:man_hx58=large=3");
     public static final double DEFAULT_LARGE_AMMO_CRATE_CARRY_SPEED_MULTIPLIER = 0.25D;
     public static final double DEFAULT_ARM_ADS_DRAIN_PER_SECOND = 2.8D;
     public static final double DEFAULT_LEG_SPRINT_DRAIN_PER_SECOND = 8.0D;

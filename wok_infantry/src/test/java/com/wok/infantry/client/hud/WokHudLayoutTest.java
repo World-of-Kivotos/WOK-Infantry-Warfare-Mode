@@ -28,7 +28,7 @@ class WokHudLayoutTest {
                 .withStrip(true));
         assertTrue(layout.tight());
         assertTrue(layout.narrow());
-        assertEquals(UiRect.of(2, 2, 118, 95), layout.roster(), "8 rows end at y95 (chat starts at 110)");
+        assertEquals(UiRect.of(2, 2, 118, 84), layout.roster(), "8 rows end at y84 (chat starts at 110)");
         assertEquals(UiRect.of(123, 2, 318, 19), layout.strip(), "strip docks right of the roster");
         assertEquals(UiRect.of(69, 210, 201, 217), layout.staminaBar().band(),
                 "stamina in the experience row, cut before TaCZ's readout");
@@ -36,7 +36,7 @@ class WokHudLayoutTest {
                 "vitals end 4px left of the stamina bar's narrow ear [59, 69)");
 
         Layout collapsed = WokHudLayout.compute(Input.screen(320, 240, 1).withRoster(8, true));
-        assertEquals(UiRect.of(2, 2, 118, 13), collapsed.roster(), "title row only");
+        assertEquals(UiRect.of(2, 2, 118, 13), collapsed.roster(), "viewer row only");
     }
 
     @Test
@@ -44,7 +44,7 @@ class WokHudLayoutTest {
         Layout layout = WokHudLayout.compute(Input.screen(960, 720, 1).withRoster(8, false)
                 .withStrip(true));
         assertFalse(layout.tight());
-        assertEquals(UiRect.of(4, 4, 176, 115), layout.roster());
+        assertEquals(UiRect.of(4, 4, 176, 102), layout.roster());
         assertEquals(UiRect.of(330, 4, 630, 21), layout.strip(), "300px strip centred");
         assertEquals(UiRect.of(4, 683, 114, 716), layout.vitals());
         assertEquals(UiRect.of(389, 690, 571, 697), layout.staminaBar().band());
@@ -57,7 +57,7 @@ class WokHudLayoutTest {
                 .withStrip(true));
         assertEquals(480, layout.width());
         assertEquals(360, layout.height());
-        assertEquals(UiRect.of(4, 4, 176, 115), layout.roster());
+        assertEquals(UiRect.of(4, 4, 176, 102), layout.roster());
         assertEquals(UiRect.of(184, 4, 476, 21), layout.strip(), "too narrow to centre: docked");
         assertEquals(WokHudLayout.VITALS_MIN_HEIGHT, layout.vitals().height(),
                 "only one row fits under the 1x chat");
@@ -167,10 +167,21 @@ class WokHudLayoutTest {
 
     /** 0.5.0-beta.2: inside a capture point the strip takes its 30px wide form. */
     @Test
+    void objectiveStaysOnScreenCentreEvenWithEffectsAndRoster() {
+        for (int[] tier : TIERS) {
+            Input input = Input.screen(tier[0], tier[1], tier[2]).withRoster(8, false)
+                    .withStrip(true).withEffects(4, 2).withToasts(List.of(130));
+            Layout layout = WokHudLayout.compute(input, true);
+            assertEquals(layout.width() / 2, layout.strip().centerX());
+            assertSound(input, layout, "centred objective");
+        }
+    }
+
+    @Test
     void wideStripPushesNoticesAndTheNextSlotDown() {
         Layout scaled = WokHudLayout.compute(Input.screen(960, 720, 2).withRoster(8, false)
                 .withStrip(true, true).withToasts(List.of(50)));
-        assertEquals(UiRect.of(184, 4, 476, 34), scaled.strip(), "30 tall, same column");
+        assertEquals(UiRect.of(90, 4, 390, 34), scaled.strip(), "centred objective");
         assertEquals(34 + 5, scaled.toasts().get(0).top(), "the notice under it");
         assertEquals(34 + 5 + 12, scaled.topCenterBottom());
         assertEquals((34 + 5 + 12 + 4) * 2, InfantryHudApi.slot(scaled,
@@ -296,7 +307,7 @@ class WokHudLayoutTest {
     void bossBarsMoveBelowTheTopCentrePlates() {
         Layout narrow = WokHudLayout.compute(Input.screen(320, 240, 1).withStrip(true));
         assertEquals(19, narrow.topCenterBottom());
-        assertEquals(19 + 4 - 3, narrow.bossShift(), "first boss title row lands 4px under the strip");
+        assertEquals(19 + 4 - 3, narrow.bossShift(), "first boss viewer row lands 4px under the strip");
         Layout scaled = WokHudLayout.compute(Input.screen(960, 720, 2).withStrip(true)
                 .withToasts(List.of(50)));
         assertEquals(21 + 5 + 12, scaled.topCenterBottom());
@@ -367,7 +378,7 @@ class WokHudLayoutTest {
 
     @Test
     void bossBarsMoveOnlyAsFarAsTheirRightNeighboursAllow() {
-        UiRect roster = UiRect.of(2, 2, 118, 95);
+        UiRect roster = UiRect.of(2, 2, 118, 84);
         // h = 240: rows at 12, 31, 50, 69 (88 ≥ 80 stops) → region y [23, 94) after a 20px shift
         assertEquals(UiRect.of(69, 23, 251, 94), WokHudLayout.bossBarRegion(320, 240, 20));
         assertEquals(53, WokHudLayout.bossShiftX(320, 240, 20, roster, List.of(), 2));
@@ -449,10 +460,10 @@ class WokHudLayoutTest {
 
     @Test
     void rowAndHeaderHeightsFollowTheTier() {
-        assertEquals(11 + 8 * 10 + 2, WokHudLayout.rosterHeight(8, true, false));
-        assertEquals(13 + 8 * 12 + 2, WokHudLayout.rosterHeight(8, false, false));
+        assertEquals(8 * 10 + 2, WokHudLayout.rosterHeight(8, true, false));
+        assertEquals(8 * 12 + 2, WokHudLayout.rosterHeight(8, false, false));
         assertEquals(13, WokHudLayout.rosterHeight(8, false, true));
-        assertEquals(11 + 10 * 10 + 2, WokHudLayout.rosterHeight(20, true, false), "at most 10 rows");
+        assertEquals(10 * 10 + 2, WokHudLayout.rosterHeight(20, true, false), "at most 10 rows");
         assertEquals(116, WokHudLayout.rosterWidth(true));
         assertEquals(172, WokHudLayout.rosterWidth(false));
         assertTrue(WokHudLayout.isTight(480, 270), "480×270 is tight by height");
@@ -479,13 +490,13 @@ class WokHudLayoutTest {
         Layout reviewed = WokHudLayout.compute(inCapturePoint(427, 240)
                 .withAddonPanels(List.of(bodyHealthColumn(427, 240))));
         assertEquals(83, reviewed.roster().top(), "still under the capture panel");
-        assertEquals(6, reviewed.rosterRows(), "two member rows give way to the figure");
-        assertEquals(UiRect.of(2, 83, 174, 83 + 11 + 6 * 10 + 2), reviewed.roster());
+        assertEquals(7, reviewed.rosterRows(), "one member row give way to the figure");
+        assertEquals(UiRect.of(2, 83, 174, 83 + 7 * 10 + 2), reviewed.roster());
         assertTrue(reviewed.roster().bottom() + reviewed.gap() <= 166, "head chip starts at y166");
 
-        assertEquals(6, WokHudLayout.compute(inCapturePoint(400, 240)
+        assertEquals(7, WokHudLayout.compute(inCapturePoint(400, 240)
                 .withAddonPanels(List.of(bodyHealthColumn(400, 240)))).rosterRows());
-        assertEquals(7, WokHudLayout.compute(inCapturePoint(427, 250)
+        assertEquals(8, WokHudLayout.compute(inCapturePoint(427, 250)
                 .withAddonPanels(List.of(bodyHealthColumn(427, 250)))).rosterRows());
         for (int[] size : new int[][]{{455, 256}, {480, 270}, {640, 336}, {640, 360}}) {
             Layout layout = WokHudLayout.compute(inCapturePoint(size[0], size[1])
@@ -496,7 +507,7 @@ class WokHudLayoutTest {
         }
         Layout alone = WokHudLayout.compute(inCapturePoint(427, 240));
         assertEquals(8, alone.rosterRows(), "without body health the roster keeps every row");
-        assertEquals(UiRect.of(2, 83, 174, 176), alone.roster());
+        assertEquals(UiRect.of(2, 83, 174, 165), alone.roster());
         Layout outside = WokHudLayout.compute(Input.screen(427, 240, 1).withRoster(8, false)
                 .withStrip(true).withAddonPanels(List.of(bodyHealthColumn(427, 240))));
         assertEquals(8, outside.rosterRows(), "outside a capture point the figure is far below");
@@ -505,7 +516,7 @@ class WokHudLayoutTest {
                 .withAddonPanels(List.of(bodyHealthColumn(427, 240))));
         assertEquals(0, collapsed.rosterRows());
         assertEquals(UiRect.of(2, 2, 174, 13), collapsed.roster(),
-                "the title row alone stays above the capture panel");
+                "the viewer row alone stays above the capture panel");
     }
 
     /**
@@ -517,15 +528,15 @@ class WokHudLayoutTest {
         UiRect panel = DownedHudBridge.mirroredPanel(427, 240);
         Layout layout = WokHudLayout.compute(inCapturePoint(427, 240)
                 .withAddonPanels(List.of(panel)));
-        assertEquals(6, layout.rosterRows());
+        assertEquals(7, layout.rosterRows());
         assertTrue(layout.roster().bottom() + layout.gap() <= panel.top(), layout.roster().toString());
         // 21:9 (3440×1440 at GUI 6): the centre-low slot is clear of the roster, the panel is not
         Layout ultrawide = WokHudLayout.compute(inCapturePoint(573, 240)
                 .withAddonPanels(List.of(DownedHudBridge.mirroredPanel(573, 240))));
-        assertEquals(6, ultrawide.rosterRows());
+        assertEquals(7, ultrawide.rosterRows());
         Layout both = WokHudLayout.compute(inCapturePoint(427, 240)
                 .withAddonPanels(List.of(bodyHealthColumn(427, 240), panel)));
-        assertEquals(6, both.rosterRows(), "the higher of the two decides");
+        assertEquals(7, both.rosterRows(), "the higher of the two decides");
     }
 
     /**
@@ -539,7 +550,7 @@ class WokHudLayoutTest {
                 "premise: under the capture panel the full roster reaches into the slot");
         Layout used = WokHudLayout.compute(inCapturePoint(427, 240).withCenterLowInUse(true));
         assertEquals(free.centerLow(), used.centerLow(), "the slot itself does not move");
-        assertEquals(3, used.rosterRows());
+        assertEquals(4, used.rosterRows());
         assertTrue(used.roster().bottom() + used.gap() <= used.centerLow().top());
         Layout top = WokHudLayout.compute(Input.screen(427, 240, 1).withRoster(8, false)
                 .withStrip(true).withCenterLowInUse(true));
@@ -553,19 +564,19 @@ class WokHudLayoutTest {
     @Test
     void rosterGivesUpRowsThenItsMembersThenEverything() {
         assertEquals(8, WokHudLayout.rosterRowsAbove(83, 200, 8, true, false));
-        assertEquals(6, WokHudLayout.rosterRowsAbove(83, 163, 8, true, false));
-        assertEquals(1, WokHudLayout.rosterRowsAbove(83, 106, 8, true, false));
-        assertEquals(0, WokHudLayout.rosterRowsAbove(83, 105, 8, true, false), "title row only");
+        assertEquals(7, WokHudLayout.rosterRowsAbove(83, 163, 8, true, false));
+        assertEquals(2, WokHudLayout.rosterRowsAbove(83, 106, 8, true, false));
+        assertEquals(2, WokHudLayout.rosterRowsAbove(83, 105, 8, true, false), "viewer row only");
         assertEquals(0, WokHudLayout.rosterRowsAbove(83, 94, 8, true, false));
         assertEquals(-1, WokHudLayout.rosterRowsAbove(83, 93, 8, true, false), "not even the title");
         assertEquals(0, WokHudLayout.rosterRowsAbove(83, 200, 8, true, true), "collapsed stays so");
-        assertEquals(7, WokHudLayout.rosterRowsAbove(84, 84 + 13 + 2 + 7 * 12, 8, false, false));
+        assertEquals(7, WokHudLayout.rosterRowsAbove(84, 84 + 2 + 7 * 12, 8, false, false));
 
         Layout hidden = WokHudLayout.compute(inCapturePoint(427, 240)
                 .withAddonPanels(List.of(UiRect.of(0, 90, 200, 240))));
-        assertNull(hidden.roster(), "a roster that cannot keep its title row clear is not drawn");
+        assertNull(hidden.roster(), "a roster that cannot keep its viewer row clear is not drawn");
         assertEquals(0, hidden.rosterRows());
-        assertEquals(Integer.MAX_VALUE, WokHudLayout.floorAbove(UiRect.of(2, 83, 174, 176),
+        assertEquals(Integer.MAX_VALUE, WokHudLayout.floorAbove(UiRect.of(2, 83, 174, 165),
                 List.of(UiRect.of(180, 100, 300, 240), UiRect.of(0, 10, 100, 60)), 3),
                 "panels beside or above the roster do not limit it");
     }

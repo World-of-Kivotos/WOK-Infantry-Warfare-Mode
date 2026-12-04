@@ -42,6 +42,16 @@ public final class VehiclePersistentData {
         persistent.put(ROOT_TAG, root);
     }
 
+    /** A wreck must never reclaim its old slot when its chunk loads again. */
+    static void clearOwnership(CompoundTag persistent) {
+        CompoundTag root = persistent.getCompound(ROOT_TAG);
+        for (String field : new String[]{VERSION_TAG, SESSION_TAG, FACTION_TAG, FORMATION_TAG,
+                ALLOCATION_TAG, ENTITY_TYPE_TAG, DIMENSION_TAG}) {
+            root.remove(field);
+        }
+        if (root.isEmpty()) persistent.remove(ROOT_TAG);
+    }
+
     public static Optional<VehicleOwnership> read(Entity entity) {
         if (entity == null) {
             return Optional.empty();

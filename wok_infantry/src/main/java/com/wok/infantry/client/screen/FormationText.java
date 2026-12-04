@@ -777,12 +777,9 @@ public final class FormationText {
                 capabilities.add(new SectionRow(vehicle, null, true, true, false));
             }
         }
-        String supportValue = switch (detail.supportMode()) {
-            case NONE -> I18n.get(PREFIX + "detail.none");
-            case ALL -> I18n.get(PREFIX + "detail.support_all");
-            case ALLOW_LIST -> I18n.get(PREFIX + "detail.support_count",
-                    detail.supportIds().size());
-        };
+        String supportValue = detail.supportIds().isEmpty()
+                ? I18n.get(PREFIX + "detail.none")
+                : I18n.get(PREFIX + "detail.support_count", detail.supportIds().size());
         capabilities.add(new SectionRow(I18n.get(PREFIX + "detail.support"), supportValue,
                 false, false, false));
         for (String supportId : detail.supportIds()) {

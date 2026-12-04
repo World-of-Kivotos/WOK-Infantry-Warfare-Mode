@@ -520,7 +520,7 @@ public final class BattleSnapshotCodec {
             if (!callsigns.add(squad.callsign())) {
                 throw invalid("duplicate squad callsign", squad.callsign());
             }
-            requireRange(squad.capacity(), 1, Math.min(squadCapacity, squad.callsign().maxMembers()), "squad capacity");
+            requireRange(squad.capacity(), 1, Math.min(squadCapacity, squad.callsign().storageLimit()), "squad capacity");
             if (squad.members().size() > squad.capacity()) {
                 throw invalid("squad members exceed capacity", squad.callsign());
             }

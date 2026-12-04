@@ -15,6 +15,15 @@ public record VehicleRemovalObservation(ActionResult result,
         }
     }
 
+    enum Exit { KEEP_SLOT, RELEASE, LOSS }
+
+    static Exit classify(boolean destroyed, boolean administrative,
+                         net.minecraft.world.entity.Entity.RemovalReason reason) {
+        if (destroyed && !administrative) return Exit.LOSS;
+        if (destroyed || (reason != null && reason.shouldDestroy())) return Exit.RELEASE;
+        return Exit.KEEP_SLOT;
+    }
+
     public Optional<VehicleOwnership> destroyed() {
         return Optional.ofNullable(destroyedOwnership);
     }

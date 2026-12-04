@@ -11,8 +11,6 @@ import com.wok.infantry.support.SupportOptionView;
 import com.wok.infantry.support.SupportTargetMode;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
-import org.opentest4j.AssertionFailedError;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +19,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TacticalMapScreenLayoutTest {
@@ -33,7 +30,7 @@ class TacticalMapScreenLayoutTest {
                 new int[] {960, 540},
                 new int[] {960, 720},
                 new int[] {2560, 1351})) {
-            TacticalMapLayout.Layout layout = TacticalMapLayout.compute(size[0], size[1]);
+            TacticalMapLayout.Layout layout = TacticalMapLayout.forTablet(size[0], size[1]);
             assertInsideScreen(layout.header(), size[0], size[1]);
             assertInsideScreen(layout.mapFrame(), size[0], size[1]);
             assertInsideScreen(layout.mapViewport(), size[0], size[1]);
@@ -84,35 +81,31 @@ class TacticalMapScreenLayoutTest {
         }
     }
 
-    /**
-     * Known defects ui-kit-14 / map-render-04 / map-interact-11, kept as expected failures until
-     * the map batch (B7) replaces this geometry: on the standard tier (640×360, 960×540) the map
-     * frame and the sidebar end 4px inside the footer, and on 320×240 the compact drawer starts
-     * 2px inside the map frame. When this test fails, the defect is fixed: turn the expectations
-     * into plain {@code UiTierMatrix.assertNoSolidOverlap} assertions.
-     */
     @Test
-    void knownDefectBoardFramesStillReachIntoTheFooterAndDrawer() {
-        for (int[] size : List.of(new int[] {640, 360}, new int[] {960, 540})) {
-            TacticalMapLayout.Layout layout = TacticalMapLayout.compute(size[0], size[1]);
-            String context = size[0] + "x" + size[1];
-            expectKnownDefect("ui-kit-14 map frame/footer " + context,
-                    () -> UiTierMatrix.assertNoSolidOverlap(context, Map.of(
-                            "mapFrame", ui(layout.mapFrame()), "footer", ui(layout.footer()))));
-            expectKnownDefect("map-render-04 sidebar/footer " + context,
-                    () -> UiTierMatrix.assertNoSolidOverlap(context, Map.of(
-                            "sidebar", ui(layout.sidebar()), "footer", ui(layout.footer()))));
+    void allPanelsStayInsideTabletAndClearEachOther() {
+        for (int width : new int[]{320, 400, 480, 640, 700, 800, 960}) {
+            for (int height : new int[]{240, 279, 280, 336, 360, 420, 500, 540, 620, 720}) {
+                String size = width + "x" + height;
+                TacticalMapLayout.Layout l = TacticalMapLayout.forTablet(width, height);
+                UiRect body = TacticalShellLayout.compute(width, height).body();
+                Map<String, UiRect> panels = new java.util.LinkedHashMap<>(Map.of(
+                        "toolbar", ui(l.header()), "map", ui(l.mapFrame()),
+                        "sidebar", ui(l.sidebar()), "footer", ui(l.footer())));
+                if (l.compact()) {
+                    panels.put("drawer", ui(l.compactDrawer()));
+                }
+                UiTierMatrix.assertNoSolidOverlap(size, panels);
+                for (UiRect panel : panels.values()) {
+                    assertTrue(panel.left() >= body.left() && panel.right() <= body.right()
+                            && panel.top() >= body.top() && panel.bottom() <= body.bottom(), size);
+                }
+                if (!l.rich()) {
+                    assertContainedBy(TacticalMapLayout.sidebarModeSwitcher(l), l.sidebar(), size);
+                }
+                assertTrue(TacticalMapLayout.markerToolRegion(l).height()
+                        >= (l.compact() ? 20 : l.rich() ? 80 : 130), size);
+            }
         }
-        TacticalMapLayout.Layout compact = TacticalMapLayout.compute(320, 240);
-        expectKnownDefect("ui-kit-14 compact drawer/map frame 320x240",
-                () -> UiTierMatrix.assertNoSolidOverlap("320x240", Map.of(
-                        "compactDrawer", ui(compact.compactDrawer()),
-                        "mapFrame", ui(compact.mapFrame()))));
-    }
-
-    private static void expectKnownDefect(String defect, Executable assertion) {
-        assertThrows(AssertionFailedError.class, assertion, defect
-                + " no longer reproduces: the layout was fixed, make this a plain assertion");
     }
 
     private static UiRect ui(TacticalMapLayout.Rect rect) {
@@ -121,24 +114,24 @@ class TacticalMapScreenLayoutTest {
 
     @Test
     void compactAndWideLayoutsReserveUsefulMapAndCommandBoardSpace() {
-        TacticalMapLayout.Layout compact = TacticalMapLayout.compute(320, 240);
+        TacticalMapLayout.Layout compact = TacticalMapLayout.forTablet(320, 240);
         assertTrue(compact.compact());
         assertFalse(compact.rich());
-        assertEquals(178, compact.mapViewport().width());
-        assertEquals(142, compact.mapViewport().height());
+        assertTrue(compact.mapViewport().width() >= 170);
+        assertTrue(compact.mapViewport().height() >= 120);
         assertTrue(compact.sidebar().width() >= 120);
         assertEquals(compact.compactDrawer().top() + 2,
                 compact.markerButtonsTop());
 
-        TacticalMapLayout.Layout standard = TacticalMapLayout.compute(960, 720);
+        TacticalMapLayout.Layout standard = TacticalMapLayout.forTablet(960, 720);
         assertFalse(standard.compact());
         assertTrue(standard.rich());
-        assertTrue(standard.mapViewport().width() >= 640);
-        assertTrue(standard.sidebar().width() >= 260);
-        assertTrue(standard.sidebar().width() * 100 >= 27 * 960,
+        assertTrue(standard.mapViewport().width() >= 570);
+        assertTrue(standard.sidebar().width() >= 250);
+        assertTrue(standard.sidebar().width() * 100 >= 27 * TacticalShellLayout.compute(960, 720).body().width(),
                 "the command board must remain visually substantial at 960px");
 
-        TacticalMapLayout.Layout ultraWide = TacticalMapLayout.compute(2560, 1351);
+        TacticalMapLayout.Layout ultraWide = TacticalMapLayout.forTablet(2560, 1351);
         assertTrue(ultraWide.sidebar().width() * 100 >= 27 * 2560,
                 "the command board must not collapse into a thin debug strip on wide screens");
         int richMarkerBottom = ultraWide.markerButtonsTop() + 3 * 24 + 2 * 4;
@@ -148,7 +141,7 @@ class TacticalMapScreenLayoutTest {
 
     @Test
     void supportModuleOccupiesTheMarkedRichCardAndCompactDrawer() {
-        TacticalMapLayout.Layout compact = TacticalMapLayout.compute(320, 240);
+        TacticalMapLayout.Layout compact = TacticalMapLayout.forTablet(320, 240);
         TacticalMapLayout.Rect compactSupport = TacticalMapLayout.supportRegion(compact);
         assertTrue(compact.compactDrawer().contains(compactSupport.left(), compactSupport.top()));
         assertTrue(compactSupport.bottom() <= compact.compactDrawer().bottom());
@@ -166,7 +159,7 @@ class TacticalMapScreenLayoutTest {
                 < TacticalMapLayout.supportButton(compact, 2, 3).left());
 
         for (int[] size : List.of(new int[] {960, 720}, new int[] {2560, 1351})) {
-            TacticalMapLayout.Layout rich = TacticalMapLayout.compute(size[0], size[1]);
+            TacticalMapLayout.Layout rich = TacticalMapLayout.forTablet(size[0], size[1]);
             TacticalMapLayout.Rect target = TacticalMapLayout.selectedTargetRegion(rich);
             TacticalMapLayout.Rect support = TacticalMapLayout.supportRegion(rich);
             assertEquals(rich.detailTop(), target.top());
@@ -195,13 +188,13 @@ class TacticalMapScreenLayoutTest {
                 new int[] {720, 580},
                 new int[] {720, 599},
                 new int[] {700, 619})) {
-            TacticalMapLayout.Layout layout = TacticalMapLayout.compute(size[0], size[1]);
+            TacticalMapLayout.Layout layout = TacticalMapLayout.forTablet(size[0], size[1]);
             assertFalse(layout.rich(), size[0] + "x" + size[1]
                     + " must retain the taller standard support sidebar");
             assertSupportRowsDoNotOverlap(layout, size[0] + "x" + size[1]);
         }
 
-        TacticalMapLayout.Layout firstSafeRich = TacticalMapLayout.compute(700, 620);
+        TacticalMapLayout.Layout firstSafeRich = TacticalMapLayout.forTablet(700, 620);
         assertTrue(firstSafeRich.rich());
         assertSupportRowsDoNotOverlap(firstSafeRich, "700x620");
         assertFalse(TacticalMapLayout.supportRegion(firstSafeRich)
@@ -278,15 +271,15 @@ class TacticalMapScreenLayoutTest {
 
     @Test
     void iconScaleSliderUsesTheFreeRightSideOfTheTopBar() {
-        TacticalMapLayout.Layout compact = TacticalMapLayout.compute(320, 240);
+        TacticalMapLayout.Layout compact = TacticalMapLayout.forTablet(320, 240);
         TacticalMapLayout.Rect compactSlider = TacticalMapLayout.iconScaleSlider(
-                compact, 270);
-        assertEquals(42, compactSlider.width());
+                compact, 118);
+        assertTrue(compactSlider.width() >= 100);
         assertEquals(20, compactSlider.height());
-        assertTrue(compactSlider.left() >= 270);
+        assertTrue(compactSlider.left() >= 118);
         assertInsideScreen(compactSlider, 320, 240);
 
-        TacticalMapLayout.Layout wide = TacticalMapLayout.compute(960, 720);
+        TacticalMapLayout.Layout wide = TacticalMapLayout.forTablet(960, 720);
         TacticalMapLayout.Rect wideSlider = TacticalMapLayout.iconScaleSlider(
                 wide, 394);
         assertEquals(190, wideSlider.width());

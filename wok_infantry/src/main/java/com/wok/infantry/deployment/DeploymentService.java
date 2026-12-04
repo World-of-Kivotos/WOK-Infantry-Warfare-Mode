@@ -375,6 +375,7 @@ public final class DeploymentService {
                 : battle.formationOf(player.getUUID()).orElse(null);
         SquadCallsign squad = battle == null ? null
                 : battle.squadOf(player.getUUID()).orElse(null);
+        if (squad == null || !squad.rallyEligible(formationId)) return List.copyOf(points);
         savedData.rallies(faction, formationId, squad).forEach(rally -> points.add(
                 new DeploymentPoint(rally.id(), rally.faction(), rally.dimension(),
                         rally.spawnPosition(), rally.yaw(),
@@ -410,6 +411,9 @@ public final class DeploymentService {
             return ActionResult.failure(ActionResult.Code.INVALID_TARGET,
                     "当前编制未启用队包");
         }
+        if (squad == null || !squad.rallyEligible(formationId)) {
+            return ActionResult.failure(ActionResult.Code.NOT_AUTHORIZED, "本编制仅步兵小队可放置队包");
+        }
         boolean leader = battle.isSquadLeader(player.getUUID());
         boolean commander = battle.isCommander(player.getUUID());
         if (!player.hasPermissions(BattleRules.ADMIN_PERMISSION_LEVEL)
@@ -426,7 +430,8 @@ public final class DeploymentService {
                     "本小队的队包部署冷却中，还需 "
                             + formatCooldown(cooldownRemaining));
         }
-        if (savedData.rallies(faction, formationId, squad).size() >= policy.maxActive()) {
+        int limit = "millennium_seminar_mobile".equals(formationId) ? Math.min(1, policy.maxActive()) : policy.maxActive();
+        if (savedData.rallies(faction, formationId, squad).size() >= limit) {
             return ActionResult.failure(ActionResult.Code.INVALID_TARGET,
                     "本小队的队包数量已达编制上限");
         }

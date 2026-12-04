@@ -2261,7 +2261,7 @@ public final class BattleService {
         if (faction == null || formationId == null || callsign == null) {
             return 0;
         }
-        return Math.max(0, Math.min(callsign.maxMembers(),
+        return Math.max(0, Math.min(callsign.storageLimit(),
                 squadCapacityRules.capacityFor(faction, formationId, callsign)));
     }
 

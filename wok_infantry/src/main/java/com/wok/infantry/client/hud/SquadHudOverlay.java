@@ -10,16 +10,7 @@ import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 
-/**
- * Always-on roster of the viewer's own squad (preview {@code HUDP.roster}, full form): squad
- * name and members over the squad's own capacity in the title, then one row per member with a
- * status dot, the map number, role tags, the name and the health-or-status column. The viewer's
- * row has a light blue wash. Drawn below the vanilla F3, chat and player list, and shrunk to its
- * title row while they need the room (see {@link WokHudLayout#rosterPresence}). When the capture
- * panel pushes it down onto an add-on panel drawn above it (the body-health figure, the downed
- * panel), it keeps only the member rows that still fit ({@link WokHudLayout.Layout#rosterRows});
- * the title's member count still counts everyone.
- */
+/** Transparent roster. Compact mode keeps only the viewer's row. */
 public final class SquadHudOverlay {
     /** Overlay id {@code wok_infantry:squad_roster}; kept so packs can hide it by id. */
     public static final String ID = "squad_roster";
@@ -54,63 +45,58 @@ public final class SquadHudOverlay {
         }
     }
 
-    /**
-     * @param shownRows member rows the plate holds ({@link WokHudLayout.Layout#rosterRows}): the
-     *                  first {@code shownRows} members are drawn; the title still counts everyone
-     */
     static void draw(GuiGraphics graphics, Font font, UiRect rect, SquadRosterModel.Roster roster,
                      boolean tight, boolean collapsed, int shownRows) {
-        int left = rect.left();
-        int top = rect.top();
-        // Layout-probe box of the roster (no-op outside the uiTest probe): its texts must stay
-        // inside it and it must not overlap the other HUD parts.
-        UiLayoutProbe.begin(graphics, PROBE_BOX, left, top, rect.right(), rect.bottom(), true);
-        TacticalHud.plate(graphics, left, top, rect.right(), rect.bottom(), TacticalHud.Edge.LEFT,
-                TacticalBoardTheme.HUD_FRIENDLY, false);
-        int titleY = top + 2 + (tight ? 0 : 1);
-        TacticalHud.readout(graphics, font, roster.title(), left + SquadRosterModel.TITLE_X,
-                titleY, TacticalBoardTheme.SECTION_B);
-        TacticalHud.readout(graphics, font, roster.count(), left + roster.countX(), titleY,
-                TacticalBoardTheme.LIGHT_MUTED);
-        if (collapsed) {
-            UiLayoutProbe.end(graphics);
+        if (roster.rows().isEmpty()) {
             return;
         }
-        int header = tight ? WokHudLayout.HEADER_HEIGHT_TIGHT : WokHudLayout.HEADER_HEIGHT;
-        int rowHeight = tight ? WokHudLayout.ROW_HEIGHT_TIGHT : WokHudLayout.ROW_HEIGHT;
-        for (SquadRosterModel.Row row : roster.rows()) {
-            if (row.number() > shownRows) {
-                break;
+        HudPaint.probeBox(graphics, PROBE_BOX, rect);
+        try {
+            int pitch = tight ? WokHudLayout.ROW_HEIGHT_TIGHT : WokHudLayout.ROW_HEIGHT;
+            int count = collapsed ? 1 : Math.min(shownRows, roster.rows().size());
+            for (int i = 0; i < count; i++) {
+                var row = roster.rows().get(collapsed ? roster.viewerIndex() : i);
+                int y = rect.top() + (pitch - 8) / 2 + i * pitch;
+                drawState(graphics, rect.left() + 4, y + 2, row.state());
+                text(graphics, font, row.name(), rect.left() + SquadRosterModel.NAME_X, y,
+                        TacticalBoardTheme.ON_FILL);
+                text(graphics, font, row.className(), rect.left() + roster.classX(), y, 0xFFD0DCD9);
             }
-            int y = top + header + (row.number() - 1) * rowHeight + 1;
-            int textY = y + (tight ? 0 : 1);
-            if (row.self()) {
-                graphics.fill(left + 2, y, rect.right() - 1, y + rowHeight,
-                        TacticalHud.SELF_ROW_TINT);
-            }
-            TacticalHud.statusDot(graphics, left + SquadRosterModel.DOT_X, textY + 2,
-                    row.dotColor(), row.hollow());
-            TacticalHud.readout(graphics, font, String.valueOf(row.number()),
-                    left + SquadRosterModel.NUMBER_X, textY, TacticalBoardTheme.LIGHT_MUTED);
-            if (!row.role().isEmpty()) {
-                TacticalHud.readout(graphics, font, row.role(), left + SquadRosterModel.NAME_X,
-                        textY, TacticalBoardTheme.SECTION_B);
-            }
-            TacticalHud.readout(graphics, font, row.name(), left + row.nameX(), textY,
-                    row.nameColor());
-            if (row.hasTag()) {
-                TacticalHud.readout(graphics, font, row.tag(), left + roster.barLeft(), textY,
-                        row.tagColor());
-                continue;
-            }
-            if (row.healthBar()) {
-                TacticalHud.meter(graphics, left + roster.barLeft(), textY + 2,
-                        left + roster.barRight(), textY + 5, row.healthRatio(),
-                        TacticalHud.healthColor(row.healthRatio()));
-            }
-            TacticalHud.readout(graphics, font, row.className(), left + roster.columnLeft(),
-                    textY, TacticalBoardTheme.LIGHT_MUTED);
+            graphics.flush();
+        } finally {
+            UiLayoutProbe.end(graphics);
         }
-        UiLayoutProbe.end(graphics);
+    }
+
+    private static final int INK = 0xFF101619;
+
+    private static void text(GuiGraphics graphics, Font font, String text, int x, int y, int color) {
+        font.drawInBatch8xOutline(net.minecraft.network.chat.Component.literal(text).getVisualOrderText(),
+                x, y, color, INK, graphics.pose().last().pose(), graphics.bufferSource(), 15728880);
+        UiLayoutProbe.rawText(graphics, font, text, x, y);
+    }
+
+    private static void drawState(GuiGraphics g, int x, int y, com.wok.infantry.battle.MemberState state) {
+        int color = SquadRosterModel.style(state).color();
+        // Only the mark has a keyline. Shape also distinguishes states without colour.
+        g.fill(x - 1, y - 1, x + 6, y + 6, INK);
+        switch (state) {
+            case DEPLOYED -> g.fill(x, y, x + 5, y + 5, color);
+            case DOWNED -> {
+                g.fill(x + 2, y, x + 3, y + 5, color);
+                g.fill(x, y + 2, x + 5, y + 3, color);
+            }
+            case DEAD -> {
+                for (int i = 0; i < 5; i++) {
+                    g.fill(x + i, y + i, x + i + 1, y + i + 1, color);
+                    g.fill(x + 4 - i, y + i, x + 5 - i, y + i + 1, color);
+                }
+            }
+            case WAITING -> {
+                g.fill(x, y, x + 5, y + 5, color);
+                g.fill(x + 1, y + 1, x + 4, y + 4, INK);
+            }
+            case OFFLINE -> g.fill(x, y + 2, x + 5, y + 3, color);
+        }
     }
 }
