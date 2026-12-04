@@ -7,17 +7,13 @@ import com.wok.infantry.deployment.DeploymentService;
 import com.wok.infantry.integration.bodyhealth.BodyHealthServerBridge;
 import com.wok.infantry.integration.downed.DownedStateBridge;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import java.util.UUID;
 
 /** One runtime per player. Neither the speed modifier nor partial healing survives respawn. */
 public final class ForestRanger {
     private final WoodlandAccess woodland = new WoodlandAccess();
-    private static final AttributeModifier SPEED = new AttributeModifier(
-            UUID.fromString("9778945b-9b09-4175-bbb3-fb7a3fef294c"), "wok_infantry.ranger",
-            0.12D, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final UUID SPEED = UUID.fromString("9778945b-9b09-4175-bbb3-fb7a3fef294c");
     private int healingTicks;
 
     public static boolean isRanger(Faction side, String formation, SquadCallsign squad) {
@@ -25,7 +21,7 @@ public final class ForestRanger {
     }
 
     boolean active(ServerPlayer player, boolean enabled) {
-        if (!enabled || !eligible(player)) {
+        if (!enabled || !FormationBuffs.current().forest().enabled() || !eligible(player)) {
             woodland.reset();
             return false;
         }
@@ -44,22 +40,18 @@ public final class ForestRanger {
     }
 
     float tick(ServerPlayer player, boolean active) {
-        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) {
-            boolean applied = speed.getModifier(SPEED.getId()) != null;
-            if (active && !applied) speed.addTransientModifier(SPEED);
-            if (!active && applied) speed.removeModifier(SPEED.getId());
-        }
+        var config = FormationBuffs.current().forest();
+        active = active && config.enabled();
+        BuffSpeed.set(player, SPEED, "wok_infantry.ranger", active ? config.speed() : 0);
         if (!active) {
             healingTicks = 0;
             return 1.0F;
         }
-        if (++healingTicks >= 20) {
+        if (++healingTicks >= config.interval()) {
             healingTicks = 0;
-            // Body health keeps the vanilla bar full even when a limb needs healing.
-            float amount = BodyHealthServerBridge.oneHealthPoint();
+            float amount = BodyHealthServerBridge.oneHealthPoint() * config.heal();
             if (amount > 0) player.heal(amount);
         }
-        return 1.25F;
+        return config.recovery();
     }
 }

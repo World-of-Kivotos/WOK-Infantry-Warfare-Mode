@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "speed_bonus": 0.12,
+  "duration_ticks": 600,
+  "resistance_level": 1,
+  "regeneration_level": 1
+}

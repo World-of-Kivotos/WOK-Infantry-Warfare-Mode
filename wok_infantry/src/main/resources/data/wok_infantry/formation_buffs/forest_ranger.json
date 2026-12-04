@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "speed_bonus": 0.12,
+  "stamina_recovery_multiplier": 1.25,
+  "heal_points": 1,
+  "heal_interval_ticks": 20
+}
