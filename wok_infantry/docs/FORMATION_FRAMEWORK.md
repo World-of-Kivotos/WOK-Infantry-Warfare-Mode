@@ -260,8 +260,8 @@ ID 分为两类：
 
 | 显示名 | 实体资源 ID | 数量 | 损毁后补充 |
 | --- | --- | ---: | --- |
-| M1296 龙骑兵 | `fcp:stryker_dragoon` | 3 | 不可再生 |
-| M1128 MGS | `fcp:stryker_mgs` | 2 | 不可再生 |
+| M1296 龙骑兵 | `dragonrise_reforge:m1296` | 3 | 不可再生 |
+| M1128 MGS | `dragonrise_reforge:m1128` | 2 | 不可再生 |
 | 悍马 M2 | `fcp:hmmwv_armored_m2` | 2 | 300 秒 |
 | 小鸟 机枪版 | `fcp:littlebird_armed` | 1 | 600 秒 |
 

@@ -1,0 +1,97 @@
+{
+  "factionId": "academy",
+  "formationId": "gehenna_jager",
+  "vehicles": [
+    {
+      "id": "leopard2a4_1",
+      "displayName": "豹 2A4",
+      "entityId": "dragonrise_reforge:leopard2a4",
+      "offsetX": -6,
+      "offsetY": 0,
+      "offsetZ": 7,
+      "yaw": 0,
+      "replenishmentCooldownSeconds": 900,
+      "deploymentType": "heavy"
+    },
+    {
+      "id": "marder_1a3_1",
+      "displayName": "黄鼠狼 1A3",
+      "entityId": "wok_vehicles:marder_1a3",
+      "offsetX": 6,
+      "offsetY": 0,
+      "offsetZ": 7,
+      "yaw": 0,
+      "replenishmentCooldownSeconds": 600,
+      "deploymentType": "heavy"
+    },
+    {
+      "id": "hmmwv_unarmed_1",
+      "displayName": "无武装悍马",
+      "entityId": "fcp:hmmwv_unarmored_unarmed",
+      "offsetX": -8,
+      "offsetY": 0,
+      "offsetZ": 18,
+      "yaw": 0,
+      "replenishmentCooldownSeconds": 300,
+      "deploymentType": "light"
+    },
+    {
+      "id": "hmmwv_unarmed_2",
+      "displayName": "无武装悍马",
+      "entityId": "fcp:hmmwv_unarmored_unarmed",
+      "offsetX": 0,
+      "offsetY": 0,
+      "offsetZ": 18,
+      "yaw": 0,
+      "replenishmentCooldownSeconds": 300,
+      "deploymentType": "light"
+    },
+    {
+      "id": "hmmwv_m2_1",
+      "displayName": "机枪悍马 M2",
+      "entityId": "fcp:hmmwv_armored_m2",
+      "offsetX": 8,
+      "offsetY": 0,
+      "offsetZ": 18,
+      "yaw": 0,
+      "replenishmentCooldownSeconds": 600,
+      "deploymentType": "light"
+    },
+    {
+      "id": "man_hx58_supply_1",
+      "displayName": "MAN HX58 军用补给卡车",
+      "entityId": "fcp:man_hx58",
+      "offsetX": 16,
+      "offsetY": 0,
+      "offsetZ": 18,
+      "yaw": 0,
+      "replenishmentCooldownSeconds": 300,
+      "deploymentType": "light"
+    }
+  ],
+  "capabilities": {
+    "support": {
+      "mode": "allow_list",
+      "allowList": [
+        "wok_commander_support:recon_drone",
+        "wok_commander_support:howitzer_3round_barrage"
+      ],
+      "cooldownSeconds": {
+        "wok_commander_support:recon_drone": 420,
+        "wok_commander_support:howitzer_3round_barrage": 180
+      }
+    }
+  },
+  "supplyTransport": {
+    "wok_vehicles:marder_1a3": "medium=1",
+    "fcp:hmmwv_unarmored_unarmed": "medium=2",
+    "fcp:hmmwv_armored_m2": null,
+    "fcp:man_hx58": "large=3"
+  },
+  "classEquipment": {
+    "target": "ARMOR_CHEST",
+    "allClasses": true,
+    "required": true,
+    "onlyItemId": "wok_infantry_armor:plate_armor_tactec_ranger_green"
+  }
+}

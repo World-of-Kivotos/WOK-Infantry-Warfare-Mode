@@ -1,0 +1,12 @@
+{
+  "wok_fob.name": "FOB %s",
+  "wok_fob.detail": "Forward base · Shared faction deployment",
+  "wok_fob.rules.point_beacon": "Your faction shares numbered forward bases and administrator beacons.",
+  "wok_fob.rules.point_beacon_short": "Your faction shares FOBs and beacons.",
+  "wok_fob.rules.point_beacon_tiny": "Faction FOBs and beacons",
+  "wok_fob.points.note_waiting": "Select a deployment point. FOB numbers match the tactical map. Rally points are for your squad only.",
+  "wok_fob.points.note_waiting_short": "FOB numbers match the map. Rallies are squad only.",
+  "wok_fob.points.note_waiting_tiny": "Match the FOB number to the map.",
+  "wok_fob.surface": "Local terrain · loaded areas",
+  "wok_fob.surface.short": "Local terrain"
+}

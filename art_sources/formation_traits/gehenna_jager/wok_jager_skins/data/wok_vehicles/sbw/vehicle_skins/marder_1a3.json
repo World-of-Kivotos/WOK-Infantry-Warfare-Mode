@@ -1,0 +1,23 @@
+{
+  "Skins": [
+    {
+      "Id": "forest",
+      "Name": "林地三色",
+      "Priority": 1,
+      "Texture": "wok_vehicles:textures/entity/marder_1a3.png"
+    },
+    {
+      "Id": "slate",
+      "Name": "蓝灰几何",
+      "Priority": 0,
+      "Texture": "wok_vehicles:textures/entity/marder_1a3_slate.png"
+    },
+    {
+      "Id": "wok_jager_green",
+      "Name": "格赫娜 · 深橄榄绿",
+      "Description": "纯色橄榄绿涂装",
+      "Texture": "wok_infantry:textures/jager/marder.png",
+      "Priority": -1
+    }
+  ]
+}

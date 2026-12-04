@@ -1,0 +1,6 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.main.java.srcDir("qa")
+        tasks.jar.archiveClassifier.set("qa")
+    }
+}

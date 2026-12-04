@@ -1,0 +1,28 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+group = 'com.wok.fob'
+version = '0.1.0-dev.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+}
+def core = providers.gradleProperty('coreJar').orElse(providers.environmentVariable('WOK_CORE_JAR'))
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.22'
+    compileOnly files(core.get())
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+processResources {
+    from('../wok_infantry/src/main/resources') { include 'data/wok_infantry/structures/fob/*.nbt' }
+    filesMatching('META-INF/mods.toml') { expand(version: project.version) }
+}
+test { useJUnitPlatform() }
+jar.finalizedBy 'reobfJar'
+processResources.filteringCharset = 'UTF-8'
+jar.manifest.attributes('MixinConfigs': 'wok_fob.mixins.json')
+// All injection targets are optional WOK classes with stable names, never mapped vanilla methods.
+tasks.withType(JavaCompile).configureEach { options.compilerArgs.add('-proc:none') }

@@ -1,0 +1,12 @@
+{
+  "wok_fob.name": "%s号兵站",
+  "wok_fob.detail": "己方前线兵站 · 全阵营共享部署",
+  "wok_fob.rules.point_beacon": "编号兵站由己方建造，部署信标由管理员放置",
+  "wok_fob.rules.point_beacon_short": "兵站和信标供己方共享",
+  "wok_fob.rules.point_beacon_tiny": "兵站、信标全阵营共享",
+  "wok_fob.points.note_waiting": "点选部署点。兵站编号与战术地图一致。兵站和信标供己方共享，队包仅限本小队。",
+  "wok_fob.points.note_waiting_short": "点选部署点。兵站编号与战术地图一致，队包仅限本小队。",
+  "wok_fob.points.note_waiting_tiny": "按战术地图上的兵站编号选择部署点。",
+  "wok_fob.surface": "本地地形 · 仅显示已加载区域",
+  "wok_fob.surface.short": "本地地形"
+}

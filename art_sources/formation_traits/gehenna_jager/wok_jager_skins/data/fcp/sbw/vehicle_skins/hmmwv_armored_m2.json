@@ -1,0 +1,77 @@
+{
+  "Skins": [
+    {
+      "Id": "vanilla",
+      "Name": "Tex 1",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_1.png",
+      "Priority": 1
+    },
+    {
+      "Id": "tex_1_1",
+      "Name": "Tex 1-1",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_1_1.png",
+      "Priority": 2
+    },
+    {
+      "Id": "tex_2",
+      "Name": "Tex 2",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_2.png",
+      "Priority": 3
+    },
+    {
+      "Id": "tex_2_1",
+      "Name": "Tex 2-1",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_2_1.png",
+      "Priority": 4
+    },
+    {
+      "Id": "tex_3_1",
+      "Name": "Tex 3-1",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_3_1.png",
+      "Priority": 5
+    },
+    {
+      "Id": "tex_5",
+      "Name": "Tex 5",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_5.png",
+      "Priority": 6
+    },
+    {
+      "Id": "tex_6",
+      "Name": "Tex 6",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_6.png",
+      "Priority": 7
+    },
+    {
+      "Id": "tex_6_1",
+      "Name": "Tex 6-1",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_6_1.png",
+      "Priority": 8
+    },
+    {
+      "Id": "tex_6_2",
+      "Name": "Tex 6-2",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_6_2.png",
+      "Priority": 9
+    },
+    {
+      "Id": "komuf_1",
+      "Name": "Komuf 1",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_7_komuf_1.png",
+      "Priority": 10
+    },
+    {
+      "Id": "komuf_2",
+      "Name": "Komuf 2",
+      "Texture": "fcp:textures/entity/humvee/hmww_tex_7_komuf_2.png",
+      "Priority": 11
+    },
+    {
+      "Id": "wok_jager_green",
+      "Name": "格赫娜 · 深橄榄绿",
+      "Description": "纯色橄榄绿涂装",
+      "Texture": "wok_infantry:textures/jager/humvee.png",
+      "Priority": -1
+    }
+  ]
+}

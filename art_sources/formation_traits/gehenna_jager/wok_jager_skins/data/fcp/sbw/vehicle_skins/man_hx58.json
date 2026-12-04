@@ -1,0 +1,47 @@
+{
+  "Skins": [
+    {
+      "Id": "vanilla",
+      "Name": "Olive",
+      "Texture": "fcp:textures/entity/man_hx58/man_hx58_olive.png",
+      "Priority": 1
+    },
+    {
+      "Id": "olive_light",
+      "Name": "Olive Light",
+      "Texture": "fcp:textures/entity/man_hx58/man_hx58_olive_light.png",
+      "Priority": 2
+    },
+    {
+      "Id": "woodland",
+      "Name": "Woodland",
+      "Texture": "fcp:textures/entity/man_hx58/man_hx58_woodland.png",
+      "Priority": 3
+    },
+    {
+      "Id": "nato_grey",
+      "Name": "NATO Grey",
+      "Texture": "fcp:textures/entity/man_hx58/man_hx58_nato_grey.png",
+      "Priority": 4
+    },
+    {
+      "Id": "desert",
+      "Name": "Desert",
+      "Texture": "fcp:textures/entity/man_hx58/man_hx58_desert.png",
+      "Priority": 5
+    },
+    {
+      "Id": "desert_man",
+      "Name": "Desert (MAN Livery)",
+      "Texture": "fcp:textures/entity/man_hx58/man_hx58_desert_man.png",
+      "Priority": 6
+    },
+    {
+      "Id": "wok_jager_green",
+      "Name": "格赫娜 · 深橄榄绿",
+      "Description": "纯色橄榄绿涂装",
+      "Texture": "wok_infantry:textures/jager/man_hx58.png",
+      "Priority": -1
+    }
+  ]
+}

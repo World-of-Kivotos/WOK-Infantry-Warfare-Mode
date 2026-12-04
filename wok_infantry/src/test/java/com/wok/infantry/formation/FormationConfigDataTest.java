@@ -65,10 +65,10 @@ class FormationConfigDataTest {
         assertEquals(FormationCategory.MECHANIZED, millennium.category());
         assertEquals(8, millennium.vehicles().size());
         assertEquals(3, millennium.vehicles().stream()
-                .filter(vehicle -> vehicle.entityId().equals("fcp:stryker_dragoon"))
+                .filter(vehicle -> vehicle.entityId().equals("dragonrise_reforge:m1296"))
                 .filter(vehicle -> vehicle.replenishmentCooldownSeconds() == -1).count());
         assertEquals(2, millennium.vehicles().stream()
-                .filter(vehicle -> vehicle.entityId().equals("fcp:stryker_mgs"))
+                .filter(vehicle -> vehicle.entityId().equals("dragonrise_reforge:m1128"))
                 .filter(vehicle -> vehicle.replenishmentCooldownSeconds() == -1).count());
         assertEquals(2, millennium.vehicles().stream()
                 .filter(vehicle -> vehicle.entityId().equals("fcp:hmmwv_armored_m2"))

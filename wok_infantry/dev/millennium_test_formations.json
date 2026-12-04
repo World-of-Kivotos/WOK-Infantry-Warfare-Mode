@@ -53,11 +53,11 @@
             { "callsign": "echo", "displayName": "Echo", "capacity": 8, "classLimits": { "assault": 8, "support": 2, "engineer": 2, "recon": 1 } }
           ],
           "vehicles": [
-            { "id": "m1296_dragoon_1", "displayName": "M1296 龙骑兵", "entityId": "fcp:stryker_dragoon", "offsetX": -10.0, "offsetY": 0.0, "offsetZ": 6.0, "yaw": 0.0, "replenishmentCooldownSeconds": -1 },
-            { "id": "m1296_dragoon_2", "displayName": "M1296 龙骑兵", "entityId": "fcp:stryker_dragoon", "offsetX": -5.0, "offsetY": 0.0, "offsetZ": 6.0, "yaw": 0.0, "replenishmentCooldownSeconds": -1 },
-            { "id": "m1296_dragoon_3", "displayName": "M1296 龙骑兵", "entityId": "fcp:stryker_dragoon", "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 6.0, "yaw": 0.0, "replenishmentCooldownSeconds": -1 },
-            { "id": "m1128_mgs_1", "displayName": "M1128 MGS", "entityId": "fcp:stryker_mgs", "offsetX": 5.0, "offsetY": 0.0, "offsetZ": 6.0, "yaw": 0.0, "replenishmentCooldownSeconds": -1 },
-            { "id": "m1128_mgs_2", "displayName": "M1128 MGS", "entityId": "fcp:stryker_mgs", "offsetX": 10.0, "offsetY": 0.0, "offsetZ": 6.0, "yaw": 0.0, "replenishmentCooldownSeconds": -1 },
+            { "id": "m1296_dragoon_1", "displayName": "M1296 龙骑兵", "entityId": "dragonrise_reforge:m1296", "offsetX": -10.0, "offsetY": 0.0, "offsetZ": 6.0, "yaw": 0.0, "replenishmentCooldownSeconds": -1 },
+            { "id": "m1296_dragoon_2", "displayName": "M1296 龙骑兵", "entityId": "dragonrise_reforge:m1296", "offsetX": -5.0, "offsetY": 0.0, "offsetZ": 6.0, "yaw": 0.0, "replenishmentCooldownSeconds": -1 },
+            { "id": "m1296_dragoon_3", "displayName": "M1296 龙骑兵", "entityId": "dragonrise_reforge:m1296", "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 6.0, "yaw": 0.0, "replenishmentCooldownSeconds": -1 },
+            { "id": "m1128_mgs_1", "displayName": "M1128 MGS", "entityId": "dragonrise_reforge:m1128", "offsetX": 5.0, "offsetY": 0.0, "offsetZ": 6.0, "yaw": 0.0, "replenishmentCooldownSeconds": -1 },
+            { "id": "m1128_mgs_2", "displayName": "M1128 MGS", "entityId": "dragonrise_reforge:m1128", "offsetX": 10.0, "offsetY": 0.0, "offsetZ": 6.0, "yaw": 0.0, "replenishmentCooldownSeconds": -1 },
             { "id": "hmmwv_m2_1", "displayName": "悍马 M2", "entityId": "fcp:hmmwv_armored_m2", "offsetX": -4.0, "offsetY": 0.0, "offsetZ": 13.0, "yaw": 0.0, "replenishmentCooldownSeconds": 300 },
             { "id": "hmmwv_m2_2", "displayName": "悍马 M2", "entityId": "fcp:hmmwv_armored_m2", "offsetX": 4.0, "offsetY": 0.0, "offsetZ": 13.0, "yaw": 0.0, "replenishmentCooldownSeconds": 300 },
             { "id": "littlebird_armed", "displayName": "小鸟 机枪版", "entityId": "fcp:littlebird_armed", "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 23.0, "yaw": 0.0, "replenishmentCooldownSeconds": 600 }
