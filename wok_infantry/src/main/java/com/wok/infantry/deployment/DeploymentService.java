@@ -414,13 +414,18 @@ public final class DeploymentService {
         if (squad == null || !squad.rallyEligible(formationId)) {
             return ActionResult.failure(ActionResult.Code.NOT_AUTHORIZED, "本编制仅步兵小队可放置队包");
         }
-        boolean leader = battle.isSquadLeader(player.getUUID());
-        boolean commander = battle.isCommander(player.getUUID());
-        if (!player.hasPermissions(BattleRules.ADMIN_PERMISSION_LEVEL)
-                && (!leader || !policy.squadLeaderCanPlace())
-                && (!commander || !policy.commanderCanPlace())) {
-            return ActionResult.failure(ActionResult.Code.NOT_AUTHORIZED,
-                    "当前编制只允许获授权的小队长或指挥官放置队包");
+        if (!battle.isSquadLeader(player.getUUID()) || !policy.squadLeaderCanPlace()) {
+            return ActionResult.failure(ActionResult.Code.NOT_AUTHORIZED, "只有本小队队长可以放置队包");
+        }
+        boolean supported = level.players().stream().anyMatch(member ->
+                RallyPlacement.supports(player.getUUID(), member.getUUID(),
+                        battle.factionOf(member.getUUID()).orElse(null) == faction,
+                        battle.squadOf(member.getUUID()).orElse(null) == squad,
+                        isActive(member.getUUID()) && member.isAlive() && !member.isSpectator(),
+                        player.distanceToSqr(member)));
+        if (!supported) {
+            return ActionResult.failure(ActionResult.Code.INVALID_TARGET,
+                    "放置队包需要队长周围 25 格内至少有 1 名本小队队员");
         }
         long gameTime = server.overworld().getGameTime();
         long cooldownRemaining = savedData.rallyCooldownRemainingTicks(
